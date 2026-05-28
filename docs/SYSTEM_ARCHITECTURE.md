@@ -114,3 +114,17 @@ Arsitektur infrastruktur dirancang berbasis *Serverless* agar dapat terskala oto
 3. **Background Jobs (Otomatisasi Tagihan)**: **Vercel Cron Jobs**
    - Vercel akan secara otomatis menembak endpoint (misalnya `/api/cron/process-subscriptions`) setiap pukul 00:00 untuk melakukan pemotongan tagihan langganan otomatis.
 4. **Storage (Masa Depan untuk OCR Struk)**: **Vercel Blob** atau **Supabase Storage**.
+
+---
+
+## 6. Mengatasi Kelemahan Next.js
+
+Meskipun Next.js sangat kuat untuk fullstack, ada beberapa batasan bawaan yang harus diatasi dengan pedoman khusus:
+
+### 1. Masalah Background Jobs (Auto-pay & Sinkronisasi Kripto)
+- **Masalah:** Next.js tidak memiliki fitur Cron/Queue Background Jobs internal yang sekuat framework seperti Laravel. Proses yang berjalan lama atau di latar belakang (seperti tagihan otomatis) bisa terputus (timeout) pada lingkungan serverless.
+- **Solusi AI & Infrastruktur:** Saat memberikan prompt kepada agen, secara eksplisit instruksikan: *"Gunakan Inngest atau Trigger.dev untuk mengurus background jobs otomatis di Next.js"*. Agen AI akan mengkonfigurasi boilerplate dan workflow engine ini dengan seketika, memungkinkan eksekusi job yang andal dan terjadwal di luar siklus request/response.
+
+### 2. Masalah Caching yang Terlalu Agresif (Ribet)
+- **Masalah:** Next.js App Router (secara default) menerapkan sistem caching yang sangat agresif. Hal ini bisa menyebabkan data yang sangat fluktuatif seperti saldo dompet (wallet balance) dan harga kripto (crypto prices) menampilkan angka lama (stale data).
+- **Solusi AI & Infrastruktur:** Agen AI modern sudah memahami kelemahan ini. Kamu cukup mengingatkan di dalam instruksi/issue: *"Pastikan data harga kripto dan saldo bersifat dinamis, matikan caching"*. Agen akan secara otomatis menambahkan direktif seperti `export const dynamic = 'force-dynamic'` atau konfigurasi `revalidate` pada route handler/page yang membutuhkan pembaruan real-time.

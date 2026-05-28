@@ -167,6 +167,7 @@ type ActionResponse<T> =
 
 #### 3. Cache Invalidation
 - Mengupdate UI secara reaktif tanpa *page reload*.
+- **Catatan Penting Caching:** Pastikan data harga kripto dan saldo bersifat dinamis. Matikan caching Next.js yang agresif dengan menambahkan `export const dynamic = 'force-dynamic'` pada route atau page yang menampilkan data tersebut.
 
 ### Tahapan Implementasi (Langkah demi Langkah)
 
@@ -213,28 +214,140 @@ type ActionResponse<T> =
 
 ---
 
-## Issue 07 - Subscriptions Auto-Pay (Cron Setup)
+## Issue 07 - Subscriptions Auto-Pay (Background Jobs)
 
 - Repo: xarela-v2
-- Title: Auto-pay subscription rollover via external cron
+- Title: Auto-pay subscription rollover via Inngest/Trigger.dev
 
 ### Spesifikasi Kebutuhan
 
 #### 1. Model Langganan
 - Tabel `subscriptions` mencakup parameter harga jatuh tempo dan siklus penagihan.
 
-#### 2. Vercel Cron Endpoint
-- URL rahasia `/api/cron/process-subscriptions` untuk dieksekusi *scheduler* tanpa interaksi user.
+#### 2. Background Job Engine
+- Karena Next.js tidak memiliki cron bawaan yang andal untuk proses panjang, gunakan **Inngest** atau **Trigger.dev** untuk mengurus *background jobs* otomatis (seperti auto-pay & sinkronisasi kripto).
 
 ### Tahapan Implementasi (Langkah demi Langkah)
 
 1. Tambahkan tabel `subscriptions` ke *schema.ts* yang menampung kolom `next_billing_date` dan `amount`. Jalankan push ke database.
-2. Buat direktori Route Handler `src/app/api/cron/process-subscriptions/route.ts`.
-3. Lindungi endpoint dengan memastikan `Authorization: Bearer <CRON_SECRET>` valid (variabel env dari Vercel).
-4. Buat query pencarian ke tabel langganan di mana kondisinya `next_billing_date <= NOW()`.
+2. Inisialisasi library Inngest atau Trigger.dev di proyek Next.js.
+3. Buat fungsi *background job* yang terjadwal (*cron schedule*) untuk memproses langganan.
+4. Di dalam job, buat query pencarian ke tabel langganan di mana kondisinya `next_billing_date <= NOW()`.
 5. Iterasi semua hasil; masukkan transaksi tagihan (EXPENSE) satu per satu dan mundurkan tanggal penagihan langganan sebanyak +1 bulan.
-6. Kembalikan respons `{ status: "ok", processedCount: x }`.
+6. Kembalikan log sukses agar dapat dipantau di dashboard Inngest/Trigger.dev.
 
 ### Acceptance Criteria
-- Request yang tidak mengirim otorisasi valid segera ditolak (status 401).
-- Eksekusi sukses men-generate tagihan dan saldo pengguna berkurang secara asinkron tanpa login sama sekali.
+- Eksekusi sukses men-generate tagihan dan saldo pengguna berkurang secara asinkron.
+- Job dapat berjalan melebihi batas *timeout* standar fungsi serverless (Vercel) tanpa terputus.
+
+---
+
+## Issue 08 - Main Dashboard Layout & Bento Grid Structure
+
+- Repo: xarela-v2
+- Title: Implement Main Dashboard Layout with Bento Grid Design
+
+### Spesifikasi Kebutuhan
+
+#### 1. Arsitektur Halaman
+- Buat layout utama untuk `/dashboard` yang diakses setelah user login.
+- Menggunakan pola **Bento Grid Layout** seperti yang didefinisikan pada referensi desain.
+
+#### 2. Visual & Tema
+- Terapkan **Dark Mode** secara default dengan background `zinc-950`.
+- Kontainer modul (Bento Box) menggunakan background `zinc-900` dengan border tipis transparan (`border-white/10`).
+- Pastikan font (Geist/Inter) telah terkonfigurasi dengan benar untuk metrik angka.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Buat file layout baru `src/app/(dashboard)/layout.tsx` yang memuat Sidebar/Navbar navigasi.
+2. Buat file `src/app/(dashboard)/page.tsx` untuk menyusun kerangka grid (gunakan utility Tailwind grid, misalnya `grid-cols-1 md:grid-cols-3 lg:grid-cols-4`).
+3. Buat komponen reusable `BentoCard` di `src/components/shared/BentoCard.tsx` yang membungkus konten dengan style `bg-zinc-900 rounded-xl border border-white/10 p-4`.
+4. Ingat untuk me-*mention* `@[docs/frontend-design-guidelines.md]` di prompt agar agen menggunakan palet warna yang presisi.
+
+### Acceptance Criteria
+- Halaman dashboard merender Bento Grid dengan sempurna secara responsif (mobile, tablet, desktop).
+- Tidak ada bayangan (*drop shadow*) berat; tampilan flat, clean, dan dark sesuai desain.
+
+---
+
+## Issue 09 - Wallet Balance Card & Transaction History UI
+
+- Repo: xarela-v2
+- Title: Build Wallet Balance Card and Transaction List Components
+
+### Spesifikasi Kebutuhan
+
+#### 1. Saldo Utama (Wallet Balance)
+- Komponen yang menampilkan total saldo saat ini.
+- Memiliki tombol interaktif "Adjust Balance" (warna sekunder/aksen, misal `blue-500`) yang membuka modal *Smart Balance Adjustment*.
+
+#### 2. Riwayat Transaksi (Transaction History)
+- Daftar bergulir yang menampilkan transaksi terbaru.
+- Menggunakan skema fungsional: teks nominal hijau (`emerald-500`) untuk INCOME dan merah (`rose-500`) untuk EXPENSE.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Generate komponen `Button`, `Dialog/Modal`, dan `Table` dari shadcn/ui.
+2. Buat komponen `BalanceCard.tsx` dan hubungkan dengan aksi penyesuaian saldo.
+3. Buat komponen `TransactionList.tsx` untuk menampilkan daftar transaksi menggunakan tabel atau list HTML sederhana dengan tipografi yang sejajar.
+4. Terapkan warna fungsional sesuai nilai tipe transaksi.
+
+### Acceptance Criteria
+- Angka pada saldo dan riwayat transaksi terbaca rapi, rata, dan presisi.
+- Warna hijau/merah tampil sesuai tipe pengeluaran atau pemasukan.
+
+---
+
+## Issue 10 - Tremor Charts for Cash Flow & Net Worth Analysis
+
+- Repo: xarela-v2
+- Title: Integrate Tremor Charts for Financial Analytics
+
+### Spesifikasi Kebutuhan
+
+#### 1. Grafik Analitik
+- Menampilkan grafik tren harga/saldo (Net Worth) menggunakan komponen `LineChart` dari Tremor.
+- Menampilkan grafik pengeluaran bulanan menggunakan `BarChart` dari Tremor.
+
+#### 2. Interaktivitas
+- Grafik harus mendukung efek *hover* yang menunjukkan detail angka pada titik tertentu.
+- Sinkronisasi dengan *Dark Mode* bawaan Tremor agar serasi dengan *background* `zinc-950`.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Install pustaka `tremor` sesuai dokumentasinya di Next.js App Router.
+2. Buat komponen `NetWorthChart.tsx` menggunakan `LineChart`.
+3. Buat komponen `ExpenseBarChart.tsx` menggunakan `BarChart`.
+4. Letakkan komponen-komponen ini di dalam `BentoCard` pada halaman `/dashboard`.
+
+### Acceptance Criteria
+- Grafik dapat dirender tanpa error hidrasi (hydration error) di sisi klien.
+- Tampilan grafik terlihat premium dan membaur dengan latar gelap antarmuka.
+
+---
+
+## Issue 11 - Subscriptions Monitor & Budget Tracker UI
+
+- Repo: xarela-v2
+- Title: Create Subscriptions Monitor and Budget Tracker UI
+
+### Spesifikasi Kebutuhan
+
+#### 1. Pemantau Langganan
+- Daftar layanan berlangganan (contoh: Netflix, Spotify) beserta tanggal jatuh tempo.
+
+#### 2. Tracker Anggaran (Budget)
+- Menggunakan komponen visual seperti `ProgressBar` (dari Tremor atau shadcn/ui) untuk menunjukkan seberapa dekat pengeluaran dengan limit bulanan.
+- Jika mendekati limit atau melebihi (over-budget), ubah warna indikator menjadi `rose-500`.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Generate komponen `Progress` dari shadcn/ui atau gunakan bawaan Tremor.
+2. Buat komponen `SubscriptionList.tsx` untuk menampilkan daftar jatuh tempo terdekat.
+3. Buat komponen `BudgetTracker.tsx` dengan bar indikator warna dinamis (Hijau aman, Kuning waspada, Merah bahaya).
+4. Integrasikan ke dalam grid dashboard utama.
+
+### Acceptance Criteria
+- Progress bar anggaran menunjukkan indikator warna yang benar sesuai persentase pengeluaran.
+- Komponen tersusun rapi di dalam sistem Bento Grid tanpa tumpang tindih.
