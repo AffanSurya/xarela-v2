@@ -2,8 +2,8 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { wallets } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { wallets, transactions, categories } from "@/db/schema";
+import { eq, and, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
@@ -264,6 +264,132 @@ export async function deleteWalletAction(
       success: false,
       error: {
         code: "INTERNAL_ERROR",
+        message: getErrorMessage(err),
+      },
+    };
+  }
+}
+
+export const AdjustBalanceSchema = z.object({
+  walletId: z.string().min(1, "Wallet ID is required"),
+  actualBalance: z.coerce.number().min(0, "Actual balance cannot be negative"),
+});
+
+export async function adjustWalletBalanceAction(
+  rawData: z.infer<typeof AdjustBalanceSchema>
+): Promise<ActionResponse<{ transaction: typeof transactions.$inferSelect | null; wallet: typeof wallets.$inferSelect }>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        error: {
+          code: "UNAUTHORIZED",
+          message: "You must be logged in to adjust balance.",
+        },
+      };
+    }
+
+    const parsed = AdjustBalanceSchema.safeParse(rawData);
+    if (!parsed.success) {
+      const fields: Record<string, string> = {};
+      for (const [key, value] of Object.entries(parsed.error.flatten().fieldErrors)) {
+        if (value && value.length > 0) {
+          fields[key] = value[0];
+        }
+      }
+      return {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Invalid input fields.",
+          fields,
+        },
+      };
+    }
+
+    const { walletId, actualBalance } = parsed.data;
+    const userId = session.user.id;
+
+    const result = await db.transaction(async (tx) => {
+      // 1. Fetch wallet and verify ownership
+      const [wallet] = await tx
+        .select()
+        .from(wallets)
+        .where(and(eq(wallets.id, walletId), eq(wallets.userId, userId)))
+        .limit(1);
+
+      if (!wallet) {
+        throw new Error("Wallet not found or access denied.");
+      }
+
+      const recordedBalance = Number(wallet.balance);
+      const difference = actualBalance - recordedBalance;
+
+      // 2. If difference is zero, do nothing and return early
+      if (difference === 0) {
+        return { transaction: null, wallet };
+      }
+
+      const type = difference > 0 ? "INCOME" : "EXPENSE";
+      const amount = Math.abs(difference);
+
+      // 3. Resolve or create "Penyesuaian" category
+      let category = await tx
+        .select()
+        .from(categories)
+        .where(
+          and(
+            eq(categories.name, "Penyesuaian"),
+            or(eq(categories.userId, userId), isNull(categories.userId))
+          )
+        )
+        .limit(1)
+        .then((res) => res[0]);
+
+      if (!category) {
+        [category] = await tx
+          .insert(categories)
+          .values({
+            userId,
+            name: "Penyesuaian",
+            type: "EXPENSE",
+            icon: "Sliders",
+          })
+          .returning();
+      }
+
+      // 4. Record adjustment transaction
+      const [transaction] = await tx
+        .insert(transactions)
+        .values({
+          walletId,
+          categoryId: category.id,
+          amount: amount.toFixed(2),
+          type,
+          description: "Penyesuaian Saldo",
+          date: new Date(),
+        })
+        .returning();
+
+      // 5. Update wallet balance directly
+      const [updatedWallet] = await tx
+        .update(wallets)
+        .set({ balance: actualBalance.toFixed(2) })
+        .where(eq(wallets.id, walletId))
+        .returning();
+
+      return { transaction, wallet: updatedWallet };
+    });
+
+    revalidatePath("/dashboard");
+
+    return { success: true, data: result };
+  } catch (err) {
+    return {
+      success: false,
+      error: {
+        code: "DATABASE_ERROR",
         message: getErrorMessage(err),
       },
     };
