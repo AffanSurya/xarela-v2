@@ -351,3 +351,105 @@ type ActionResponse<T> =
 ### Acceptance Criteria
 - Progress bar anggaran menunjukkan indikator warna yang benar sesuai persentase pengeluaran.
 - Komponen tersusun rapi di dalam sistem Bento Grid tanpa tumpang tindih.
+
+---
+
+## Issue 12 - AI Financial Assistant (Natural Language Insights)
+
+- Repo: xarela-v2
+- Title: Integrate AI Assistant for Financial Insights
+
+### Spesifikasi Kebutuhan
+
+#### 1. AI Integration
+- Menggunakan OpenAI API atau Google Gemini API via Next.js Route Handlers.
+- Fitur chat interaktif di dalam *dashboard* bagi user untuk menanyakan analisis pengeluaran (misal: "Apakah pengeluaran saya bulan ini wajar?").
+
+#### 2. Context-Aware AI
+- AI harus diberi konteks data transaksi user secara anonim/terfilter, agar AI dapat merangkum metrik pengeluaran dengan relevan.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Pasang library `ai` (Vercel AI SDK) dan provider AI (misal `@ai-sdk/openai` atau `@ai-sdk/google`).
+2. Buat endpoint khusus `src/app/api/chat/route.ts` yang mampu membaca riwayat transaksi user dari database melalui *Server Actions/Drizzle*.
+3. Implementasikan antarmuka chat (input & response box) di dalam Bento Grid menggunakan `shadcn/ui`.
+4. Render *stream* respon teks dari AI secara *real-time*.
+
+### Acceptance Criteria
+- User dapat mengetik pertanyaan finansial dan mendapatkan jawaban yang relevan berdasarkan saldo dan histori pengeluaran aktual mereka.
+- Proses merender jawaban berlangsung mulus dan *streaming*.
+
+---
+
+## Issue 13 - Progressive Web App (PWA) Configuration
+
+- Repo: xarela-v2
+- Title: Enable PWA and Mobile Installation
+
+### Spesifikasi Kebutuhan
+
+#### 1. PWA Setup
+- Xarela harus dapat diinstal di *home screen* smartphone (Android/iOS) selayaknya aplikasi *native*.
+- Menyediakan file `manifest.json` dan *service worker* untuk pengalaman *offline-ready* yang basic.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Pasang package plugin PWA (seperti `@ducanh2912/next-pwa` yang kompatibel dengan App Router).
+2. Konfigurasi `next.config.mjs` untuk membungkus sistem build dengan *plugin* PWA.
+3. Buat dan siapkan *icons* dengan berbagai ukuran (192x192, 512x512) di folder `public/`.
+4. Buat file `manifest.json` yang mendeskripsikan nama aplikasi, tema (*dark/zinc-950*), dan orientasi layar.
+
+### Acceptance Criteria
+- Browser mengenali web sebagai PWA dan memunculkan prompt "Add to Home Screen".
+- Saat diluncurkan dari *home screen* di mobile, aplikasi berjalan *full-screen* tanpa UI browser bawaan.
+
+---
+
+## Issue 14 - End-to-End (E2E) Testing
+
+- Repo: xarela-v2
+- Title: Setup E2E Testing with Playwright
+
+### Spesifikasi Kebutuhan
+
+#### 1. Automated Testing Framework
+- Menjamin stabilitas fitur inti (Login, Tambah Transaksi, *Adjust Balance*) dari regresi bug.
+- Pengujian dilakukan dengan mensimulasikan klik dan input user di browser asli secara otomatis.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Instalasi **Playwright** (`npm init playwright@latest`) di dalam monorepo.
+2. Buat direktori pengujian `tests/e2e/`.
+3. Tulis *test case* `auth.spec.ts` untuk memastikan login credentials berhasil mengarahkan user ke `/dashboard`.
+4. Tulis *test case* `transaction.spec.ts` untuk mensimulasikan penambahan *Expense* dan mengecek apakah angka di *Wallet Balance* berkurang.
+5. Jalankan `npx playwright test` untuk memverifikasi.
+
+### Acceptance Criteria
+- Seluruh pengujian inti lulus tanpa error.
+- Proses pengujian tidak merusak database produksi (menggunakan environment test atau mock data).
+
+---
+
+## Issue 15 - CI/CD Pipeline & Production Monitoring
+
+- Repo: xarela-v2
+- Title: Configure GitHub Actions CI/CD and Sentry
+
+### Spesifikasi Kebutuhan
+
+#### 1. CI/CD Workflow
+- Otomatisasi pengujian dan linting setiap kali ada Pull Request atau Push ke branch `main`.
+
+#### 2. Error Tracking
+- Menangkap error *runtime* di *production* agar developer dapat memperbaiki masalah tanpa harus dikomplain pengguna.
+
+### Tahapan Implementasi (Langkah demi Langkah)
+
+1. Buat folder `.github/workflows/` dan tambahkan file `main.yml` untuk GitHub Actions.
+2. Konfigurasikan file yaml tersebut agar menjalankan `npm run lint`, pengecekan TypeScript `tsc`, dan *E2E testing*.
+3. Buka akun Sentry, buat proyek Next.js, dan ikuti instruksi instalasi (`npx @sentry/wizard@latest -i nextjs`).
+4. Pastikan variabel lingkungan (env) diletakkan di GitHub Secrets dan Vercel Dashboard.
+
+### Acceptance Criteria
+- Status cek (*green checkmark*) muncul di GitHub Pull Request bila kode bersih dari bug.
+- Jika ada komponen UI yang melempar error di versi *production*, log error dan *stack trace* terekam secara utuh di dashboard Sentry.
