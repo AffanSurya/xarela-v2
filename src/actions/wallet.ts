@@ -11,6 +11,10 @@ export type ActionResponse<T> =
   | { success: true; data?: T }
   | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "An unexpected error occurred.";
+}
+
 export const CreateWalletSchema = z.object({
   name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
   balance: z.coerce.number().min(0, "Balance cannot be negative").default(0),
@@ -84,12 +88,12 @@ export async function createWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newWallet };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -115,12 +119,12 @@ export async function getWalletsAction(): Promise<ActionResponse<(typeof wallets
       .orderBy(wallets.createdAt);
 
     return { success: true, data: userWallets };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -203,12 +207,12 @@ export async function updateWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: updatedWallet };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -255,12 +259,12 @@ export async function deleteWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }

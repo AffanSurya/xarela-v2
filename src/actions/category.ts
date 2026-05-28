@@ -11,6 +11,10 @@ export type ActionResponse<T> =
   | { success: true; data?: T }
   | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "An unexpected error occurred.";
+}
+
 export const CreateCategorySchema = z.object({
   name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
   type: z.enum(["INCOME", "EXPENSE"]),
@@ -73,12 +77,12 @@ export async function createCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newCategory };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -107,12 +111,12 @@ export async function getCategoriesAction(): Promise<ActionResponse<(typeof cate
       .orderBy(categories.name);
 
     return { success: true, data: userCategories };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -184,12 +188,12 @@ export async function updateCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: updatedCategory };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -236,12 +240,12 @@ export async function deleteCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }

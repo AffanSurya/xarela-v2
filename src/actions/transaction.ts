@@ -11,6 +11,24 @@ export type ActionResponse<T> =
   | { success: true; data?: T }
   | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "An unexpected error occurred.";
+}
+
+export interface TransactionWithDetails {
+  id: string;
+  walletId: string;
+  walletName: string;
+  categoryId: string | null;
+  categoryName: string | null;
+  categoryIcon: string | null;
+  amount: string;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  description: string | null;
+  date: Date;
+  createdAt: Date;
+}
+
 export const CreateTransactionSchema = z.object({
   walletId: z.string().min(1, "Wallet is required"),
   categoryId: z.string().optional().nullable(),
@@ -102,12 +120,12 @@ export async function createTransactionAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newTransaction };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "DATABASE_ERROR",
-        message: err?.message || "Failed to process transaction. Verify wallet balance is sufficient.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -115,7 +133,7 @@ export async function createTransactionAction(
 
 export async function getTransactionsAction(
   walletId?: string
-): Promise<ActionResponse<any[]>> {
+): Promise<ActionResponse<TransactionWithDetails[]>> {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -156,12 +174,12 @@ export async function getTransactionsAction(
       .orderBy(desc(transactions.date));
 
     return { success: true, data: userTransactions };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "INTERNAL_ERROR",
-        message: err?.message || "An unexpected error occurred.",
+        message: getErrorMessage(err),
       },
     };
   }
@@ -226,12 +244,12 @@ export async function deleteTransactionAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err: any) {
+  } catch (err) {
     return {
       success: false,
       error: {
         code: "DATABASE_ERROR",
-        message: err?.message || "Failed to delete transaction. Reversion may violate balance constraints.",
+        message: getErrorMessage(err),
       },
     };
   }
