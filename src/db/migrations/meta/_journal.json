@@ -15,6 +15,13 @@
       "when": 1779981719437,
       "tag": "0001_regular_stephen_strange",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1779983108550,
+      "tag": "0002_soft_bishop",
+      "breakpoints": true
     }
   ]
 }

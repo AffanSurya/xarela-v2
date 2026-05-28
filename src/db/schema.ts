@@ -4,7 +4,12 @@ import {
   text,
   primaryKey,
   integer,
+  pgEnum,
+  boolean,
+  numeric,
+  check,
 } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import type { AdapterAccount } from "@auth/core/adapters";
 
 export const users = pgTable("users", {
@@ -59,5 +64,60 @@ export const verificationTokens = pgTable(
   },
   (vt) => ({
     compoundKey: primaryKey({ columns: [vt.identifier, vt.token] }),
+  })
+);
+
+export const transactionTypeEnum = pgEnum("transaction_type", ["INCOME", "EXPENSE", "TRANSFER"]);
+export const categoryTypeEnum = pgEnum("category_type", ["INCOME", "EXPENSE"]);
+
+export const wallets = pgTable(
+  "wallets",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    balance: numeric("balance", { precision: 12, scale: 2 }).default("0").notNull(),
+    isDefault: boolean("is_default").default(false).notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    balanceCheck: check("balance_check", sql`${table.balance} >= 0`),
+  })
+);
+
+export const categories = pgTable("categories", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: categoryTypeEnum("type").notNull(),
+  icon: text("icon"),
+});
+
+export const transactions = pgTable(
+  "transactions",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    walletId: text("wallet_id")
+      .notNull()
+      .references(() => wallets.id, { onDelete: "cascade" }),
+    categoryId: text("category_id").references(() => categories.id, {
+      onDelete: "set null",
+    }),
+    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    type: transactionTypeEnum("type").notNull(),
+    description: text("description"),
+    date: timestamp("date").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+  },
+  (table) => ({
+    amountCheck: check("amount_check", sql`${table.amount} > 0`),
   })
 );
