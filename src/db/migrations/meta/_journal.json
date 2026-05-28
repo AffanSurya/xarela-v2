@@ -8,6 +8,13 @@
       "when": 1779977251934,
       "tag": "0000_next_mac_gargan",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1779981719437,
+      "tag": "0001_regular_stephen_strange",
+      "breakpoints": true
     }
   ]
 }
