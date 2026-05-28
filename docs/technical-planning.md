@@ -37,9 +37,10 @@ type ActionResponse<T> =
 - Konfigurasi `shadcn/ui` harus diinisialisasi agar komponen antarmuka dapat di-generate otomatis.
 - Proyek mendukung Dark Mode (menggunakan `next-themes`).
 
-#### 3. Struktur Folder Terorganisir
+#### 3. Struktur Folder & Aset Visual
 - Semua kode logis berada di dalam folder `src/`.
 - Folder esensial: `src/app`, `src/components`, `src/lib`, `src/actions`, dan `src/db`.
+- **PENTING (Aset Visual):** Agen harus meminta *user* memberikan gambar Logo Xarela Transparan dan Avatar Profil yang telah disiapkan, lalu menyimpannya di folder `public/assets/`.
 
 ### Tahapan Implementasi (Langkah demi Langkah)
 
@@ -47,7 +48,7 @@ type ActionResponse<T> =
 2. Bersihkan styling bawaan di file `src/app/globals.css`, hanya tinggalkan direktif `@tailwind`.
 3. Jalankan `npx shadcn-ui@latest init` dan konfigurasikan style default serta warna dominan (*slate/zinc*).
 4. Install library tema `next-themes`. Buat `ThemeProvider` dan bungkus children pada file `src/app/layout.tsx`.
-5. Siapkan struktur folder seperti `src/actions` (kosong) dan `src/db` (kosong).
+5. Siapkan struktur folder seperti `src/actions` dan `src/db`. Buat juga folder `public/assets/` dan simpan file logo transparan serta avatar profil dari user.
 6. Verifikasi via `npm run dev` untuk memastikan tidak ada error saat kompilasi.
 
 ### Acceptance Criteria
@@ -264,6 +265,7 @@ type ActionResponse<T> =
 2. Buat file `src/app/(dashboard)/page.tsx` untuk menyusun kerangka grid (gunakan utility Tailwind grid, misalnya `grid-cols-1 md:grid-cols-3 lg:grid-cols-4`).
 3. Buat komponen reusable `BentoCard` di `src/components/shared/BentoCard.tsx` yang membungkus konten dengan style `bg-zinc-900 rounded-xl border border-white/10 p-4`.
 4. Ingat untuk me-*mention* `@[docs/frontend-design-guidelines.md]` di prompt agar agen menggunakan palet warna yang presisi.
+5. **PENTING (Aset Visual):** Pasang Logo Xarela transparan (dari `public/assets/logo.png`) di pojok kiri atas *navbar*, dan pasang Avatar Pengguna bergaris neon di menu profil pojok kanan atas.
 
 ### Acceptance Criteria
 - Halaman dashboard merender Bento Grid dengan sempurna secara responsif (mobile, tablet, desktop).
@@ -292,6 +294,7 @@ type ActionResponse<T> =
 2. Buat komponen `BalanceCard.tsx` dan hubungkan dengan aksi penyesuaian saldo.
 3. Buat komponen `TransactionList.tsx` untuk menampilkan daftar transaksi menggunakan tabel atau list HTML sederhana dengan tipografi yang sejajar.
 4. Terapkan warna fungsional sesuai nilai tipe transaksi.
+5. **PENTING (Aset Visual):** Terapkan *Background Texture* ombak neon hijau-biru (dari user) sebagai latar belakang transparan/samar di dalam `BalanceCard.tsx` agar terlihat sangat premium.
 
 ### Acceptance Criteria
 - Angka pada saldo dan riwayat transaksi terbaca rapi, rata, dan presisi.
@@ -398,6 +401,7 @@ type ActionResponse<T> =
 2. Konfigurasi `next.config.mjs` untuk membungkus sistem build dengan *plugin* PWA.
 3. Buat dan siapkan *icons* dengan berbagai ukuran (192x192, 512x512) di folder `public/`.
 4. Buat file `manifest.json` yang mendeskripsikan nama aplikasi, tema (*dark/zinc-950*), dan orientasi layar.
+5. **PENTING (Aset Visual):** Gunakan Ikon Aplikasi berlatar gelap yang telah disiapkan *user* sebagai ikon utama instalasi PWA di file *manifest*.
 
 ### Acceptance Criteria
 - Browser mengenali web sebagai PWA dan memunculkan prompt "Add to Home Screen".
