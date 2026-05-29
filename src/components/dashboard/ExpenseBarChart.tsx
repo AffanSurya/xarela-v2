@@ -55,7 +55,7 @@ export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
   };
 
   return (
-    <BentoCard className="flex flex-col justify-between min-h-[300px]">
+    <BentoCard className="md:col-span-3 lg:col-span-2 flex flex-col justify-between min-h-[300px]">
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
@@ -64,15 +64,15 @@ export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
           <Percent className="h-4 w-4 text-rose-500" />
         </div>
 
-        <div className="relative pt-2 min-h-[160px] flex items-center justify-center">
+        <div className="relative pt-2 min-h-[220px] flex items-center justify-center">
           <BarChart
-            className="h-44 mt-4 w-full"
+            className="h-60 mt-4 w-full"
             data={chartData}
             index="Kategori"
             categories={["Nominal"]}
             colors={["rose"]}
             valueFormatter={valueFormatter}
-            yAxisWidth={80}
+            yAxisWidth={100}
             showGridLines={true}
             showAnimation={true}
           />
