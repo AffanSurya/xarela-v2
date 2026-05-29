@@ -12,6 +12,7 @@ import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
 import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
 import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
+import { AiChat } from "@/components/dashboard/AiChat";
 
 export const dynamic = "force-dynamic";
 
@@ -94,6 +95,9 @@ export default async function DashboardPage() {
 
         {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
         <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} />
+
+        {/* Card 8: AI Financial Assistant (spans full width) */}
+        <AiChat />
 
       </div>
     </div>
