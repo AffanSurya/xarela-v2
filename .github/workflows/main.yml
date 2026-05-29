@@ -44,7 +44,7 @@ jobs:
           bunx tsc --noEmit
 
       - name: Push Database Schema to Test Service
-        run: bun run db:push
+        run: yes | bun run db:push
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
