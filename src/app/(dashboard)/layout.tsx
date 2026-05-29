@@ -18,7 +18,7 @@ export default async function DashboardLayout({
   const session = await auth();
 
   if (!session?.user) {
-    redirect("/api/auth/signin");
+    redirect("/api/auth/signin?callbackUrl=/dashboard");
   }
 
   const user = session.user;

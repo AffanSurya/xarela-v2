@@ -2,8 +2,8 @@ import { test, expect } from "@playwright/test";
 
 test.describe("Authentication flow", () => {
   test("should successfully login with credentials and redirect to dashboard", async ({ page }) => {
-    // Go to NextAuth default sign-in page
-    await page.goto("/api/auth/signin");
+    // Go to NextAuth default sign-in page with callbackUrl
+    await page.goto("/api/auth/signin?callbackUrl=/dashboard");
 
     // Wait for the sign-in form to render
     await expect(page.locator('input[name="email"]')).toBeVisible();
