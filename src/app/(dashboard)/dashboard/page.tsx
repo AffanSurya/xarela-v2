@@ -1,35 +1,35 @@
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { 
-  Sparkles, 
-  Calendar 
+  Sparkles 
 } from "lucide-react";
 import { getWalletsAction } from "@/actions/wallet";
 import { getTransactionsAction } from "@/actions/transaction";
+import { getSubscriptionsAction } from "@/actions/subscription";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
 import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
+import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
+import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const walletsRes = await getWalletsAction();
-  const transactionsRes = await getTransactionsAction();
+  const [walletsRes, transactionsRes, subscriptionsRes] = await Promise.all([
+    getWalletsAction(),
+    getTransactionsAction(),
+    getSubscriptionsAction(),
+  ]);
 
   const wallets = walletsRes.success ? walletsRes.data || [] : [];
   const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
+  const subscriptions = subscriptionsRes.success ? subscriptionsRes.data || [] : [];
 
   const currentBalance = wallets.reduce(
     (sum, w) => sum + parseFloat(w.balance || "0"),
     0
   );
-
-  const mockSubscriptions = [
-    { name: "Netflix Premium", amount: "$15.49/mo", due: "June 02, 2026", active: true },
-    { name: "Spotify Family", amount: "$16.99/mo", due: "June 08, 2026", active: true },
-    { name: "Vercel Pro", amount: "$20.00/mo", due: "June 12, 2026", active: true },
-  ];
 
   return (
     <div className="p-6 md:p-10 space-y-8">
@@ -80,47 +80,20 @@ export default async function DashboardPage() {
           </div>
         </BentoCard>
 
-        {/* Card 3: Net Worth Analytics Chart (spans 3 columns on desktop) */}
+        {/* Card 3: Dynamic Budget Tracker */}
+        <BudgetTracker transactions={transactions} />
+
+        {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
         <NetWorthChart currentBalance={currentBalance} />
 
-        {/* Card 4: Expense Category Bar Chart */}
+        {/* Card 5: Expense Category Bar Chart */}
         <ExpenseBarChart transactions={transactions} />
 
-        {/* Card 5: Transaction History (spans 2 columns on desktop) */}
+        {/* Card 6: Transaction History (spans 2 columns on desktop) */}
         <TransactionList transactions={transactions} />
 
-        {/* Card 6: Subscriptions Monitor */}
-        <BentoCard className="min-h-[350px] flex flex-col justify-between">
-          <div className="space-y-4 flex-1">
-            <div className="flex items-center justify-between pb-4 border-b border-white/5">
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Subscriptions due
-              </span>
-              <Calendar className="h-4 w-4 text-blue-400" />
-            </div>
-
-            <div className="space-y-3">
-              {mockSubscriptions.map((sub) => (
-                <div key={sub.name} className="p-3 rounded-xl bg-zinc-950/30 border border-white/5 flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-zinc-200 truncate">{sub.name}</span>
-                    <span className="text-[10px] font-black text-zinc-400 font-mono">{sub.amount}</span>
-                  </div>
-                  <div className="flex justify-between items-center text-[9px] text-zinc-500">
-                    <span>Due: {sub.due}</span>
-                    <span className="text-emerald-500 font-semibold">Auto-pay active</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-white/5 mt-4">
-            <Button size="sm" className="w-full bg-zinc-950 hover:bg-zinc-900 text-zinc-400 border border-white/5 rounded-xl transition-all duration-200 text-xs">
-              Manage Auto-Pay
-            </Button>
-          </div>
-        </BentoCard>
+        {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
+        <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} />
 
       </div>
     </div>
