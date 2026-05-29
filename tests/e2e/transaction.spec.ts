@@ -26,6 +26,7 @@ test.describe("Transaction flow", () => {
     }
 
     // 3. Read initial recorded balance
+    await expect(page.locator("#primary-wallet-balance")).toBeVisible({ timeout: 10000 });
     const initialBalanceText = await page.locator("#primary-wallet-balance").innerText();
     
     // Extract numbers only (e.g., "Rp 1.000.000,00" -> 1000000)
