@@ -5,8 +5,10 @@ import { db } from "@/db";
 import { wallets as walletsTable } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { Wallet, Star, Plus, ArrowUpRight, TrendingUp } from "lucide-react";
+import { Wallet, Star, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CreateWalletModal } from "@/components/dashboard/CreateWalletModal";
+import { WalletCardActions } from "@/components/dashboard/WalletCardActions";
 
 export const dynamic = "force-dynamic";
 
@@ -48,10 +50,7 @@ export default async function WalletsPage() {
             Manage your accounts, view balances, and set your primary wealth source.
           </p>
         </div>
-        <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Connect Wallet
-        </Button>
+        <CreateWalletModal isFirstWallet={userWallets.length === 0} />
       </div>
 
       {/* Summary Bento */}
@@ -120,9 +119,11 @@ export default async function WalletsPage() {
             </div>
             
             <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-              <Button size="icon" variant="ghost" className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/10 text-white">
-                <ArrowUpRight className="h-4 w-4" />
-              </Button>
+              <WalletCardActions 
+                walletId={wallet.id}
+                walletName={wallet.name}
+                isDefault={wallet.isDefault}
+              />
             </div>
           </BentoCard>
         ))}
@@ -138,9 +139,11 @@ export default async function WalletsPage() {
                 Connect your first wallet to start tracking your cash flows and managing your liquid assets effectively.
               </p>
             </div>
-            <Button className="mt-4 bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl">
-              Connect First Wallet
-            </Button>
+            <CreateWalletModal isFirstWallet={true}>
+              <Button className="mt-4 bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl">
+                Connect First Wallet
+              </Button>
+            </CreateWalletModal>
           </BentoCard>
         )}
       </div>

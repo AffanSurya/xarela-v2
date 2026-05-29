@@ -7,6 +7,8 @@ import { eq, desc, inArray } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Repeat, Calendar, Plus, CreditCard, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CreateSubscriptionModal } from "@/components/dashboard/CreateSubscriptionModal";
+import { SubscriptionRowActions } from "@/components/dashboard/SubscriptionRowActions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,7 +20,7 @@ export default async function SubscriptionsPage() {
 
   // Get user's wallets first to filter subscriptions
   const userWallets = await db
-    .select({ id: walletsTable.id })
+    .select({ id: walletsTable.id, name: walletsTable.name })
     .from(walletsTable)
     .where(eq(walletsTable.userId, session.user.id));
 
@@ -74,10 +76,7 @@ export default async function SubscriptionsPage() {
             Track automated payments and projected monthly fixed costs.
           </p>
         </div>
-        <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-2">
-          <Plus className="h-4 w-4" />
-          Add Subscription
-        </Button>
+        <CreateSubscriptionModal wallets={userWallets} />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -160,6 +159,7 @@ export default async function SubscriptionsPage() {
                         {formatCurrency(sub.amount)}
                       </span>
                     </div>
+                    <SubscriptionRowActions subscriptionId={sub.id} />
                   </div>
                 </div>
               ))}

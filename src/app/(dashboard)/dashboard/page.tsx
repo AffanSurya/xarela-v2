@@ -14,6 +14,7 @@ import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
 import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 import { AiChat } from "@/components/dashboard/AiChat";
+import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
 
 export const dynamic = "force-dynamic";
 
@@ -78,9 +79,11 @@ export default async function DashboardPage() {
           </div>
 
           <div className="pt-4">
-            <Button size="sm" className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 rounded-xl transition-all duration-200 text-xs">
-              Reconcile Saldo
-            </Button>
+            <ReconcileWalletModal wallets={wallets}>
+              <Button size="sm" className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 rounded-xl transition-all duration-200 text-xs">
+                Reconcile Saldo
+              </Button>
+            </ReconcileWalletModal>
           </div>
         </BentoCard>
 

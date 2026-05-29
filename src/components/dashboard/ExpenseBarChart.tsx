@@ -42,7 +42,17 @@ export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
     chartData = Object.entries(categoryTotals).map(([name, total]) => ({
       Kategori: name,
       Nominal: Math.round(total),
-    }));
+    }))
+    .sort((a, b) => b.Nominal - a.Nominal)
+    .slice(0, 5); // top 5 expenses
+
+    // Pad the data so bars don't become excessively wide when there's only 1 or 2 categories
+    if (chartData.length === 1) {
+      chartData.unshift({ Kategori: " ", Nominal: 0 });
+      chartData.push({ Kategori: "  ", Nominal: 0 });
+    } else if (chartData.length === 2) {
+      chartData.push({ Kategori: " ", Nominal: 0 });
+    }
   }
 
   const valueFormatter = (number: number) => {

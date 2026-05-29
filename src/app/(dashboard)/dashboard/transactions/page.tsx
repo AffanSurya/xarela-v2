@@ -7,6 +7,8 @@ import { eq, desc, inArray } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { History, ArrowUpRight, ArrowDownRight, Plus, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
+import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
 
 export const dynamic = "force-dynamic";
 
@@ -18,11 +20,16 @@ export default async function TransactionsPage() {
 
   // Get user's wallets first to filter transactions
   const userWallets = await db
-    .select({ id: walletsTable.id })
+    .select({ id: walletsTable.id, name: walletsTable.name, balance: walletsTable.balance })
     .from(walletsTable)
     .where(eq(walletsTable.userId, session.user.id));
 
   const walletIds = userWallets.map((w) => w.id);
+
+  const allCategories = await db
+    .select()
+    .from(categories)
+    .where(eq(categories.userId, session.user.id));
 
   let recentTransactions: any[] = [];
   
@@ -81,10 +88,7 @@ export default async function TransactionsPage() {
             <Search className="h-4 w-4 mr-2" />
             Search
           </Button>
-          <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-2">
-            <Plus className="h-4 w-4" />
-            Add Transaction
-          </Button>
+          <CreateTransactionModal wallets={userWallets} categories={allCategories} />
         </div>
       </div>
 
@@ -118,10 +122,13 @@ export default async function TransactionsPage() {
                   </div>
                 </div>
 
-                <div className={`font-mono font-bold tracking-tight text-right ${
-                  isIncome ? "text-emerald-400" : "text-zinc-100"
-                }`}>
-                  {isIncome ? "+" : "-"}{formatCurrency(tx.amount)}
+                <div className="flex items-center">
+                  <div className={`font-mono font-bold tracking-tight text-right ${
+                    isIncome ? "text-emerald-400" : "text-zinc-100"
+                  }`}>
+                    {isIncome ? "+" : "-"}{formatCurrency(tx.amount)}
+                  </div>
+                  <TransactionRowActions transactionId={tx.id} />
                 </div>
               </div>
             );
