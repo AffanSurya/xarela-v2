@@ -2,14 +2,14 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { 
   Sparkles, 
-  TrendingUp, 
-  Calendar, 
-  Percent 
+  Calendar 
 } from "lucide-react";
 import { getWalletsAction } from "@/actions/wallet";
 import { getTransactionsAction } from "@/actions/transaction";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
+import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
+import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +19,11 @@ export default async function DashboardPage() {
 
   const wallets = walletsRes.success ? walletsRes.data || [] : [];
   const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
+
+  const currentBalance = wallets.reduce(
+    (sum, w) => sum + parseFloat(w.balance || "0"),
+    0
+  );
 
   const mockSubscriptions = [
     { name: "Netflix Premium", amount: "$15.49/mo", due: "June 02, 2026", active: true },
@@ -75,84 +80,11 @@ export default async function DashboardPage() {
           </div>
         </BentoCard>
 
-        {/* Card 3: Net Worth Analytics Chart placeholder (spans 3 columns on desktop) */}
-        <BentoCard className="md:col-span-3 min-h-[300px] flex flex-col justify-between">
-          <div className="flex items-center justify-between pb-4 border-b border-white/5">
-            <div className="flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-emerald-400" />
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Net Worth Evolution
-              </span>
-            </div>
-            <span className="text-xs font-semibold text-zinc-400">
-              Last 6 Months
-            </span>
-          </div>
+        {/* Card 3: Net Worth Analytics Chart (spans 3 columns on desktop) */}
+        <NetWorthChart currentBalance={currentBalance} />
 
-          {/* Placeholder Visual Design Chart Area */}
-          <div className="flex-1 flex items-center justify-center py-6">
-            <div className="w-full h-full min-h-[160px] bg-zinc-950/40 rounded-xl border border-white/5 flex flex-col items-center justify-center p-4 relative overflow-hidden">
-              {/* Neon abstract wave texture backdrop */}
-              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-zinc-900/80 via-transparent to-transparent z-0" />
-              
-              {/* Mock visual chart lines */}
-              <svg className="w-full h-24 text-emerald-500/20 absolute bottom-0 left-0 right-0 z-10" viewBox="0 0 100 100" preserveAspectRatio="none">
-                <path d="M0,80 Q20,60 40,65 T80,30 T100,20 L100,100 L0,100 Z" fill="currentColor" />
-                <path d="M0,80 Q20,60 40,65 T80,30 T100,20" fill="none" stroke="#10b981" strokeWidth="2" />
-              </svg>
-              
-              <span className="text-xs text-zinc-500 font-semibold uppercase tracking-wider relative z-20">
-                Tremor Analytics Engine
-              </span>
-              <span className="text-[10px] text-zinc-600 font-medium relative z-20 mt-1">
-                Visualizing crypto and fiat cash flow trend...
-              </span>
-            </div>
-          </div>
-
-          <div className="flex items-center justify-between text-xs text-zinc-500 pt-2">
-            <span>Dec 2025</span>
-            <span>May 2026</span>
-          </div>
-        </BentoCard>
-
-        {/* Card 4: Budget Tracker Progress */}
-        <BentoCard className="flex flex-col justify-between min-h-[300px]">
-          <div className="space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-white/5">
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Monthly Budget
-              </span>
-              <Percent className="h-4 w-4 text-rose-500" />
-            </div>
-
-            <div className="space-y-1">
-              <span className="text-2xl font-black text-white">
-                $1,250.00
-              </span>
-              <p className="text-xs text-zinc-400">
-                Spent of $1,800.00 limit
-              </p>
-            </div>
-
-            {/* Custom Premium progress bar */}
-            <div className="space-y-2 pt-4">
-              <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-white/5">
-                <div className="h-full w-[69%] bg-gradient-to-r from-emerald-500 to-rose-500 rounded-full" />
-              </div>
-              <div className="flex justify-between text-[10px] font-bold text-zinc-500 uppercase">
-                <span>69% spent</span>
-                <span>$550.00 left</span>
-              </div>
-            </div>
-          </div>
-
-          <div className="bg-rose-950/20 border border-rose-900/20 rounded-xl p-3 mt-4">
-            <p className="text-[11px] text-rose-400 font-medium leading-normal">
-              Warning: Subscriptions rollover on June 02 may push this close to 85% limit.
-            </p>
-          </div>
-        </BentoCard>
+        {/* Card 4: Expense Category Bar Chart */}
+        <ExpenseBarChart transactions={transactions} />
 
         {/* Card 5: Transaction History (spans 2 columns on desktop) */}
         <TransactionList transactions={transactions} />
