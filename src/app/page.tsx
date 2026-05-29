@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { 
   Wallet, 
@@ -60,12 +61,16 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-zinc-400 hover:text-white">
-              Sign In
-            </Button>
-            <Button size="sm" className="bg-white text-black hover:bg-zinc-200 font-semibold px-4 rounded-full flex items-center gap-1">
-              Launch App <ArrowUpRight className="size-3.5" />
-            </Button>
+            <Link href="/api/auth/signin?callbackUrl=/dashboard">
+              <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-zinc-400 hover:text-white">
+                Sign In
+              </Button>
+            </Link>
+            <Link href="/api/auth/signin?callbackUrl=/dashboard">
+              <Button size="sm" className="bg-white text-black hover:bg-zinc-200 font-semibold px-4 rounded-full flex items-center gap-1">
+                Launch App <ArrowUpRight className="size-3.5" />
+              </Button>
+            </Link>
             
             <div className="relative w-8 h-8 rounded-full overflow-hidden border border-white/10">
               <Image 

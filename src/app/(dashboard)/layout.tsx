@@ -25,9 +25,9 @@ export default async function DashboardLayout({
 
   const navigation = [
     { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-    { name: "Wallets", href: "/dashboard", icon: Wallet },
-    { name: "Transactions", href: "/dashboard", icon: History },
-    { name: "Subscriptions", href: "/dashboard", icon: Repeat },
+    { name: "Wallets", href: "/dashboard/wallets", icon: Wallet },
+    { name: "Transactions", href: "/dashboard/transactions", icon: History },
+    { name: "Subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
   ];
 
   return (

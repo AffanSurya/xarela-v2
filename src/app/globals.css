@@ -128,3 +128,43 @@
     @apply font-sans;
   }
 }
+
+/* TREMOR TAILWIND V4 COMPATIBILITY FIXES */
+@layer components {
+  .text-tremor-default { @apply text-sm; }
+  
+  .text-tremor-content { @apply text-zinc-500; }
+  .dark .dark\:text-dark-tremor-content { @apply !text-zinc-400; }
+  
+  .fill-tremor-content { @apply fill-zinc-500; }
+  .dark .dark\:fill-dark-tremor-content { @apply !fill-zinc-400; }
+  
+  .stroke-tremor-border { @apply stroke-zinc-200; }
+  .dark .dark\:stroke-dark-tremor-border { @apply !stroke-zinc-800; }
+  
+  .bg-tremor-background { @apply bg-white; }
+  .dark .dark\:bg-dark-tremor-background { @apply !bg-zinc-950; }
+  
+  .border-tremor-border { @apply border-zinc-200; }
+  .dark .dark\:border-dark-tremor-border { @apply !border-white/10; }
+  
+  .text-tremor-content-emphasis { @apply text-zinc-900; }
+  .dark .dark\:text-dark-tremor-content-emphasis { @apply !text-zinc-100; }
+  
+  .ring-tremor-ring { @apply ring-zinc-200; }
+  .dark .dark\:ring-dark-tremor-ring { @apply !ring-white/10; }
+  
+  .shadow-tremor-dropdown { @apply shadow-lg; }
+  .dark .dark\:shadow-dark-tremor-dropdown { @apply !shadow-[0_0_15px_rgba(0,0,0,0.5)]; }
+
+  /* Tremor Dynamic Color Safelist */
+  .bg-emerald-500 { @apply !bg-emerald-500; }
+  .text-emerald-500 { @apply !text-emerald-500; }
+  .fill-emerald-500 { @apply !fill-emerald-500; }
+  .stroke-emerald-500 { @apply !stroke-emerald-500; }
+  
+  .bg-rose-500 { @apply !bg-rose-500; }
+  .text-rose-500 { @apply !text-rose-500; }
+  .fill-rose-500 { @apply !fill-rose-500; }
+  .stroke-rose-500 { @apply !stroke-rose-500; }
+}
