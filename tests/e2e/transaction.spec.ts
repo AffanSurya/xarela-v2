@@ -6,7 +6,7 @@ test.describe("Transaction flow", () => {
     await page.goto("/api/auth/signin");
     await page.fill('input[name="email"]', "test@example.com");
     await page.fill('input[name="password"]', "password123");
-    await page.click('button[type="submit"]');
+    await page.click('form[action*="credentials"] button');
 
     // Wait for the dashboard to load fully
     await page.waitForURL("**/dashboard", { timeout: 15000 });

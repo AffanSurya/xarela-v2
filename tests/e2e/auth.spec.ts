@@ -14,7 +14,7 @@ test.describe("Authentication flow", () => {
     await page.fill('input[name="password"]', "password123");
 
     // Click submit
-    await page.click('button[type="submit"]');
+    await page.click('form[action*="credentials"] button');
 
     // Expect to be redirected to the dashboard
     await page.waitForURL("**/dashboard", { timeout: 15000 });
