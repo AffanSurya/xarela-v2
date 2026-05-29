@@ -43,8 +43,8 @@ jobs:
           bun run lint
           bunx tsc --noEmit
 
-      - name: Push Database Schema to Test Service
-        run: yes | bun run db:push
+      - name: Migrate Database Schema to Test Service
+        run: bunx drizzle-kit migrate
         env:
           DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
 
