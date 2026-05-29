@@ -1,0 +1,47 @@
+import { z } from "zod";
+
+export const CreateWalletSchema = z.object({
+  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
+  balance: z.coerce.number().min(0, "Balance cannot be negative").default(0),
+  isDefault: z.boolean().default(false),
+});
+
+export const UpdateWalletSchema = z.object({
+  id: z.string().min(1, "Wallet ID is required"),
+  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
+  isDefault: z.boolean(),
+});
+
+export const AdjustBalanceSchema = z.object({
+  walletId: z.string().min(1, "Wallet ID is required"),
+  actualBalance: z.coerce.number().min(0, "Actual balance cannot be negative"),
+});
+
+export const CreateCategorySchema = z.object({
+  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
+  type: z.enum(["INCOME", "EXPENSE"]),
+  icon: z.string().optional().nullable(),
+});
+
+export const UpdateCategorySchema = z.object({
+  id: z.string().min(1, "Category ID is required"),
+  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
+  type: z.enum(["INCOME", "EXPENSE"]),
+  icon: z.string().optional().nullable(),
+});
+
+export const CreateTransactionSchema = z.object({
+  walletId: z.string().min(1, "Wallet is required"),
+  categoryId: z.string().optional().nullable(),
+  amount: z.coerce.number().positive("Amount must be a positive number"),
+  type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
+  description: z.string().optional().nullable(),
+  date: z.coerce.date(),
+});
+
+export const CreateSubscriptionSchema = z.object({
+  walletId: z.string().min(1, "Wallet is required"),
+  name: z.string().min(1, "Subscription name is required").max(100, "Name must be under 100 characters"),
+  amount: z.coerce.number().positive("Billing amount must be a positive number"),
+  nextBillingDate: z.coerce.date(),
+});

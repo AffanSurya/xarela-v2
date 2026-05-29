@@ -1,0 +1,383 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { 
+  adjustWalletBalanceAction, 
+  createWalletAction 
+} from "@/actions/wallet";
+import { formatCurrency } from "@/lib/format";
+import { Zap, Plus, AlertCircle, Loader2 } from "lucide-react";
+
+interface Wallet {
+  id: string;
+  userId: string;
+  name: string;
+  balance: string;
+  isDefault: boolean;
+  createdAt: Date;
+}
+
+interface BalanceCardProps {
+  wallets: Wallet[];
+}
+
+export function BalanceCard({ wallets }: BalanceCardProps) {
+  const [isAdjustOpen, setIsAdjustOpen] = useState(false);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [actualBalanceInput, setActualBalanceInput] = useState("");
+  const [walletNameInput, setWalletNameInput] = useState("");
+  const [initialBalanceInput, setInitialBalanceInput] = useState("");
+  
+  const [isPending, startTransition] = useTransition();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const defaultWallet = wallets.find((w) => w.isDefault) || wallets[0];
+
+  // Aggregated Net Worth
+  const totalNetWorth = wallets.reduce(
+    (sum, w) => sum + parseFloat(w.balance || "0"),
+    0
+  );
+
+  const handleAdjustBalance = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!defaultWallet) return;
+
+    const parsedBalance = parseFloat(actualBalanceInput);
+    if (isNaN(parsedBalance) || parsedBalance < 0) {
+      setErrorMsg("Actual balance must be a non-negative number.");
+      return;
+    }
+
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await adjustWalletBalanceAction({
+        walletId: defaultWallet.id,
+        actualBalance: parsedBalance,
+      });
+
+      if (res.success) {
+        setIsAdjustOpen(false);
+        setActualBalanceInput("");
+      } else {
+        setErrorMsg(res.error?.message || "Failed to adjust balance.");
+      }
+    });
+  };
+
+  const handleCreateWallet = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    if (!walletNameInput.trim()) {
+      setErrorMsg("Wallet name is required.");
+      return;
+    }
+
+    const parsedBalance = parseFloat(initialBalanceInput || "0");
+    if (isNaN(parsedBalance) || parsedBalance < 0) {
+      setErrorMsg("Initial balance must be a non-negative number.");
+      return;
+    }
+
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await createWalletAction({
+        name: walletNameInput,
+        balance: parsedBalance,
+        isDefault: wallets.length === 0, // Make default if it's the first wallet
+      });
+
+      if (res.success) {
+        setIsCreateOpen(false);
+        setWalletNameInput("");
+        setInitialBalanceInput("");
+      } else {
+        setErrorMsg(res.error?.message || "Failed to create wallet.");
+      }
+    });
+  };
+
+  // 1. Empty State - No wallets exist
+  if (!defaultWallet) {
+    return (
+      <BentoCard className="md:col-span-2 relative overflow-hidden flex flex-col justify-between min-h-[220px]">
+        <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
+        
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              Primary Wealth
+            </span>
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/40 text-amber-400 border border-amber-500/20">
+              No Connected Wallets
+            </span>
+          </div>
+
+          <div className="space-y-1">
+            <h3 className="text-lg font-bold text-zinc-200">Connect a Financial Wallet</h3>
+            <p className="text-xs text-zinc-400 max-w-md leading-relaxed">
+              To begin logging transactions, automated cash flow tracking, and intelligent bento-grid analysis, please connect your first wallet.
+            </p>
+          </div>
+        </div>
+
+        <div className="pt-6 border-t border-white/5 mt-4 flex items-center justify-end">
+          <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>
+            <DialogTrigger render={<Button size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-colors" />}>
+              <Plus className="h-4.5 w-4.5" />
+              Create Wallet
+            </DialogTrigger>
+            
+            <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-bold text-zinc-100">Create New Wallet</DialogTitle>
+              </DialogHeader>
+
+              <form onSubmit={handleCreateWallet} className="space-y-4 pt-2">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">Wallet Name</label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Cash, Mandiri, Crypto Portofolio"
+                    value={walletNameInput}
+                    onChange={(e) => setWalletNameInput(e.target.value)}
+                    disabled={isPending}
+                    className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">Initial Balance (IDR)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    step="any"
+                    placeholder="0"
+                    value={initialBalanceInput}
+                    onChange={(e) => setInitialBalanceInput(e.target.value)}
+                    disabled={isPending}
+                    className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm font-mono"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-3 flex items-center gap-2 text-rose-400 text-xs">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-3 justify-end pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsCreateOpen(false)}
+                    disabled={isPending}
+                    className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
+                  >
+                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Create
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </BentoCard>
+    );
+  }
+
+  // 2. Active State - Wallet exists
+  return (
+    <BentoCard className="md:col-span-2 relative overflow-hidden flex flex-col justify-between min-h-[220px]">
+      {/* Wave texture overlay background asset */}
+      <div 
+        className="absolute inset-0 bg-cover bg-center opacity-[0.12] pointer-events-none rounded-2xl mix-blend-overlay"
+        style={{ backgroundImage: "url('/assets/background-pattern.png')" }}
+      />
+      <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
+      <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-blue-500/10 rounded-full blur-[80px] pointer-events-none" />
+      
+      <div className="relative z-10 space-y-2">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              {defaultWallet.name} (Default)
+            </span>
+            
+            {/* Quick Wallet Creator button */}
+            <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>
+              <DialogTrigger render={<button className="p-0.5 rounded-md hover:bg-white/5 border border-transparent hover:border-white/10 text-zinc-500 hover:text-zinc-300 transition-all" title="Add another wallet" />}>
+                <Plus className="h-3.5 w-3.5" />
+              </DialogTrigger>
+              <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
+                <DialogHeader>
+                  <DialogTitle className="text-lg font-bold text-zinc-100">Create New Wallet</DialogTitle>
+                </DialogHeader>
+
+                <form onSubmit={handleCreateWallet} className="space-y-4 pt-2">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">Wallet Name</label>
+                    <input
+                      type="text"
+                      required
+                      placeholder="e.g. Cash, Mandiri, Crypto Portofolio"
+                      value={walletNameInput}
+                      onChange={(e) => setWalletNameInput(e.target.value)}
+                      disabled={isPending}
+                      className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">Initial Balance (IDR)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      step="any"
+                      placeholder="0"
+                      value={initialBalanceInput}
+                      onChange={(e) => setInitialBalanceInput(e.target.value)}
+                      disabled={isPending}
+                      className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm font-mono"
+                    />
+                  </div>
+
+                  {errorMsg && (
+                    <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-3 flex items-center gap-2 text-rose-400 text-xs">
+                      <AlertCircle className="h-4 w-4 shrink-0" />
+                      <span>{errorMsg}</span>
+                    </div>
+                  )}
+
+                  <div className="flex gap-3 justify-end pt-2">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      onClick={() => setIsCreateOpen(false)}
+                      disabled={isPending}
+                      className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
+                    >
+                      Cancel
+                    </Button>
+                    <Button
+                      type="submit"
+                      disabled={isPending}
+                      className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
+                    >
+                      {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                      Create
+                    </Button>
+                  </div>
+                </form>
+              </DialogContent>
+            </Dialog>
+          </div>
+
+          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
+            Net Worth: {formatCurrency(totalNetWorth)}
+          </span>
+        </div>
+        
+        <div className="pt-2">
+          <span className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
+            {formatCurrency(defaultWallet.balance)}
+          </span>
+          <p className="text-xs text-zinc-400 font-medium mt-1">
+            Across {wallets.length} connected wallet{wallets.length > 1 ? "s" : ""}
+          </p>
+        </div>
+      </div>
+
+      <div className="relative z-10 flex items-center justify-between pt-6 border-t border-white/5 mt-4">
+        <span className="text-xs text-zinc-500 font-medium">
+          Automated Cash Flow Tracker
+        </span>
+
+        {/* Adjust Balance Dialog Trigger */}
+        <Dialog open={isAdjustOpen} onOpenChange={(open) => { setIsAdjustOpen(open); setErrorMsg(null); }}>
+          <DialogTrigger render={<Button size="sm" className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-300" />}>
+            <Zap className="h-3 w-3" />
+            Adjust Balance
+          </DialogTrigger>
+          
+          <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
+            <DialogHeader>
+              <DialogTitle className="text-lg font-bold text-zinc-100">Adjust Wallet Balance</DialogTitle>
+            </DialogHeader>
+
+            <form onSubmit={handleAdjustBalance} className="space-y-4 pt-2">
+              <p className="text-xs text-zinc-400 leading-relaxed">
+                Provide the actual cash amount currently in your physical wallet or bank account. The engine will automatically log a <strong className="text-zinc-200">&quot;Penyesuaian&quot;</strong> transaction for the discrepancy.
+              </p>
+
+              <div className="bg-zinc-950 border border-white/5 rounded-xl p-3 flex justify-between text-xs text-zinc-400">
+                <span>Recorded Balance:</span>
+                <span className="font-bold text-zinc-200 font-mono">{formatCurrency(defaultWallet.balance)}</span>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-400">Actual Physical Balance (IDR)</label>
+                <input
+                  type="number"
+                  required
+                  min="0"
+                  step="any"
+                  placeholder="e.g. 50000"
+                  value={actualBalanceInput}
+                  onChange={(e) => setActualBalanceInput(e.target.value)}
+                  disabled={isPending}
+                  className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
+                />
+              </div>
+
+              {errorMsg && (
+                <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-3 flex items-center gap-2 text-rose-400 text-xs">
+                  <AlertCircle className="h-4 w-4 shrink-0" />
+                  <span>{errorMsg}</span>
+                </div>
+              )}
+
+              <div className="flex gap-3 justify-end pt-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setIsAdjustOpen(false)}
+                  disabled={isPending}
+                  className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isPending}
+                  className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm flex items-center gap-1.5"
+                >
+                  {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                  Adjust
+                </Button>
+              </div>
+            </form>
+          </DialogContent>
+        </Dialog>
+      </div>
+    </BentoCard>
+  );
+}
