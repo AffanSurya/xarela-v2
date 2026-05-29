@@ -6,6 +6,7 @@ import { transactions, wallets, categories } from "@/db/schema";
 import { eq, and, desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { CreateTransactionSchema } from "@/lib/schemas";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -29,14 +30,7 @@ export interface TransactionWithDetails {
   createdAt: Date;
 }
 
-export const CreateTransactionSchema = z.object({
-  walletId: z.string().min(1, "Wallet is required"),
-  categoryId: z.string().optional().nullable(),
-  amount: z.coerce.number().positive("Amount must be a positive number"),
-  type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
-  description: z.string().optional().nullable(),
-  date: z.coerce.date(),
-});
+
 
 export async function createTransactionAction(
   rawData: z.infer<typeof CreateTransactionSchema>

@@ -6,6 +6,7 @@ import { categories } from "@/db/schema";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { CreateCategorySchema, UpdateCategorySchema } from "@/lib/schemas";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -15,18 +16,7 @@ function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "An unexpected error occurred.";
 }
 
-export const CreateCategorySchema = z.object({
-  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
-  type: z.enum(["INCOME", "EXPENSE"]),
-  icon: z.string().optional().nullable(),
-});
 
-export const UpdateCategorySchema = z.object({
-  id: z.string().min(1, "Category ID is required"),
-  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
-  type: z.enum(["INCOME", "EXPENSE"]),
-  icon: z.string().optional().nullable(),
-});
 
 export async function createCategoryAction(
   rawData: z.infer<typeof CreateCategorySchema>

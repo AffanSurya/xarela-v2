@@ -1,25 +1,24 @@
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { 
-  ArrowUpRight, 
-  ArrowDownRight, 
   Sparkles, 
   TrendingUp, 
   Calendar, 
-  Percent, 
-  Zap 
+  Percent 
 } from "lucide-react";
+import { getWalletsAction } from "@/actions/wallet";
+import { getTransactionsAction } from "@/actions/transaction";
+import { BalanceCard } from "@/components/dashboard/BalanceCard";
+import { TransactionList } from "@/components/dashboard/TransactionList";
 
 export const dynamic = "force-dynamic";
 
-export default function DashboardPage() {
-  // Mock data for high-fidelity visual layout
-  const mockTransactions = [
-    { id: "1", name: "Salary Credit", amount: "+$4,800.00", type: "INCOME", date: "Today, 10:00 AM", category: "Income" },
-    { id: "2", name: "Netflix Subscription", amount: "-$15.49", type: "EXPENSE", date: "Yesterday, 2:15 PM", category: "Langganan" },
-    { id: "3", name: "Groceries Supermarket", amount: "-$142.50", type: "EXPENSE", date: "May 27, 6:30 PM", category: "Food" },
-    { id: "4", name: "Crypto Transfer", amount: "+$350.00", type: "INCOME", date: "May 26, 11:15 AM", category: "Investments" },
-  ];
+export default async function DashboardPage() {
+  const walletsRes = await getWalletsAction();
+  const transactionsRes = await getTransactionsAction();
+
+  const wallets = walletsRes.success ? walletsRes.data || [] : [];
+  const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
 
   const mockSubscriptions = [
     { name: "Netflix Premium", amount: "$15.49/mo", due: "June 02, 2026", active: true },
@@ -50,41 +49,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
         {/* Card 1: Wallet Balance Card (spans 2 columns on desktop) */}
-        <BentoCard className="md:col-span-2 relative overflow-hidden flex flex-col justify-between min-h-[220px]">
-          {/* Neon ambient aura gradient background */}
-          <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/10 rounded-full blur-[100px] pointer-events-none" />
-          <div className="absolute -bottom-10 -left-10 w-48 h-48 bg-blue-500/10 rounded-full blur-[80px] pointer-events-none" />
-          
-          <div className="relative z-10 space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Primary Net Worth
-              </span>
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
-                +12.4% this month
-              </span>
-            </div>
-            
-            <div className="pt-2">
-              <span className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
-                $25,480.00
-              </span>
-              <p className="text-xs text-zinc-400 font-medium mt-1">
-                Across 3 connected wallets
-              </p>
-            </div>
-          </div>
-
-          <div className="relative z-10 flex items-center justify-between pt-6 border-t border-white/5 mt-4">
-            <span className="text-xs text-zinc-500 font-medium">
-              Last synced: Just now
-            </span>
-            <Button size="sm" className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-300">
-              <Zap className="h-3 w-3" />
-              Adjust Balance
-            </Button>
-          </div>
-        </BentoCard>
+        <BalanceCard wallets={wallets} />
 
         {/* Card 2: Smart Reconciliation Action */}
         <BentoCard className="flex flex-col justify-between min-h-[220px]">
@@ -190,46 +155,7 @@ export default function DashboardPage() {
         </BentoCard>
 
         {/* Card 5: Transaction History (spans 2 columns on desktop) */}
-        <BentoCard className="lg:col-span-2 min-h-[350px] flex flex-col justify-between">
-          <div className="space-y-4 flex-1">
-            <div className="flex items-center justify-between pb-4 border-b border-white/5">
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Recent Ledger
-              </span>
-              <span className="text-[10px] px-2 py-0.5 rounded bg-zinc-800 text-zinc-400 font-semibold border border-white/5">
-                Real-time
-              </span>
-            </div>
-
-            <div className="space-y-3">
-              {mockTransactions.map((tx) => {
-                const isIncome = tx.type === "INCOME";
-                return (
-                  <div key={tx.id} className="flex items-center justify-between p-3 rounded-xl bg-zinc-950/40 border border-white/5 hover:border-white/10 transition-colors">
-                    <div className="flex items-center gap-3">
-                      <div className={`p-2 rounded-lg ${isIncome ? "bg-emerald-950/40 text-emerald-400 border border-emerald-900/30" : "bg-rose-950/40 text-rose-400 border border-rose-900/30"}`}>
-                        {isIncome ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
-                      </div>
-                      <div className="flex flex-col min-w-0">
-                        <span className="text-xs font-bold text-zinc-200 truncate">{tx.name}</span>
-                        <span className="text-[10px] text-zinc-500 mt-0.5">{tx.date} • {tx.category}</span>
-                      </div>
-                    </div>
-                    <span className={`text-xs font-black font-mono ${isIncome ? "text-emerald-400" : "text-rose-400"}`}>
-                      {tx.amount}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="pt-4 border-t border-white/5 mt-4">
-            <Button size="sm" className="w-full bg-zinc-950 hover:bg-zinc-900 text-zinc-400 border border-white/5 rounded-xl transition-all duration-200 text-xs">
-              View Complete Ledger
-            </Button>
-          </div>
-        </BentoCard>
+        <TransactionList transactions={transactions} />
 
         {/* Card 6: Subscriptions Monitor */}
         <BentoCard className="min-h-[350px] flex flex-col justify-between">

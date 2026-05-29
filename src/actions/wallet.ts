@@ -6,6 +6,7 @@ import { wallets, transactions, categories } from "@/db/schema";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { CreateWalletSchema, UpdateWalletSchema, AdjustBalanceSchema } from "@/lib/schemas";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -15,17 +16,7 @@ function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "An unexpected error occurred.";
 }
 
-export const CreateWalletSchema = z.object({
-  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
-  balance: z.coerce.number().min(0, "Balance cannot be negative").default(0),
-  isDefault: z.boolean().default(false),
-});
 
-export const UpdateWalletSchema = z.object({
-  id: z.string().min(1, "Wallet ID is required"),
-  name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
-  isDefault: z.boolean(),
-});
 
 export async function createWalletAction(
   rawData: z.infer<typeof CreateWalletSchema>
@@ -270,10 +261,7 @@ export async function deleteWalletAction(
   }
 }
 
-export const AdjustBalanceSchema = z.object({
-  walletId: z.string().min(1, "Wallet ID is required"),
-  actualBalance: z.coerce.number().min(0, "Actual balance cannot be negative"),
-});
+
 
 export async function adjustWalletBalanceAction(
   rawData: z.infer<typeof AdjustBalanceSchema>

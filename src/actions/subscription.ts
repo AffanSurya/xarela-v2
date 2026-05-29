@@ -6,6 +6,7 @@ import { subscriptions, wallets } from "@/db/schema";
 import { eq, and } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { CreateSubscriptionSchema } from "@/lib/schemas";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -15,12 +16,7 @@ function getErrorMessage(err: unknown): string {
   return err instanceof Error ? err.message : "An unexpected error occurred.";
 }
 
-export const CreateSubscriptionSchema = z.object({
-  walletId: z.string().min(1, "Wallet is required"),
-  name: z.string().min(1, "Subscription name is required").max(100, "Name must be under 100 characters"),
-  amount: z.coerce.number().positive("Billing amount must be a positive number"),
-  nextBillingDate: z.coerce.date(),
-});
+
 
 export interface SubscriptionWithWallet {
   id: string;
