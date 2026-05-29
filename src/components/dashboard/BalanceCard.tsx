@@ -132,7 +132,7 @@ export function BalanceCard({ wallets }: BalanceCardProps) {
 
         <div className="pt-6 border-t border-white/5 mt-4 flex items-center justify-end">
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>
-            <DialogTrigger render={<Button size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-colors" />}>
+            <DialogTrigger render={<Button id="empty-create-wallet-btn" size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-colors" />}>
               <Plus className="h-4.5 w-4.5" />
               Create Wallet
             </DialogTrigger>
@@ -146,6 +146,7 @@ export function BalanceCard({ wallets }: BalanceCardProps) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-400">Wallet Name</label>
                   <input
+                    id="wallet-name-input"
                     type="text"
                     required
                     placeholder="e.g. Cash, Mandiri, Crypto Portofolio"
@@ -159,6 +160,7 @@ export function BalanceCard({ wallets }: BalanceCardProps) {
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-400">Initial Balance (IDR)</label>
                   <input
+                    id="initial-balance-input"
                     type="number"
                     min="0"
                     step="any"
@@ -188,6 +190,7 @@ export function BalanceCard({ wallets }: BalanceCardProps) {
                     Cancel
                   </Button>
                   <Button
+                    id="wallet-submit-btn"
                     type="submit"
                     disabled={isPending}
                     className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
@@ -297,7 +300,7 @@ export function BalanceCard({ wallets }: BalanceCardProps) {
         </div>
         
         <div className="pt-2">
-          <span className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
+          <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
             {formatCurrency(defaultWallet.balance)}
           </span>
           <p className="text-xs text-zinc-400 font-medium mt-1">

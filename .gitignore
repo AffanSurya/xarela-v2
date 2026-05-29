@@ -48,3 +48,9 @@ next-env.d.ts
 /public/ts-sw.js
 /public/ts-sw.js.map
 
+# Playwright E2E testing outputs
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.local-browsers
+
