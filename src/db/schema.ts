@@ -121,3 +121,20 @@ export const transactions = pgTable(
     amountCheck: check("amount_check", sql`${table.amount} > 0`),
   })
 );
+
+export const subscriptions = pgTable("subscriptions", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  walletId: text("wallet_id")
+    .notNull()
+    .references(() => wallets.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  nextBillingDate: timestamp("next_billing_date", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
