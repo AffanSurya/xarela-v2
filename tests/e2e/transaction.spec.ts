@@ -3,10 +3,10 @@ import { test, expect } from "@playwright/test";
 test.describe("Transaction flow", () => {
   test("should successfully record a new expense and see wallet balance updated", async ({ page }) => {
     // 1. Login
-    await page.goto("/api/auth/signin");
+    await page.goto("/api/auth/signin?callbackUrl=/dashboard");
     await page.fill('input[name="email"]', "test@example.com");
     await page.fill('input[name="password"]', "password123");
-    await page.click('button[type="submit"]');
+    await page.click('form[action*="credentials"] button');
 
     // Wait for the dashboard to load fully
     await page.waitForURL("**/dashboard", { timeout: 15000 });
@@ -26,6 +26,7 @@ test.describe("Transaction flow", () => {
     }
 
     // 3. Read initial recorded balance
+    await expect(page.locator("#primary-wallet-balance")).toBeVisible({ timeout: 10000 });
     const initialBalanceText = await page.locator("#primary-wallet-balance").innerText();
     
     // Extract numbers only (e.g., "Rp 1.000.000,00" -> 1000000)

@@ -1,0 +1,72 @@
+name: CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test-and-lint:
+    name: Test & Lint
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:15-alpine
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Bun Environment
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: latest
+
+      - name: Install Dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Verify Types and Linting
+        run: |
+          bun run lint
+          bunx tsc --noEmit
+
+      - name: Migrate Database Schema to Test Service
+        run: bunx drizzle-kit migrate
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Seed Database Test User
+        run: bun scripts/create-user.ts
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+
+      - name: Install Playwright Browsers and Dependencies
+        run: bunx playwright install --with-deps chromium
+
+      - name: Execute Playwright E2E Tests
+        run: bunx playwright test
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+          AUTH_SECRET: test-secret-key-at-least-32-characters-for-jose-compatibility
+          NEXTAUTH_URL: http://localhost:3001
+
+      - name: Upload Playwright Test Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-test-results
+          path: test-results/
+          retention-days: 7
