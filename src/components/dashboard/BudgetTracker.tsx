@@ -1,0 +1,243 @@
+"use client";
+
+import React, { useState, useEffect } from "react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import { formatCurrency } from "@/lib/format";
+import { Scale, Edit3, AlertCircle, Sparkles } from "lucide-react";
+
+interface Transaction {
+  id: string;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  amount: string;
+  categoryName: string | null;
+  date: Date;
+}
+
+interface BudgetTrackerProps {
+  transactions: Transaction[];
+}
+
+export function BudgetTracker({ transactions }: BudgetTrackerProps) {
+  const [budgetLimit, setBudgetLimit] = useState(5000000); // Rp 5.000.000 default
+  const [isOpen, setIsOpen] = useState(false);
+  const [limitInput, setLimitInput] = useState("");
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  // Load persistent budget limit on mount
+  useEffect(() => {
+    const saved = localStorage.getItem("xarela_monthly_budget_limit");
+    if (saved) {
+      const parsed = parseFloat(saved);
+      if (!isNaN(parsed) && parsed > 0) {
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setBudgetLimit(parsed);
+      }
+    }
+  }, []);
+
+  // Filter current month's expenses
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+
+  const currentMonthExpenses = transactions.filter((t) => {
+    if (t.type !== "EXPENSE") return false;
+    const tDate = new Date(t.date);
+    return tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+  });
+
+  const totalSpent = currentMonthExpenses.reduce(
+    (sum, t) => sum + parseFloat(t.amount || "0"),
+    0
+  );
+
+  const remaining = budgetLimit - totalSpent;
+  const percent = budgetLimit > 0 ? (totalSpent / budgetLimit) * 100 : 0;
+
+  // Determine colors based on budget thresholds
+  let colorClass = "bg-emerald-500 text-emerald-400";
+  let textClass = "text-emerald-400";
+  let borderClass = "border-emerald-500/20 bg-emerald-950/20";
+  let statusText = "Safe / Aman";
+
+  if (percent > 70 && percent <= 100) {
+    colorClass = "bg-amber-500 text-amber-400";
+    textClass = "text-amber-400";
+    borderClass = "border-amber-500/20 bg-amber-950/20";
+    statusText = "Waspada / Warning";
+  } else if (percent > 100) {
+    colorClass = "bg-rose-500 text-rose-400";
+    textClass = "text-rose-400";
+    borderClass = "border-rose-500/20 bg-rose-950/20";
+    statusText = "Bahaya / Over-Budget";
+  }
+
+  const handleUpdateLimit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const parsed = parseFloat(limitInput);
+    if (isNaN(parsed) || parsed <= 0) {
+      setErrorMsg("Budget limit must be a positive number.");
+      return;
+    }
+
+    setBudgetLimit(parsed);
+    localStorage.setItem("xarela_monthly_budget_limit", parsed.toString());
+    setIsOpen(false);
+    setLimitInput("");
+    setErrorMsg(null);
+  };
+
+  return (
+    <BentoCard className="flex flex-col justify-between min-h-[300px]">
+      <div className="space-y-4 flex-1">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-3 border-b border-white/5">
+          <div className="flex items-center gap-2">
+            <Scale className={`h-4 w-4 ${textClass}`} />
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              Budget Tracker
+            </span>
+          </div>
+
+          <Dialog
+            open={isOpen}
+            onOpenChange={(open) => {
+              setIsOpen(open);
+              setErrorMsg(null);
+              if (open) setLimitInput(budgetLimit.toString());
+            }}
+          >
+            <DialogTrigger
+              render={
+                <button
+                  className="p-1 rounded-md hover:bg-white/5 border border-transparent hover:border-white/10 text-zinc-400 hover:text-zinc-200 transition-all"
+                  title="Configure budget limit"
+                />
+              }
+            >
+              <Edit3 className="h-3.5 w-3.5" />
+            </DialogTrigger>
+
+            <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-bold text-zinc-100">
+                  Configure Budget Limit
+                </DialogTitle>
+              </DialogHeader>
+
+              <form onSubmit={handleUpdateLimit} className="space-y-4 pt-2">
+                <p className="text-xs text-zinc-400 leading-relaxed">
+                  Enter your monthly allocation limit. The calculator will automatically log current
+                  expenditures against this benchmark to assess cash health.
+                </p>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">
+                    Monthly Budget Limit (IDR)
+                  </label>
+                  <input
+                    type="number"
+                    required
+                    min="1000"
+                    placeholder="e.g. 5000000"
+                    value={limitInput}
+                    onChange={(e) => setLimitInput(e.target.value)}
+                    className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
+                  />
+                </div>
+
+                {errorMsg && (
+                  <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-3 flex items-center gap-2 text-rose-400 text-xs">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-3 justify-end pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsOpen(false)}
+                    className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm"
+                  >
+                    Save Changes
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {/* Current Expenditure */}
+        <div className="space-y-1.5 pt-1">
+          <span className="text-xs font-semibold text-zinc-500">
+            Total Spent this Month
+          </span>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-black tracking-tight text-white font-sans">
+              {formatCurrency(totalSpent)}
+            </span>
+            <span className="text-xs text-zinc-500">
+              / {formatCurrency(budgetLimit)}
+            </span>
+          </div>
+        </div>
+
+        {/* Progress Bar Track */}
+        <div className="space-y-2 pt-2">
+          <div className="flex justify-between items-center text-[10px] font-bold text-zinc-400">
+            <span>Progress: {Math.round(percent)}%</span>
+            <span className={textClass}>{statusText}</span>
+          </div>
+
+          <div className="w-full bg-zinc-950 rounded-full h-3 overflow-hidden border border-white/5 relative p-0.5">
+            <div
+              className={`h-full rounded-full transition-all duration-500 ease-out ${colorClass}`}
+              style={{ width: `${Math.min(percent, 100)}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Remaining Metrics */}
+        <div className="flex justify-between items-center text-xs pt-2">
+          <span className="text-zinc-500 font-medium">Remaining Budget:</span>
+          <span className={`font-bold font-mono ${remaining < 0 ? "text-rose-400" : "text-emerald-400"}`}>
+            {remaining < 0
+              ? `-${formatCurrency(Math.abs(remaining))} (Over)`
+              : formatCurrency(remaining)}
+          </span>
+        </div>
+      </div>
+
+      {/* Threshold Warning Banner */}
+      <div className={`border rounded-xl p-3 mt-4 transition-colors ${borderClass}`}>
+        <p className="text-[11px] font-medium leading-normal flex items-start gap-1.5">
+          <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5" />
+          <span>
+            {percent <= 70 &&
+              "Your monthly expenditure is safe and well within limits. Keep tracking wisely!"}
+            {percent > 70 &&
+              percent <= 100 &&
+              "Warning: Monthly spending has exceeded 70% threshold. Minimize optional charges."}
+            {percent > 100 &&
+              "Over Budget! Total expenditure has exceeded limit allocation. Review recent ledger transactions."}
+          </span>
+        </p>
+      </div>
+    </BentoCard>
+  );
+}

@@ -1,0 +1,305 @@
+"use client";
+
+import React, { useState, useTransition } from "react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  createSubscriptionAction,
+  deleteSubscriptionAction,
+  SubscriptionWithWallet,
+} from "@/actions/subscription";
+import { formatCurrency } from "@/lib/format";
+import { Calendar, Plus, Trash2, AlertCircle, Loader2 } from "lucide-react";
+
+interface Wallet {
+  id: string;
+  userId: string;
+  name: string;
+  balance: string;
+  isDefault: boolean;
+  createdAt: Date;
+}
+
+interface SubscriptionListProps {
+  initialSubscriptions: SubscriptionWithWallet[];
+  wallets: Wallet[];
+}
+
+export function SubscriptionList({
+  initialSubscriptions,
+  wallets,
+}: SubscriptionListProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const [nameInput, setNameInput] = useState("");
+  const [walletIdInput, setWalletIdInput] = useState("");
+  const [amountInput, setAmountInput] = useState("");
+  const [dateInput, setDateInput] = useState("");
+
+  const [isPending, startTransition] = useTransition();
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleCreateSubscription = (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!nameInput.trim()) {
+      setErrorMsg("Subscription name is required.");
+      return;
+    }
+    if (!walletIdInput) {
+      setErrorMsg("Please select a paying wallet.");
+      return;
+    }
+    const parsedAmount = parseFloat(amountInput);
+    if (isNaN(parsedAmount) || parsedAmount <= 0) {
+      setErrorMsg("Billing amount must be a positive number.");
+      return;
+    }
+    if (!dateInput) {
+      setErrorMsg("Please select the next billing date.");
+      return;
+    }
+
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await createSubscriptionAction({
+        name: nameInput,
+        walletId: walletIdInput,
+        amount: parsedAmount,
+        nextBillingDate: new Date(dateInput),
+      });
+
+      if (res.success) {
+        setIsOpen(false);
+        setNameInput("");
+        setWalletIdInput("");
+        setAmountInput("");
+        setDateInput("");
+      } else {
+        setErrorMsg(res.error?.message || "Failed to create subscription.");
+      }
+    });
+  };
+
+  const handleDeleteSubscription = (id: string) => {
+    if (!confirm("Are you sure you want to cancel this subscription monitor?")) {
+      return;
+    }
+    startTransition(async () => {
+      const res = await deleteSubscriptionAction(id);
+      if (!res.success) {
+        alert(res.error?.message || "Failed to delete subscription.");
+      }
+    });
+  };
+
+  const formatDate = (date: Date) => {
+    return new Intl.DateTimeFormat("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    }).format(new Date(date));
+  };
+
+  return (
+    <BentoCard className="md:col-span-2 min-h-[350px] flex flex-col justify-between">
+      <div className="space-y-4 flex-1">
+        {/* Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-white/5">
+          <div className="flex items-center gap-2">
+            <Calendar className="h-4 w-4 text-blue-400" />
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              Subscriptions due
+            </span>
+          </div>
+
+          <Dialog
+            open={isOpen}
+            onOpenChange={(open) => {
+              setIsOpen(open);
+              setErrorMsg(null);
+            }}
+          >
+            <DialogTrigger
+              render={
+                <button
+                  className="p-1 rounded-md hover:bg-white/5 border border-transparent hover:border-white/10 text-zinc-400 hover:text-zinc-200 transition-all"
+                  title="Add subscription"
+                />
+              }
+            >
+              <Plus className="h-4 w-4" />
+            </DialogTrigger>
+
+            <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
+              <DialogHeader>
+                <DialogTitle className="text-lg font-bold text-zinc-100">
+                  Track New Subscription
+                </DialogTitle>
+              </DialogHeader>
+
+              <form onSubmit={handleCreateSubscription} className="space-y-4 pt-2">
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">
+                    Service / Product Name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    placeholder="e.g. Netflix, Spotify, Vercel Pro"
+                    value={nameInput}
+                    onChange={(e) => setNameInput(e.target.value)}
+                    disabled={isPending}
+                    className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-semibold text-zinc-400">
+                    Paying Wallet
+                  </label>
+                  <select
+                    required
+                    value={walletIdInput}
+                    onChange={(e) => setWalletIdInput(e.target.value)}
+                    disabled={isPending}
+                    className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm"
+                  >
+                    <option value="" className="bg-zinc-900">
+                      Select a wallet...
+                    </option>
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id} className="bg-zinc-900">
+                        {w.name} ({formatCurrency(w.balance)})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Billing Amount (IDR)
+                    </label>
+                    <input
+                      type="number"
+                      required
+                      min="1"
+                      step="any"
+                      placeholder="e.g. 150000"
+                      value={amountInput}
+                      onChange={(e) => setAmountInput(e.target.value)}
+                      disabled={isPending}
+                      className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
+                      Next Billing Date
+                    </label>
+                    <input
+                      type="date"
+                      required
+                      value={dateInput}
+                      onChange={(e) => setDateInput(e.target.value)}
+                      disabled={isPending}
+                      className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-sans"
+                    />
+                  </div>
+                </div>
+
+                {errorMsg && (
+                  <div className="bg-rose-950/20 border border-rose-900/30 rounded-xl p-3 flex items-center gap-2 text-rose-400 text-xs">
+                    <AlertCircle className="h-4 w-4 shrink-0" />
+                    <span>{errorMsg}</span>
+                  </div>
+                )}
+
+                <div className="flex gap-3 justify-end pt-2">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    onClick={() => setIsOpen(false)}
+                    disabled={isPending}
+                    className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    disabled={isPending}
+                    className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm flex items-center gap-1.5"
+                  >
+                    {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
+                    Add Subscription
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
+
+        {/* Subscription list */}
+        {initialSubscriptions.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-10 text-center space-y-3">
+            <div className="p-3 bg-zinc-950 rounded-2xl border border-white/5 text-zinc-600">
+              <Calendar className="h-6 w-6" />
+            </div>
+            <div className="space-y-1">
+              <h4 className="text-xs font-bold text-zinc-300">No subscriptions tracked</h4>
+              <p className="text-[10px] text-zinc-500 max-w-[200px] leading-relaxed">
+                Add services like Netflix or Spotify to monitor recurring bills.
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-3 max-h-[220px] overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent">
+            {initialSubscriptions.map((sub) => (
+              <div
+                key={sub.id}
+                className="group p-3 rounded-xl bg-zinc-950/30 border border-white/5 hover:border-white/10 flex flex-col gap-1.5 transition-all duration-200"
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-zinc-200 truncate max-w-[120px]">
+                    {sub.name}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-[10px] font-bold text-zinc-300 font-mono">
+                      {formatCurrency(sub.amount)}
+                    </span>
+                    <button
+                      onClick={() => handleDeleteSubscription(sub.id)}
+                      disabled={isPending}
+                      className="p-1 rounded-md text-zinc-600 hover:text-rose-400 hover:bg-white/5 opacity-0 group-hover:opacity-100 transition-all duration-150"
+                      title="Delete sub monitor"
+                    >
+                      <Trash2 className="h-3 w-3" />
+                    </button>
+                  </div>
+                </div>
+                <div className="flex justify-between items-center text-[9px] text-zinc-500">
+                  <span>Wallet: <strong className="text-zinc-400">{sub.walletName}</strong></span>
+                  <span className="text-zinc-500 font-medium">
+                    Due: {formatDate(sub.nextBillingDate)}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="pt-4 border-t border-white/5 mt-4 flex items-center justify-between text-[10px] text-zinc-500">
+        <span>Recurring Ledger Payments</span>
+        <span className="text-emerald-500 font-semibold">Active monitor</span>
+      </div>
+    </BentoCard>
+  );
+}
