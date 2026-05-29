@@ -6,6 +6,7 @@ import {
 import { getWalletsAction } from "@/actions/wallet";
 import { getTransactionsAction } from "@/actions/transaction";
 import { getSubscriptionsAction } from "@/actions/subscription";
+import { getCategoriesAction } from "@/actions/category";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
@@ -17,15 +18,17 @@ import { AiChat } from "@/components/dashboard/AiChat";
 export const dynamic = "force-dynamic";
 
 export default async function DashboardPage() {
-  const [walletsRes, transactionsRes, subscriptionsRes] = await Promise.all([
+  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
     getSubscriptionsAction(),
+    getCategoriesAction(),
   ]);
 
   const wallets = walletsRes.success ? walletsRes.data || [] : [];
   const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
   const subscriptions = subscriptionsRes.success ? subscriptionsRes.data || [] : [];
+  const categories = categoriesRes.success ? categoriesRes.data || [] : [];
 
   const currentBalance = wallets.reduce(
     (sum, w) => sum + parseFloat(w.balance || "0"),
@@ -91,7 +94,7 @@ export default async function DashboardPage() {
         <ExpenseBarChart transactions={transactions} />
 
         {/* Card 6: Transaction History (spans 2 columns on desktop) */}
-        <TransactionList transactions={transactions} />
+        <TransactionList transactions={transactions} wallets={wallets} categories={categories} />
 
         {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
         <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} />
