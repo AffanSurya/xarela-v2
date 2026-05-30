@@ -2,13 +2,14 @@ import React from "react";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { transactions, wallets as walletsTable, categories } from "@/db/schema";
+import { transactions as transactionsTable, wallets as walletsTable, categories as categoriesTable } from "@/db/schema";
 import { eq, desc, inArray } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { History, ArrowUpRight, ArrowDownRight, Plus, Search } from "lucide-react";
+import { History, ArrowUpRight, ArrowDownRight, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
 import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
+import { formatCurrency } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,9 +19,11 @@ export default async function TransactionsPage() {
     redirect("/api/auth/signin?callbackUrl=/dashboard/transactions");
   }
 
+  const userCurrency = session.user.currency || "IDR";
+
   // Get user's wallets first to filter transactions
   const userWallets = await db
-    .select({ id: walletsTable.id, name: walletsTable.name, balance: walletsTable.balance })
+    .select()
     .from(walletsTable)
     .where(eq(walletsTable.userId, session.user.id));
 
@@ -28,8 +31,8 @@ export default async function TransactionsPage() {
 
   const allCategories = await db
     .select()
-    .from(categories)
-    .where(eq(categories.userId, session.user.id));
+    .from(categoriesTable)
+    .where(eq(categoriesTable.userId, session.user.id));
 
   let recentTransactions: any[] = [];
   
@@ -37,31 +40,22 @@ export default async function TransactionsPage() {
     // Left join with wallets and categories
     recentTransactions = await db
       .select({
-        id: transactions.id,
-        amount: transactions.amount,
-        type: transactions.type,
-        description: transactions.description,
-        date: transactions.date,
+        id: transactionsTable.id,
+        amount: transactionsTable.amount,
+        type: transactionsTable.type,
+        description: transactionsTable.description,
+        date: transactionsTable.date,
         walletName: walletsTable.name,
-        categoryName: categories.name,
-        categoryIcon: categories.icon,
+        categoryName: categoriesTable.name,
+        categoryIcon: categoriesTable.icon,
       })
-      .from(transactions)
-      .leftJoin(walletsTable, eq(transactions.walletId, walletsTable.id))
-      .leftJoin(categories, eq(transactions.categoryId, categories.id))
-      .where(inArray(transactions.walletId, walletIds))
-      .orderBy(desc(transactions.date))
+      .from(transactionsTable)
+      .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
+      .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
+      .where(inArray(transactionsTable.walletId, walletIds))
+      .orderBy(desc(transactionsTable.date))
       .limit(50);
   }
-
-  const formatCurrency = (number: string | number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(Number(number));
-  };
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat("en-US", {
@@ -84,7 +78,7 @@ export default async function TransactionsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <Button variant="outline" className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50">
+          <Button variant="outline" className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 hidden md:flex">
             <Search className="h-4 w-4 mr-2" />
             Search
           </Button>
@@ -108,7 +102,7 @@ export default async function TransactionsPage() {
                   <div className={`p-3 rounded-xl flex items-center justify-center ${
                     isIncome ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
                   }`}>
-                    {isIncome ? <ArrowDownRight className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />}
+                    {tx.categoryIcon ? tx.categoryIcon : (isIncome ? <ArrowDownRight className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />)}
                   </div>
                   <div>
                     <h3 className="font-bold text-zinc-100 text-sm md:text-base">
@@ -126,7 +120,7 @@ export default async function TransactionsPage() {
                   <div className={`font-mono font-bold tracking-tight text-right ${
                     isIncome ? "text-emerald-400" : "text-zinc-100"
                   }`}>
-                    {isIncome ? "+" : "-"}{formatCurrency(tx.amount)}
+                    {isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}
                   </div>
                   <TransactionRowActions transactionId={tx.id} />
                 </div>

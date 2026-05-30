@@ -9,6 +9,7 @@ import { Wallet, Star, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateWalletModal } from "@/components/dashboard/CreateWalletModal";
 import { WalletCardActions } from "@/components/dashboard/WalletCardActions";
+import { formatCurrency } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -18,20 +19,13 @@ export default async function WalletsPage() {
     redirect("/api/auth/signin?callbackUrl=/dashboard/wallets");
   }
 
+  const userCurrency = session.user.currency || "IDR";
+
   const userWallets = await db
     .select()
     .from(walletsTable)
     .where(eq(walletsTable.userId, session.user.id))
     .orderBy(desc(walletsTable.isDefault), desc(walletsTable.createdAt));
-
-  const formatCurrency = (number: string | number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(Number(number));
-  };
 
   const totalBalance = userWallets.reduce(
     (sum, w) => sum + Number(w.balance),
@@ -66,7 +60,7 @@ export default async function WalletsPage() {
               </span>
             </div>
             <h2 className="text-5xl font-black tracking-tight text-white mt-4 font-mono">
-              {formatCurrency(totalBalance)}
+              {formatCurrency(totalBalance, userCurrency)}
             </h2>
             <p className="text-sm text-zinc-400 font-medium">
               Combined value across {userWallets.length} connected wallet{userWallets.length !== 1 ? 's' : ''}
@@ -113,7 +107,7 @@ export default async function WalletsPage() {
                   Available Balance
                 </span>
                 <span className={`text-2xl font-black tracking-tight font-mono ${wallet.isDefault ? "text-emerald-400" : "text-zinc-200"}`}>
-                  {formatCurrency(wallet.balance)}
+                  {formatCurrency(wallet.balance, userCurrency)}
                 </span>
               </div>
             </div>

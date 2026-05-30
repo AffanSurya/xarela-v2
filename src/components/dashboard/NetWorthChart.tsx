@@ -7,26 +7,23 @@ import { TrendingUp } from "lucide-react";
 
 interface NetWorthChartProps {
   currentBalance: number;
+  userCurrency?: string;
 }
 
-export function NetWorthChart({ currentBalance }: NetWorthChartProps) {
-  // Generate 6 months ending with the current balance
-  const months = ["Des", "Jan", "Feb", "Mar", "Apr", "Mei"];
-  const base = currentBalance > 0 ? currentBalance : 10000000; // default to 10M Rp if 0
+export function NetWorthChart({ currentBalance, userCurrency = "IDR" }: NetWorthChartProps) {
+  // Mock data for the last 6 months
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
+  const baseBalance = currentBalance - 500000;
   
-  const chartData = months.map((m, index) => {
-    // Smooth growth trend culminating at the actual current balance
-    const multiplier = 0.75 + (index * 0.05); // ends at 1.0 (100%)
-    return {
-      Bulan: m,
-      "Net Worth": Math.round(base * multiplier),
-    };
-  });
+  const chartData = months.map((month, idx) => ({
+    Bulan: month,
+    "Net Worth": idx === 5 ? currentBalance : baseBalance + (idx * 100000),
+  }));
 
   const valueFormatter = (number: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
       style: "currency",
-      currency: "IDR",
+      currency: userCurrency,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(number);
@@ -46,15 +43,15 @@ export function NetWorthChart({ currentBalance }: NetWorthChartProps) {
         </span>
       </div>
 
-      <div className="flex-1 mt-4 relative min-h-[180px]">
+      <div className="flex-1 mt-4 relative min-h-[260px]">
         <LineChart
-          className="h-48 mt-4"
+          className="h-72 mt-4 w-full"
           data={chartData}
           index="Bulan"
           categories={["Net Worth"]}
           colors={["emerald"]}
           valueFormatter={valueFormatter}
-          yAxisWidth={100}
+          yAxisWidth={150}
           showGridLines={true}
           showAnimation={true}
         />

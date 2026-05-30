@@ -18,7 +18,17 @@ import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModa
 
 export const dynamic = "force-dynamic";
 
+import { auth } from "@/auth";
+import { redirect } from "next/navigation";
+
 export default async function DashboardPage() {
+  const session = await auth();
+  if (!session?.user?.id) {
+    redirect("/api/auth/signin?callbackUrl=/dashboard");
+  }
+
+  const userCurrency = session.user.currency || "IDR";
+
   const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
@@ -37,7 +47,7 @@ export default async function DashboardPage() {
   );
 
   return (
-    <div className="p-6 md:p-10 space-y-8">
+    <div className="space-y-6 animate-in fade-in duration-500">
       {/* Dynamic Header with SEO single h1 */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -45,7 +55,7 @@ export default async function DashboardPage() {
             Financial Dashboard
           </h1>
           <p className="text-sm text-zinc-500 font-medium">
-            Welcome back. Here is your automated wealth overview.
+            Welcome back, {session.user.name || "User"}. Here is your automated wealth overview.
           </p>
         </div>
 
@@ -59,22 +69,17 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
         {/* Card 1: Wallet Balance Card (spans 2 columns on desktop) */}
-        <BalanceCard wallets={wallets} />
+        <BalanceCard wallets={wallets} userCurrency={userCurrency} />
 
         {/* Card 2: Smart Reconciliation Action */}
         <BentoCard className="flex flex-col justify-between min-h-[220px]">
           <div className="space-y-2">
-            <div className="flex items-center gap-2 text-zinc-400">
+            <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-blue-400" />
-              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                Quick Sync
-              </span>
+              <h3 className="font-bold text-zinc-100">Quick Sync</h3>
             </div>
-            <h3 className="text-sm font-bold text-zinc-100 pt-1">
-              One-Click Reconciliation
-            </h3>
             <p className="text-xs text-zinc-400 leading-relaxed">
-              Align physical cash with records. Systems automatically balance differences under a secure penyesuaian log.
+              Sync physical cash or bank balance. Xarela will auto-generate an adjustment ledger.
             </p>
           </div>
 
@@ -88,23 +93,22 @@ export default async function DashboardPage() {
         </BentoCard>
 
         {/* Card 3: Dynamic Budget Tracker */}
-        <BudgetTracker transactions={transactions} />
+        <BudgetTracker transactions={transactions} userCurrency={userCurrency} />
 
         {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
-        <NetWorthChart currentBalance={currentBalance} />
+        <NetWorthChart currentBalance={currentBalance} userCurrency={userCurrency} />
 
         {/* Card 5: Expense Category Bar Chart */}
-        <ExpenseBarChart transactions={transactions} />
+        <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />
 
         {/* Card 6: Transaction History (spans 2 columns on desktop) */}
-        <TransactionList transactions={transactions} wallets={wallets} categories={categories} />
+        <TransactionList transactions={transactions} wallets={wallets} categories={categories} userCurrency={userCurrency} />
 
         {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
-        <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} />
+        <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} userCurrency={userCurrency} />
 
         {/* Card 8: AI Financial Assistant (spans full width) */}
         <AiChat />
-
       </div>
     </div>
   );

@@ -23,9 +23,10 @@ interface Transaction {
 
 interface BudgetTrackerProps {
   transactions: Transaction[];
+  userCurrency?: string;
 }
 
-export function BudgetTracker({ transactions }: BudgetTrackerProps) {
+export function BudgetTracker({ transactions, userCurrency = "IDR" }: BudgetTrackerProps) {
   const [budgetLimit, setBudgetLimit] = useState(5000000); // Rp 5.000.000 default
   const [isOpen, setIsOpen] = useState(false);
   const [limitInput, setLimitInput] = useState("");
@@ -189,10 +190,10 @@ export function BudgetTracker({ transactions }: BudgetTrackerProps) {
           </span>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black tracking-tight text-white font-sans">
-              {formatCurrency(totalSpent)}
+              {formatCurrency(totalSpent, userCurrency)}
             </span>
             <span className="text-xs text-zinc-500">
-              / {formatCurrency(budgetLimit)}
+              / {formatCurrency(budgetLimit, userCurrency)}
             </span>
           </div>
         </div>
@@ -217,8 +218,8 @@ export function BudgetTracker({ transactions }: BudgetTrackerProps) {
           <span className="text-zinc-500 font-medium">Remaining Budget:</span>
           <span className={`font-bold font-mono ${remaining < 0 ? "text-rose-400" : "text-emerald-400"}`}>
             {remaining < 0
-              ? `-${formatCurrency(Math.abs(remaining))} (Over)`
-              : formatCurrency(remaining)}
+              ? `-${formatCurrency(Math.abs(remaining), userCurrency)} (Over)`
+              : formatCurrency(remaining, userCurrency)}
           </span>
         </div>
       </div>

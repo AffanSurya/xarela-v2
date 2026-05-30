@@ -30,11 +30,13 @@ interface Wallet {
 interface SubscriptionListProps {
   initialSubscriptions: SubscriptionWithWallet[];
   wallets: Wallet[];
+  userCurrency?: string;
 }
 
 export function SubscriptionList({
   initialSubscriptions,
   wallets,
+  userCurrency = "IDR",
 }: SubscriptionListProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [nameInput, setNameInput] = useState("");
@@ -272,7 +274,7 @@ export function SubscriptionList({
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold text-zinc-300 font-mono">
-                      {formatCurrency(sub.amount)}
+                      {formatCurrency(sub.amount, userCurrency)}
                     </span>
                     <button
                       onClick={() => handleDeleteSubscription(sub.id)}

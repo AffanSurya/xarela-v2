@@ -21,6 +21,8 @@ export const users = pgTable("users", {
   password: text("password"),
   emailVerified: timestamp("emailVerified", { mode: "date" }),
   image: text("image"),
+  currency: text("currency").default("IDR").notNull(),
+  language: text("language").default("en").notNull(),
 });
 
 export const accounts = pgTable(

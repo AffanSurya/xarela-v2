@@ -14,31 +14,28 @@ interface Transaction {
 
 interface ExpenseBarChartProps {
   transactions: Transaction[];
+  userCurrency?: string;
 }
 
-export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
+export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseBarChartProps) {
   // Filter and group expenses by category name
-  const expenses = transactions.filter((t) => t.type === "EXPENSE");
+  const expenses = transactions.filter((tx) => tx.type === "EXPENSE");
+  
+  const categoryTotals = expenses.reduce((acc, tx) => {
+    const cat = tx.categoryName || "Uncategorized";
+    acc[cat] = (acc[cat] || 0) + parseFloat(tx.amount || "0");
+    return acc;
+  }, {} as Record<string, number>);
 
   let chartData: { Kategori: string; Nominal: number }[] = [];
-
-  if (expenses.length === 0) {
-    // Default mock data to keep the visual aesthetics beautiful for new accounts
+  
+  if (Object.keys(categoryTotals).length === 0) {
     chartData = [
-      { Kategori: "Langganan", Nominal: 150000 },
-      { Kategori: "Makanan", Nominal: 450000 },
-      { Kategori: "Investasi", Nominal: 350000 },
-      { Kategori: "Lainnya", Nominal: 120000 },
+      { Kategori: " ", Nominal: 0 },
+      { Kategori: "No Data", Nominal: 0 },
+      { Kategori: "  ", Nominal: 0 },
     ];
   } else {
-    // Dynamically aggregate from the transactions ledger
-    const categoryTotals: Record<string, number> = {};
-    expenses.forEach((tx) => {
-      const cat = tx.categoryName || "Lainnya";
-      const amt = parseFloat(tx.amount || "0");
-      categoryTotals[cat] = (categoryTotals[cat] || 0) + amt;
-    });
-
     chartData = Object.entries(categoryTotals).map(([name, total]) => ({
       Kategori: name,
       Nominal: Math.round(total),
@@ -56,9 +53,9 @@ export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
   }
 
   const valueFormatter = (number: number) => {
-    return new Intl.NumberFormat("id-ID", {
+    return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
       style: "currency",
-      currency: "IDR",
+      currency: userCurrency,
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(number);
@@ -74,15 +71,15 @@ export function ExpenseBarChart({ transactions }: ExpenseBarChartProps) {
           <Percent className="h-4 w-4 text-rose-500" />
         </div>
 
-        <div className="relative pt-2 min-h-[220px] flex items-center justify-center">
+        <div className="relative pt-2 min-h-[260px] flex items-center justify-center">
           <BarChart
-            className="h-60 mt-4 w-full"
+            className="h-72 mt-4 w-full"
             data={chartData}
             index="Kategori"
             categories={["Nominal"]}
             colors={["rose"]}
             valueFormatter={valueFormatter}
-            yAxisWidth={100}
+            yAxisWidth={150}
             showGridLines={true}
             showAnimation={true}
           />

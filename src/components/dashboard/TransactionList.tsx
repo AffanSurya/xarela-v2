@@ -63,9 +63,10 @@ interface TransactionListProps {
   transactions: Transaction[];
   wallets: Wallet[];
   categories: Category[];
+  userCurrency?: string;
 }
 
-export function TransactionList({ transactions, wallets, categories }: TransactionListProps) {
+export function TransactionList({ transactions, wallets, categories, userCurrency = "IDR" }: TransactionListProps) {
   const [isPending, startTransition] = useTransition();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -372,7 +373,7 @@ export function TransactionList({ transactions, wallets, categories }: Transacti
                         <span className={`text-xs font-black font-mono ${
                           isIncome ? "text-emerald-400" : "text-rose-400"
                         }`}>
-                          {isIncome ? "+" : "-"}{formatCurrency(tx.amount)}
+                          {isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}
                         </span>
                       </TableCell>
 

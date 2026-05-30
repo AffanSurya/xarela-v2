@@ -8,7 +8,8 @@ import {
   History, 
   Repeat, 
   LogOut,
-  Tags
+  Tags,
+  Settings
 } from "lucide-react";
 
 export default async function DashboardLayout({
@@ -30,6 +31,7 @@ export default async function DashboardLayout({
     { name: "Transactions", href: "/dashboard/transactions", icon: History },
     { name: "Subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
     { name: "Categories", href: "/dashboard/settings/categories", icon: Tags },
+    { name: "Settings", href: "/dashboard/settings/profile", icon: Settings },
   ];
 
   return (

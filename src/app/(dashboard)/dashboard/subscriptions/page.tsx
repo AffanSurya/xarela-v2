@@ -9,6 +9,7 @@ import { Repeat, Calendar, Plus, CreditCard, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateSubscriptionModal } from "@/components/dashboard/CreateSubscriptionModal";
 import { SubscriptionRowActions } from "@/components/dashboard/SubscriptionRowActions";
+import { formatCurrency } from "@/lib/format";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,8 @@ export default async function SubscriptionsPage() {
   if (!session?.user?.id) {
     redirect("/api/auth/signin?callbackUrl=/dashboard/subscriptions");
   }
+
+  const userCurrency = session.user.currency || "IDR";
 
   // Get user's wallets first to filter subscriptions
   const userWallets = await db
@@ -34,23 +37,15 @@ export default async function SubscriptionsPage() {
         id: subscriptions.id,
         name: subscriptions.name,
         amount: subscriptions.amount,
+        billingCycle: subscriptions.billingCycle,
         nextBillingDate: subscriptions.nextBillingDate,
         walletName: walletsTable.name,
       })
       .from(subscriptions)
       .leftJoin(walletsTable, eq(subscriptions.walletId, walletsTable.id))
       .where(inArray(subscriptions.walletId, walletIds))
-      .orderBy(desc(subscriptions.nextBillingDate));
+      .orderBy(subscriptions.nextBillingDate);
   }
-
-  const formatCurrency = (number: string | number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
-    }).format(Number(number));
-  };
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat("en-US", {
@@ -156,7 +151,7 @@ export default async function SubscriptionsPage() {
                         Amount
                       </span>
                       <span className="font-mono font-bold text-rose-400">
-                        {formatCurrency(sub.amount)}
+                        {formatCurrency(sub.amount, userCurrency)}
                       </span>
                     </div>
                     <SubscriptionRowActions subscriptionId={sub.id} />
