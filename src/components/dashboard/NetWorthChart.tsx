@@ -13,12 +13,23 @@ interface NetWorthChartProps {
 export function NetWorthChart({ currentBalance, userCurrency = "IDR" }: NetWorthChartProps) {
   // Mock data for the last 6 months
   const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
-  const baseBalance = currentBalance - 500000;
   
-  const chartData = months.map((month, idx) => ({
-    Bulan: month,
-    "Net Worth": idx === 5 ? currentBalance : baseBalance + (idx * 100000),
-  }));
+  const chartData = months.map((month, idx) => {
+    let val = 0;
+    if (currentBalance > 0) {
+      const baseBalance = Math.max(0, currentBalance - 500000);
+      const step = (currentBalance - baseBalance) / 5;
+      val = baseBalance + (idx * step);
+    } else if (currentBalance < 0) {
+      // If actually negative, simulate climbing out of debt or falling into it
+      val = currentBalance - (5 - idx) * 100000;
+    }
+    
+    return {
+      Bulan: month,
+      "Net Worth": idx === 5 ? currentBalance : Math.round(val),
+    };
+  });
 
   const valueFormatter = (number: number) => {
     return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {

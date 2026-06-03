@@ -6,6 +6,7 @@ import { categories } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Tags, ArrowDownRight, ArrowUpRight } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 import { CreateCategoryModal } from "@/components/dashboard/CreateCategoryModal";
 import { CategoryRowActions } from "@/components/dashboard/CategoryRowActions";
 
@@ -48,6 +49,10 @@ export default async function CategoriesPage() {
           <div className="divide-y divide-white/5">
             {userCategories.map((category) => {
               const isIncome = category.type === "INCOME";
+              const IconComponent = category.icon && (LucideIcons as any)[category.icon]
+                ? (LucideIcons as any)[category.icon]
+                : (isIncome ? ArrowDownRight : ArrowUpRight);
+
               return (
                 <div key={category.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
                   <div className="flex items-center gap-4">
@@ -56,7 +61,7 @@ export default async function CategoriesPage() {
                         ? "bg-emerald-500/10 text-emerald-400 border-emerald-500/20" 
                         : "bg-rose-500/10 text-rose-400 border-rose-500/20"
                     }`}>
-                      {category.icon ? category.icon : (isIncome ? <ArrowDownRight className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />)}
+                      <IconComponent className="h-5 w-5" />
                     </div>
                     <div>
                       <h3 className="font-bold text-zinc-100 text-base">
