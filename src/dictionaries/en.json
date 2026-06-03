@@ -1,0 +1,25 @@
+{
+  "navigation": {
+    "dashboard": "Dashboard",
+    "wallets": "Wallets",
+    "transactions": "Transactions",
+    "subscriptions": "Subscriptions",
+    "categories": "Categories",
+    "settings": "Settings",
+    "features": "FEATURES",
+    "architecture": "ARCHITECTURE",
+    "stack": "STACK",
+    "roadmap": "ROADMAP",
+    "free_tier": "FREE TIER 100%",
+    "sign_in": "Sign In",
+    "launch_app": "Launch App"
+  },
+  "home": {
+    "subtitle": "Intelligent Personal Wealth Manager",
+    "title_part1": "Automated Cash Flow.",
+    "title_part2": "Zero Manual Effort.",
+    "description": "Transitioning financial tracking into the next generation. Experience dynamic multi-wallet reconciliation, smart subscription monitoring, and automated budget safeguards. All built on a 100% free-tier architecture.",
+    "start_tracking": "Start Tracking Free",
+    "view_architecture": "View Architecture"
+  }
+}

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useI18n } from "@/components/providers/I18nProvider";
 import { 
   LayoutDashboard, 
   Wallet, 
@@ -12,16 +13,17 @@ import {
 } from "lucide-react";
 
 const navigation = [
-  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
-  { name: "Wallets", href: "/dashboard/wallets", icon: Wallet },
-  { name: "Transactions", href: "/dashboard/transactions", icon: History },
-  { name: "Subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
-  { name: "Categories", href: "/dashboard/settings/categories", icon: Tags },
-  { name: "Settings", href: "/dashboard/settings/profile", icon: Settings },
+  { nameKey: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { nameKey: "wallets", href: "/dashboard/wallets", icon: Wallet },
+  { nameKey: "transactions", href: "/dashboard/transactions", icon: History },
+  { nameKey: "subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
+  { nameKey: "categories", href: "/dashboard/settings/categories", icon: Tags },
+  { nameKey: "settings", href: "/dashboard/settings/profile", icon: Settings },
 ];
 
 export function SidebarNav() {
   const pathname = usePathname();
+  const { t } = useI18n();
 
   return (
     <nav className="flex flex-col gap-1.5">
@@ -33,7 +35,7 @@ export function SidebarNav() {
 
         return (
           <Link
-            key={item.name}
+            key={item.nameKey}
             href={item.href}
             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 border ${
               isActive
@@ -42,7 +44,7 @@ export function SidebarNav() {
             }`}
           >
             <item.icon className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-zinc-400"}`} />
-            {item.name}
+            {t(`navigation.${item.nameKey}`)}
           </Link>
         );
       })}

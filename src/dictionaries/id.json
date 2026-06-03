@@ -1,0 +1,25 @@
+{
+  "navigation": {
+    "dashboard": "Dasbor",
+    "wallets": "Dompet",
+    "transactions": "Transaksi",
+    "subscriptions": "Langganan",
+    "categories": "Kategori",
+    "settings": "Pengaturan",
+    "features": "FITUR",
+    "architecture": "ARSITEKTUR",
+    "stack": "STACK",
+    "roadmap": "PETA JALAN",
+    "free_tier": "100% GRATIS",
+    "sign_in": "Masuk",
+    "launch_app": "Buka Aplikasi"
+  },
+  "home": {
+    "subtitle": "Manajer Kekayaan Pribadi yang Cerdas",
+    "title_part1": "Arus Kas Otomatis.",
+    "title_part2": "Tanpa Usaha Manual.",
+    "description": "Membawa pelacakan keuangan ke generasi berikutnya. Rasakan rekonsiliasi multi-dompet yang dinamis, pemantauan langganan pintar, dan perlindungan anggaran otomatis. Semua dibangun pada arsitektur bebas biaya (100% gratis).",
+    "start_tracking": "Mulai Lacak Gratis",
+    "view_architecture": "Lihat Arsitektur"
+  }
+}

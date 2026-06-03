@@ -6,6 +6,7 @@ import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
+import { cookies } from "next/headers";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -52,6 +53,11 @@ export async function updateUserPreferencesAction(
       .update(users)
       .set(updates)
       .where(eq(users.id, session.user.id));
+
+    if (updates.language) {
+      const cookieStore = await cookies();
+      cookieStore.set("NEXT_LOCALE", updates.language, { maxAge: 31536000, path: "/" });
+    }
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");

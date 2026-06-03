@@ -14,10 +14,14 @@ import {
   ShieldCheck, 
   Cpu,
   ChevronRight,
-  Sparkles
+  Sparkles,
+  Globe
 } from "lucide-react";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export default function Home() {
+  const { t, locale, setLocale } = useI18n();
+
   return (
     <div className="relative min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-400 overflow-x-hidden">
       
@@ -51,24 +55,45 @@ export default function Home() {
           </div>
 
           <nav className="hidden md:flex items-center gap-8 text-xs font-medium text-zinc-400">
-            <a href="#features" className="hover:text-white transition-colors">FEATURES</a>
-            <a href="#architecture" className="hover:text-white transition-colors">ARCHITECTURE</a>
-            <a href="#stack" className="hover:text-white transition-colors">STACK</a>
-            <a href="#roadmap" className="hover:text-white transition-colors">ROADMAP</a>
+            <a href="#features" className="hover:text-white transition-colors">{t("navigation.features")}</a>
+            <a href="#architecture" className="hover:text-white transition-colors">{t("navigation.architecture")}</a>
+            <a href="#stack" className="hover:text-white transition-colors">{t("navigation.stack")}</a>
+            <a href="#roadmap" className="hover:text-white transition-colors">{t("navigation.roadmap")}</a>
             <span className="px-2 py-0.5 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 rounded-full">
-              FREE TIER 100%
+              {t("navigation.free_tier")}
             </span>
           </nav>
 
           <div className="flex items-center gap-4">
+            <div className="relative group flex items-center">
+              <Button variant="ghost" size="sm" className="text-zinc-400 hover:text-white flex items-center gap-1.5 px-2">
+                <Globe className="h-4 w-4" />
+                <span className="uppercase text-[10px] font-bold">{locale}</span>
+              </Button>
+              <div className="absolute top-full right-0 mt-2 w-32 bg-zinc-950 border border-white/10 rounded-xl p-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all shadow-xl z-50">
+                <button 
+                  onClick={() => setLocale("en")}
+                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors ${locale === "en" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
+                >
+                  English
+                </button>
+                <button 
+                  onClick={() => setLocale("id")}
+                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors ${locale === "id" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
+                >
+                  Indonesia
+                </button>
+              </div>
+            </div>
+
             <Link href="/api/auth/signin?callbackUrl=/dashboard">
               <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-zinc-400 hover:text-white">
-                Sign In
+                {t("navigation.sign_in")}
               </Button>
             </Link>
             <Link href="/api/auth/signin?callbackUrl=/dashboard">
               <Button size="sm" className="bg-white text-black hover:bg-zinc-200 font-semibold px-4 rounded-full flex items-center gap-1">
-                Launch App <ArrowUpRight className="size-3.5" />
+                {t("navigation.launch_app")} <ArrowUpRight className="size-3.5" />
               </Button>
             </Link>
             
@@ -87,27 +112,26 @@ export default function Home() {
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-6 pt-16 pb-24 relative">
         
-        {/* Hero Section */}
         <section className="text-center max-w-3xl mx-auto mb-20">
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-white/10 bg-zinc-900/60 backdrop-blur-md mb-6 animate-pulse">
             <Sparkles className="size-3.5 text-emerald-400" />
-            <span className="text-xs font-semibold text-zinc-300">Intelligent Personal Wealth Manager</span>
+            <span className="text-xs font-semibold text-zinc-300">{t("home.subtitle")}</span>
           </div>
           <h1 className="text-4xl sm:text-6xl font-extrabold tracking-tight text-white mb-6 leading-[1.1]">
-            Automated Cash Flow.<br />
+            {t("home.title_part1")}<br />
             <span className="bg-gradient-to-r from-emerald-400 via-teal-400 to-blue-500 bg-clip-text text-transparent">
-              Zero Manual Effort.
+              {t("home.title_part2")}
             </span>
           </h1>
           <p className="text-base sm:text-lg text-zinc-400 mb-8 leading-relaxed">
-            Transitioning financial tracking into the next generation. Experience dynamic multi-wallet reconciliation, smart subscription monitoring, and automated budget safeguards. All built on a 100% free-tier architecture.
+            {t("home.description")}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Button size="lg" className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-8 py-6 rounded-full flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-              Start Tracking Free <ChevronRight className="size-4" />
+              {t("home.start_tracking")} <ChevronRight className="size-4" />
             </Button>
             <Button size="lg" variant="outline" className="w-full sm:w-auto text-zinc-300 border-white/10 hover:bg-white/5 font-semibold px-8 py-6 rounded-full">
-              View Architecture
+              {t("home.view_architecture")}
             </Button>
           </div>
         </section>
