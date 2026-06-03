@@ -97,7 +97,7 @@ export default async function DashboardPage() {
         <BudgetTracker transactions={transactions} userCurrency={userCurrency} />
 
         {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
-        <NetWorthChart currentBalance={currentBalance} userCurrency={userCurrency} />
+        <NetWorthChart currentBalance={currentBalance} transactions={transactions} userCurrency={userCurrency} />
 
         {/* Card 5: Expense Category Bar Chart */}
         <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />
