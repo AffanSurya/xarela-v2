@@ -57,14 +57,14 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); setErrorMsg(null); }}>
-      <DialogTrigger asChild>
-        {children || (
+      <DialogTrigger render={
+        (children as React.ReactElement) || (
           <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-2">
             <Plus className="h-4 w-4" />
             Connect Wallet
           </Button>
-        )}
-      </DialogTrigger>
+        )
+      } />
       
       <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
         <DialogHeader>

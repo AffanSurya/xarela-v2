@@ -65,11 +65,11 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
   return (
     <>
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
+        <DropdownMenuTrigger render={
           <Button variant="ghost" size="icon" className="h-8 w-8 rounded-full bg-white/5 hover:bg-white/10 text-zinc-400 hover:text-white">
             <MoreHorizontal className="h-4 w-4" />
           </Button>
-        </DropdownMenuTrigger>
+        } />
         <DropdownMenuContent align="end" className="w-48 bg-zinc-950 border-white/10 text-zinc-300">
           {!isDefault && (
             <DropdownMenuItem 

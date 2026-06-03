@@ -1,0 +1,51 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { 
+  LayoutDashboard, 
+  Wallet, 
+  History, 
+  Repeat, 
+  Tags,
+  Settings
+} from "lucide-react";
+
+const navigation = [
+  { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { name: "Wallets", href: "/dashboard/wallets", icon: Wallet },
+  { name: "Transactions", href: "/dashboard/transactions", icon: History },
+  { name: "Subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
+  { name: "Categories", href: "/dashboard/settings/categories", icon: Tags },
+  { name: "Settings", href: "/dashboard/settings/profile", icon: Settings },
+];
+
+export function SidebarNav() {
+  const pathname = usePathname();
+
+  return (
+    <nav className="flex flex-col gap-1.5">
+      {navigation.map((item) => {
+        // Ensure Dashboard only matches exactly "/dashboard"
+        const isActive = item.href === "/dashboard" 
+          ? pathname === "/dashboard" 
+          : pathname.startsWith(item.href);
+
+        return (
+          <Link
+            key={item.name}
+            href={item.href}
+            className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 border ${
+              isActive
+                ? "bg-white/5 border-white/15 text-white font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]"
+                : "border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/5 hover:border-white/5"
+            }`}
+          >
+            <item.icon className={`h-4 w-4 ${isActive ? "text-emerald-400" : "text-zinc-400"}`} />
+            {item.name}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
