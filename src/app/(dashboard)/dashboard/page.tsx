@@ -11,6 +11,7 @@ import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
 import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
+import { CategoryDonutChart } from "@/components/dashboard/CategoryDonutChart";
 import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 import { AiChat } from "@/components/dashboard/AiChat";
@@ -100,6 +101,22 @@ export default async function DashboardPage() {
 
         {/* Card 5: Expense Category Bar Chart */}
         <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />
+
+        {/* Card 5.1: Income Donut Chart (spans 1 or 2 columns based on screen) */}
+        <CategoryDonutChart 
+          type="INCOME" 
+          transactions={transactions} 
+          userCurrency={userCurrency} 
+          className="md:col-span-1 lg:col-span-1" 
+        />
+        
+        {/* Card 5.2: Expense Donut Chart (spans 1 or 2 columns based on screen) */}
+        <CategoryDonutChart 
+          type="EXPENSE" 
+          transactions={transactions} 
+          userCurrency={userCurrency} 
+          className="md:col-span-1 lg:col-span-1" 
+        />
 
         {/* Card 6: Transaction History (spans 2 columns on desktop) */}
         <TransactionList transactions={transactions} wallets={wallets} categories={categories} userCurrency={userCurrency} />

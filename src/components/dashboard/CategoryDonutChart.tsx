@@ -1,0 +1,90 @@
+"use client";
+
+import React from "react";
+import { DonutChart } from "@tremor/react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { PieChart } from "lucide-react";
+
+interface Transaction {
+  id: string;
+  type: "INCOME" | "EXPENSE" | "TRANSFER";
+  amount: string;
+  categoryName: string | null;
+}
+
+interface CategoryDonutChartProps {
+  transactions: Transaction[];
+  type: "INCOME" | "EXPENSE";
+  userCurrency?: string;
+  className?: string;
+}
+
+export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", className }: CategoryDonutChartProps) {
+  // Filter transactions by type
+  const filteredTx = transactions.filter((tx) => tx.type === type);
+  
+  const categoryTotals = filteredTx.reduce((acc, tx) => {
+    const cat = tx.categoryName || "Uncategorized";
+    acc[cat] = (acc[cat] || 0) + parseFloat(tx.amount || "0");
+    return acc;
+  }, {} as Record<string, number>);
+
+  let chartData: { name: string; value: number }[] = [];
+  
+  if (Object.keys(categoryTotals).length === 0) {
+    chartData = [
+      { name: "No Data", value: 1 },
+    ];
+  } else {
+    chartData = Object.entries(categoryTotals).map(([name, total]) => ({
+      name,
+      value: Math.round(total),
+    }))
+    .sort((a, b) => b.value - a.value);
+  }
+
+  const valueFormatter = (number: number) => {
+    if (Object.keys(categoryTotals).length === 0) return "No Data";
+    return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
+      style: "currency",
+      currency: userCurrency,
+      minimumFractionDigits: 0,
+      maximumFractionDigits: 0,
+    }).format(number);
+  };
+
+  const isIncome = type === "INCOME";
+  const colors = isIncome 
+    ? ["emerald", "teal", "cyan", "sky", "blue", "indigo"] 
+    : ["rose", "orange", "amber", "yellow", "red", "pink"];
+
+  return (
+    <BentoCard className={`flex flex-col justify-between min-h-[300px] ${className || ""}`}>
+      <div className="space-y-4 flex-1">
+        <div className="flex items-center justify-between pb-2 border-b border-white/5">
+          <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+            {isIncome ? "Income by Category" : "Expense by Category"}
+          </span>
+          <PieChart className={`h-4 w-4 ${isIncome ? "text-emerald-500" : "text-rose-500"}`} />
+        </div>
+
+        <div className="relative pt-6 min-h-[220px] flex items-center justify-center">
+          {Object.keys(categoryTotals).length === 0 ? (
+            <div className="text-center text-zinc-500 text-sm font-medium">No transactions yet</div>
+          ) : (
+            <DonutChart
+              data={chartData}
+              category="value"
+              index="name"
+              valueFormatter={valueFormatter}
+              colors={colors}
+              className="h-48"
+              variant="donut"
+              showAnimation={true}
+            />
+          )}
+        </div>
+      </div>
+    </BentoCard>
+  );
+}

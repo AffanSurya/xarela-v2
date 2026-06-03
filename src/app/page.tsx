@@ -18,9 +18,22 @@ import {
   Globe
 } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { useEffect, useState } from "react";
 
 export default function Home() {
   const { t, locale, setLocale } = useI18n();
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+
+  useEffect(() => {
+    fetch("/api/auth/session")
+      .then(res => res.json())
+      .then(session => {
+        if (session && session.user) {
+          setIsLoggedIn(true);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   return (
     <div className="relative min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-400 overflow-x-hidden">
@@ -86,14 +99,14 @@ export default function Home() {
               </div>
             </div>
 
-            <Link href="/api/auth/signin?callbackUrl=/dashboard">
+            <Link href={isLoggedIn ? "/dashboard" : "/api/auth/signin?callbackUrl=/dashboard"}>
               <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-zinc-400 hover:text-white">
-                {t("navigation.sign_in")}
+                {isLoggedIn ? t("navigation.dashboard") : t("navigation.sign_in")}
               </Button>
             </Link>
-            <Link href="/api/auth/signin?callbackUrl=/dashboard">
+            <Link href={isLoggedIn ? "/dashboard" : "/api/auth/signin?callbackUrl=/dashboard"}>
               <Button size="sm" className="bg-white text-black hover:bg-zinc-200 font-semibold px-4 rounded-full flex items-center gap-1">
-                {t("navigation.launch_app")} <ArrowUpRight className="size-3.5" />
+                {isLoggedIn ? t("navigation.dashboard") : t("navigation.launch_app")} <ArrowUpRight className="size-3.5" />
               </Button>
             </Link>
             

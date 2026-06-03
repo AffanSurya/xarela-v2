@@ -6,10 +6,14 @@ import { db } from "@/db";
 import { users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { seedDefaultCategories } from "@/lib/default-data";
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
   adapter: DrizzleAdapter(db),
   session: { strategy: "jwt" },
+  pages: {
+    signIn: "/sign-in",
+  },
   callbacks: {
     async jwt({ token, user, trigger, session }) {
       if (user) {
@@ -31,6 +35,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.language = (token.language as string) || "en";
       }
       return session;
+    },
+  },
+  events: {
+    async createUser({ user }) {
+      if (user?.id) {
+        await seedDefaultCategories(user.id);
+      }
     },
   },
   providers: [

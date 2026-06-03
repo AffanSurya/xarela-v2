@@ -37,7 +37,6 @@ export default async function SubscriptionsPage() {
         id: subscriptions.id,
         name: subscriptions.name,
         amount: subscriptions.amount,
-        billingCycle: subscriptions.billingCycle,
         nextBillingDate: subscriptions.nextBillingDate,
         walletName: walletsTable.name,
       })
