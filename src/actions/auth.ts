@@ -2,8 +2,9 @@
 
 import { db } from "@/db";
 import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
+import { encryptDeterministic } from "@/lib/encryption";
 import { z } from "zod";
 import { RegisterSchema, SignInSchema } from "@/lib/schemas";
 import { seedDefaultCategories } from "@/lib/default-data";
@@ -33,12 +34,16 @@ export async function registerAction(
     }
 
     const { name, email, password } = parsed.data;
+    const encryptedEmail = encryptDeterministic(email);
 
     // Check if user exists
     const [existingUser] = await db
       .select()
       .from(users)
-      .where(eq(users.email, email))
+      .where(or(
+        eq(users.email, encryptedEmail),
+        eq(users.email, email)
+      ))
       .limit(1);
 
     if (existingUser) {
@@ -60,7 +65,7 @@ export async function registerAction(
       .insert(users)
       .values({
         name,
-        email,
+        email: encryptedEmail,
         password: hashedPassword,
       })
       .returning();

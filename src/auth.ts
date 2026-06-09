@@ -4,17 +4,70 @@ import Credentials from "next-auth/providers/credentials";
 import { DrizzleAdapter } from "@auth/drizzle-adapter";
 import { db } from "@/db";
 import { users, accounts, sessions, verificationTokens } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { eq, or } from "drizzle-orm";
 import bcrypt from "bcryptjs";
 import { seedDefaultCategories } from "@/lib/default-data";
+import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
+
+const baseAdapter = DrizzleAdapter(db, {
+  usersTable: users,
+  accountsTable: accounts,
+  sessionsTable: sessions,
+  verificationTokensTable: verificationTokens,
+});
+
+const customAdapter = {
+  ...baseAdapter,
+  async createUser(user: any) {
+    const createdUser = await baseAdapter.createUser!({
+      ...user,
+      email: encryptDeterministic(user.email),
+    });
+    return { ...createdUser, email: decryptDeterministic(createdUser.email) };
+  },
+  async getUserByEmail(email: string) {
+    const encryptedEmail = encryptDeterministic(email);
+    const userRecord = await db
+      .select()
+      .from(users)
+      .where(or(
+        eq(users.email, encryptedEmail),
+        eq(users.email, email)
+      ))
+      .limit(1);
+    const user = userRecord[0];
+    return user ? { ...user, email: decryptDeterministic(user.email) } : null;
+  },
+  async getUser(id: string) {
+    const user = await baseAdapter.getUser!(id);
+    return user ? { ...user, email: decryptDeterministic(user.email) } : null;
+  },
+  async getUserByAccount(provider_providerAccountId: any) {
+    const user = await baseAdapter.getUserByAccount!(provider_providerAccountId);
+    return user ? { ...user, email: decryptDeterministic(user.email) } : null;
+  },
+  async updateUser(user: any) {
+    const dataToUpdate = { ...user };
+    if (dataToUpdate.email) {
+      dataToUpdate.email = encryptDeterministic(dataToUpdate.email);
+    }
+    const updated = await baseAdapter.updateUser!(dataToUpdate);
+    return updated ? { ...updated, email: decryptDeterministic(updated.email) } : updated;
+  },
+  async getSessionAndUser(sessionToken: string) {
+    const result = await baseAdapter.getSessionAndUser!(sessionToken);
+    if (result) {
+      return {
+        session: result.session,
+        user: { ...result.user, email: decryptDeterministic(result.user.email) },
+      };
+    }
+    return result;
+  }
+};
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: DrizzleAdapter(db, {
-    usersTable: users,
-    accountsTable: accounts,
-    sessionsTable: sessions,
-    verificationTokensTable: verificationTokens,
-  }),
+  adapter: customAdapter as any,
   session: { strategy: "jwt" },
   trustHost: true,
   debug: true,
@@ -66,10 +119,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           return null;
         }
 
+        const encryptedEmail = encryptDeterministic(credentials.email as string);
+
         const userRecord = await db
           .select()
           .from(users)
-          .where(eq(users.email, credentials.email as string))
+          .where(or(
+            eq(users.email, encryptedEmail),
+            eq(users.email, credentials.email as string)
+          ))
           .limit(1);
 
         const user = userRecord[0];
@@ -84,7 +142,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         );
 
         if (isValid) {
-          return user;
+          return { ...user, email: decryptDeterministic(user.email) };
         }
 
         return null;
