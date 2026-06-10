@@ -9,11 +9,13 @@ import {
   History, 
   Repeat, 
   Tags,
-  Settings
+  Settings,
+  Sparkles
 } from "lucide-react";
 
 const navigation = [
   { nameKey: "dashboard", href: "/dashboard", icon: LayoutDashboard },
+  { nameKey: "advisor", href: "/dashboard/advisor", icon: Sparkles },
   { nameKey: "wallets", href: "/dashboard/wallets", icon: Wallet },
   { nameKey: "transactions", href: "/dashboard/transactions", icon: History },
   { nameKey: "subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
