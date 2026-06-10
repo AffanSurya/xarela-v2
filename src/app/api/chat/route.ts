@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { wallets, transactions, categories } from "@/db/schema";
+import { wallets, transactions, categories, users, subscriptions, cryptoConnections, cryptoAssets, stockAssets, passiveIncome, historicalNetWorth } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage } from "ai";
@@ -21,7 +21,16 @@ export async function POST(req: Request) {
   };
 
   // Fetch user's financial data for context
-  const [userWallets, userTransactions] = await Promise.all([
+  const [
+    userWallets, 
+    userTransactions, 
+    userData, 
+    subscriptionsData, 
+    cryptoAssetsData, 
+    stockAssetsData, 
+    passiveIncomeData, 
+    historicalData
+  ] = await Promise.all([
     db
       .select({
         name: wallets.name,
@@ -43,13 +52,27 @@ export async function POST(req: Request) {
       .where(eq(wallets.userId, userId))
       .orderBy(desc(transactions.date))
       .limit(50),
+    db.select().from(users).where(eq(users.id, userId)).limit(1),
+    db.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
+    db.select().from(cryptoAssets).innerJoin(cryptoConnections, eq(cryptoAssets.connectionId, cryptoConnections.id)).where(eq(cryptoConnections.userId, userId)),
+    db.select().from(stockAssets).where(eq(stockAssets.userId, userId)),
+    db.select().from(passiveIncome).where(eq(passiveIncome.userId, userId)).orderBy(desc(passiveIncome.date)).limit(10),
+    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(1)
   ]);
 
+  const user = userData[0];
+  const budgetLimit = user?.monthlyBudgetLimit ? parseFloat(user.monthlyBudgetLimit) : null;
+
   // Compute financial summaries
-  const totalNetWorth = userWallets.reduce(
+  const fiatNetWorth = userWallets.reduce(
     (sum, w) => sum + parseFloat(w.balance || "0"),
     0
   );
+
+  const cryptoNetWorth = cryptoAssetsData.reduce((sum, a) => sum + parseFloat(a.crypto_assets.fiatValue || "0"), 0);
+  const stockNetWorth = stockAssetsData.reduce((sum, a) => sum + (parseFloat(a.shares || "0") * parseFloat(a.currentPrice || "0")), 0);
+  
+  const totalNetWorth = fiatNetWorth + cryptoNetWorth + stockNetWorth;
 
   const now = new Date();
   const currentMonth = now.getMonth();
@@ -100,6 +123,22 @@ export async function POST(req: Request) {
     .map((w) => `- ${w.name}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`)
     .join("\n");
 
+  const subscriptionsSummary = subscriptionsData.length > 0
+    ? subscriptionsData.map(s => `- ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
+    : "Belum ada langganan aktif.";
+
+  const cryptoSummary = cryptoAssetsData.length > 0
+    ? cryptoAssetsData.map(a => `- ${a.crypto_assets.symbol}: ${a.crypto_assets.balance} (Rp ${Math.round(parseFloat(a.crypto_assets.fiatValue || "0")).toLocaleString("id-ID")})`).join("\n")
+    : "Belum ada aset kripto.";
+
+  const stockSummary = stockAssetsData.length > 0
+    ? stockAssetsData.map(a => `- ${a.ticker}: ${a.shares} lot (Average: Rp ${a.averageBuyPrice}, Current: Rp ${a.currentPrice})`).join("\n")
+    : "Belum ada aset saham.";
+
+  const passiveIncomeSummary = passiveIncomeData.length > 0
+    ? passiveIncomeData.map(p => `- [${new Date(p.date).toLocaleDateString("id-ID")}] ${p.assetName} (${p.type}): Rp ${Math.round(parseFloat(p.amount || "0")).toLocaleString("id-ID")} -> ${p.status}`).join("\n")
+    : "Belum ada riwayat pendapatan pasif.";
+
   const systemPrompt = `Kamu adalah Xarela AI, asisten keuangan pribadi yang cerdas dan profesional. Kamu membantu pengguna menganalisis keuangan mereka berdasarkan data transaksi aktual.
 
 PANDUAN RESPON:
@@ -113,21 +152,37 @@ PANDUAN RESPON:
 DATA KEUANGAN PENGGUNA:
 ═══════════════════════
 
-📊 Ringkasan Kekayaan:
-Total Net Worth: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
+📊 Ringkasan Kekayaan (Net Worth):
+Total Keseluruhan: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
+- Fiat (Uang Tunai/Bank): Rp ${Math.round(fiatNetWorth).toLocaleString("id-ID")}
+- Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")}
+- Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")}
 
-💼 Daftar Wallet:
+💼 Daftar Wallet Fiat:
 ${walletSummary || "Belum ada wallet terdaftar."}
+
+🪙 Portofolio Kripto:
+${cryptoSummary}
+
+📈 Portofolio Saham:
+${stockSummary}
 
 📅 Ringkasan Bulan Ini (${now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}):
 Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")}
 Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")}
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
+Limit Budget Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")}` : "Belum diatur"}
+
+🔄 Langganan Aktif (Subscriptions):
+${subscriptionsSummary}
+
+💸 Riwayat Pendapatan Pasif (Dividen/Yield) Terakhir:
+${passiveIncomeSummary}
 
 📂 Top Kategori Pengeluaran Bulan Ini:
 ${topCategories || "Belum ada data pengeluaran bulan ini."}
 
-📋 Riwayat Transaksi Terbaru:
+📋 Riwayat Transaksi Dompet Terbaru:
 ${recentTxns || "Belum ada transaksi tercatat."}
 ═══════════════════════`;
 
