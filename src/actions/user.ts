@@ -16,6 +16,7 @@ const UpdateUserSchema = z.object({
   name: z.string().min(1, "Name cannot be empty").optional(),
   currency: z.string().length(3, "Invalid currency code").optional(),
   language: z.string().length(2, "Invalid language code").optional(),
+  monthlyBudgetLimit: z.string().min(1).optional(),
 });
 
 export async function updateUserPreferencesAction(

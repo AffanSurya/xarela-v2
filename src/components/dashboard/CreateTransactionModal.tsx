@@ -37,6 +37,7 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
   const [amountInput, setAmountInput] = useState("");
   const [descriptionInput, setDescriptionInput] = useState("");
   const [walletIdInput, setWalletIdInput] = useState(wallets[0]?.id || "");
+  const [toWalletIdInput, setToWalletIdInput] = useState("");
   const [categoryIdInput, setCategoryIdInput] = useState("");
   const [dateInput, setDateInput] = useState(() => new Date().toISOString().substring(0, 10));
   
@@ -66,11 +67,17 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
       return;
     }
 
+    if (typeInput === "TRANSFER" && (!toWalletIdInput || toWalletIdInput === finalWalletId)) {
+      setErrorMsg("Please select a valid destination wallet that is different from the source.");
+      return;
+    }
+
     setErrorMsg(null);
     startTransition(async () => {
       const res = await createTransactionAction({
         walletId: finalWalletId,
-        categoryId: categoryIdInput || null,
+        toWalletId: typeInput === "TRANSFER" ? toWalletIdInput : undefined,
+        categoryId: typeInput !== "TRANSFER" ? (categoryIdInput || null) : undefined,
         amount: parsedAmount,
         type: typeInput,
         description: descriptionInput || null,
@@ -142,7 +149,9 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-zinc-400">Wallet</label>
+            <label className="text-xs font-semibold text-zinc-400">
+              {typeInput === "TRANSFER" ? "Source Wallet" : "Wallet"}
+            </label>
             <select
               value={walletIdInput || wallets[0]?.id || ""}
               onChange={(e) => setWalletIdInput(e.target.value)}
@@ -158,6 +167,26 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
               ))}
             </select>
           </div>
+
+          {typeInput === "TRANSFER" && (
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-zinc-400">Destination Wallet</label>
+              <select
+                value={toWalletIdInput}
+                onChange={(e) => setToWalletIdInput(e.target.value)}
+                required
+                disabled={isPending}
+                className="w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-zinc-100 focus:outline-none focus:border-emerald-500/50 text-sm"
+              >
+                <option value="" disabled>Select Destination Wallet</option>
+                {wallets.map((w) => (
+                  <option key={w.id} value={w.id} disabled={w.id === walletIdInput}>
+                    {w.name} ({formatCurrency(w.balance)})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
 
           {typeInput !== "TRANSFER" && (
             <div className="space-y-1.5">

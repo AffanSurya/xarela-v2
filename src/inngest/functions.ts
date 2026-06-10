@@ -1,10 +1,10 @@
 import { inngest } from "./client";
 import { db } from "@/db";
-import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets } from "@/db/schema";
+import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets, users, historicalNetWorth } from "@/db/schema";
 import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
 import { fetchStockPrice } from "@/lib/stock-api";
 import { decryptDeterministic } from "@/lib/encryption";
-import { lte, eq, and, or, isNull } from "drizzle-orm";
+import { lte, eq, and, or, isNull, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
 export const processSubscriptions = inngest.createFunction(
@@ -137,6 +137,8 @@ export const syncCryptoBalances = inngest.createFunction(
     
     const prices = await step.run("fetch-prices", async () => {
       if (symbols.length === 0) return {};
+      // Fetch prices with a slight delay between chunks if needed (crypto api is usually batch so it might be fine, but we can sleep just in case)
+      await new Promise(r => setTimeout(r, 1500));
       return fetchCryptoPrices(symbols);
     });
 
@@ -192,6 +194,8 @@ export const syncStockPrices = inngest.createFunction(
         if (data && data.currentPrice) {
           result[ticker] = data.currentPrice;
         }
+        // Jeda 2 detik antar panggilan untuk menghindari rate-limit Yahoo Finance
+        await new Promise(r => setTimeout(r, 2000));
       }
       return result;
     });
@@ -212,5 +216,58 @@ export const syncStockPrices = inngest.createFunction(
     });
 
     return { processed: stocks.length };
+  }
+);
+
+export const captureHistoricalNetWorth = inngest.createFunction(
+  {
+    id: "capture-historical-net-worth",
+    triggers: [{ cron: "0 0 * * *" }] // Daily at midnight
+  },
+  async ({ step }) => {
+    // 1. Get all unique users
+    const usersList = await step.run("fetch-active-users", async () => {
+      return db.select({ id: users.id }).from(users);
+    });
+
+    let totalSnapshots = 0;
+
+    for (const user of usersList) {
+      await step.run(`snapshot-${user.id}`, async () => {
+        // Fetch wallets
+        const userWallets = await db.select().from(wallets).where(eq(wallets.userId, user.id));
+        // Todo: handle cross-currency conversion if needed. For now, sum raw balances.
+        const fiatTotal = userWallets.reduce((sum, w) => sum + Number(w.balance), 0);
+        
+        // Fetch crypto
+        const cryptoConns = await db.select().from(cryptoConnections).where(eq(cryptoConnections.userId, user.id));
+        let cryptoTotal = 0;
+        if (cryptoConns.length > 0) {
+          const connIds = cryptoConns.map(c => c.id);
+          const cAssets = await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, connIds));
+          cryptoTotal = cAssets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
+        }
+
+        // Fetch stocks
+        const sAssets = await db.select().from(stockAssets).where(eq(stockAssets.userId, user.id));
+        const stockTotal = sAssets.reduce((sum, a) => sum + (Number(a.shares) * Number(a.currentPrice)), 0);
+
+        const grandTotal = fiatTotal + cryptoTotal + stockTotal;
+
+        // Save snapshot even if 0? Better to save to show flat line, but let's save only if they have SOME data to save space.
+        if (fiatTotal > 0 || cryptoTotal > 0 || stockTotal > 0) {
+          await db.insert(historicalNetWorth).values({
+            userId: user.id,
+            fiatTotal: fiatTotal.toString(),
+            cryptoTotal: cryptoTotal.toString(),
+            stockTotal: stockTotal.toString(),
+            grandTotal: grandTotal.toString(),
+          });
+          totalSnapshots++;
+        }
+      });
+    }
+
+    return { processed: totalSnapshots };
   }
 );

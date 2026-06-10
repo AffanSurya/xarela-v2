@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   image: text("image"),
   currency: text("currency").default("IDR").notNull(),
   language: text("language").default("en").notNull(),
+  monthlyBudgetLimit: numeric("monthly_budget_limit", { precision: 12, scale: 2 }).default("5000000").notNull(),
 });
 
 export const accounts = pgTable(
@@ -82,6 +83,7 @@ export const wallets = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
+    currency: text("currency").default("IDR").notNull(),
     balance: numeric("balance", { precision: 12, scale: 2 }).default("0").notNull(),
     isDefault: boolean("is_default").default(false).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -110,6 +112,7 @@ export const transactions = pgTable(
     walletId: text("wallet_id")
       .notNull()
       .references(() => wallets.id, { onDelete: "cascade" }),
+    toWalletId: text("to_wallet_id").references(() => wallets.id, { onDelete: "cascade" }),
     categoryId: text("category_id").references(() => categories.id, {
       onDelete: "set null",
     }),
@@ -182,5 +185,30 @@ export const stockAssets = pgTable("stock_assets", {
   currentPrice: numeric("current_price", { precision: 20, scale: 4 }).default("0").notNull(),
   currency: text("currency").default("IDR").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const historicalNetWorth = pgTable("historical_net_worth", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  fiatTotal: numeric("fiat_total", { precision: 20, scale: 2 }).default("0").notNull(),
+  cryptoTotal: numeric("crypto_total", { precision: 20, scale: 2 }).default("0").notNull(),
+  stockTotal: numeric("stock_total", { precision: 20, scale: 2 }).default("0").notNull(),
+  grandTotal: numeric("grand_total", { precision: 20, scale: 2 }).default("0").notNull(),
+  date: timestamp("date", { mode: "date" }).defaultNow().notNull(),
+});
+
+export const passiveIncomeTypeEnum = pgEnum("passive_income_type", ["DIVIDEND", "STAKING", "INTEREST", "OTHER"]);
+export const passiveIncomeStatusEnum = pgEnum("passive_income_status", ["PAID_TO_WALLET", "REINVESTED", "HELD_IN_BROKER"]);
+
+export const passiveIncome = pgTable("passive_income", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  assetName: text("asset_name").notNull(),
+  type: passiveIncomeTypeEnum("type").notNull(),
+  amount: numeric("amount", { precision: 20, scale: 4 }).notNull(),
+  currency: text("currency").default("IDR").notNull(),
+  status: passiveIncomeStatusEnum("status").notNull(),
+  date: timestamp("date", { mode: "date" }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

@@ -20,6 +20,7 @@ interface CreateWalletModalProps {
 export function CreateWalletModal({ children, isFirstWallet = false }: CreateWalletModalProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [walletName, setWalletName] = useState("");
+  const [currency, setCurrency] = useState("IDR");
   const [initialBalance, setInitialBalance] = useState("");
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -41,6 +42,7 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
     startTransition(async () => {
       const res = await createWalletAction({
         name: walletName,
+        currency,
         balance: parsedBalance,
         isDefault: isFirstWallet, // Make default if it's the first wallet
       });
@@ -85,9 +87,25 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
           </div>
 
           <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-zinc-400">Currency</label>
+            <select
+              value={currency}
+              onChange={(e) => setCurrency(e.target.value)}
+              disabled={isPending}
+              className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 focus:outline-none focus:border-emerald-500/50 text-sm"
+            >
+              <option value="IDR">IDR - Indonesian Rupiah</option>
+              <option value="USD">USD - US Dollar</option>
+              <option value="EUR">EUR - Euro</option>
+              <option value="SGD">SGD - Singapore Dollar</option>
+              <option value="MYR">MYR - Malaysian Ringgit</option>
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
             <label className="text-xs font-semibold text-zinc-400">Initial Balance</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">Rp</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">{currency}</span>
               <input
                 type="number"
                 placeholder="0"

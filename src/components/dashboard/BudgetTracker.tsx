@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,7 +11,8 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/format";
-import { Scale, Edit3, AlertCircle, Sparkles } from "lucide-react";
+import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
+import { updateUserPreferencesAction } from "@/actions/user";
 
 interface Transaction {
   id: string;
@@ -24,25 +25,15 @@ interface Transaction {
 interface BudgetTrackerProps {
   transactions: Transaction[];
   userCurrency?: string;
+  initialBudget?: number;
 }
 
-export function BudgetTracker({ transactions, userCurrency = "IDR" }: BudgetTrackerProps) {
-  const [budgetLimit, setBudgetLimit] = useState(5000000); // Rp 5.000.000 default
+export function BudgetTracker({ transactions, userCurrency = "IDR", initialBudget = 5000000 }: BudgetTrackerProps) {
+  const [budgetLimit, setBudgetLimit] = useState(initialBudget);
   const [isOpen, setIsOpen] = useState(false);
   const [limitInput, setLimitInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  // Load persistent budget limit on mount
-  useEffect(() => {
-    const saved = localStorage.getItem("xarela_monthly_budget_limit");
-    if (saved) {
-      const parsed = parseFloat(saved);
-      if (!isNaN(parsed) && parsed > 0) {
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        setBudgetLimit(parsed);
-      }
-    }
-  }, []);
+  const [loading, setLoading] = useState(false);
 
   // Filter current month's expenses
   const now = new Date();
@@ -81,7 +72,7 @@ export function BudgetTracker({ transactions, userCurrency = "IDR" }: BudgetTrac
     statusText = "Bahaya / Over-Budget";
   }
 
-  const handleUpdateLimit = (e: React.FormEvent) => {
+  const handleUpdateLimit = async (e: React.FormEvent) => {
     e.preventDefault();
     const parsed = parseFloat(limitInput);
     if (isNaN(parsed) || parsed <= 0) {
@@ -89,11 +80,18 @@ export function BudgetTracker({ transactions, userCurrency = "IDR" }: BudgetTrac
       return;
     }
 
-    setBudgetLimit(parsed);
-    localStorage.setItem("xarela_monthly_budget_limit", parsed.toString());
-    setIsOpen(false);
-    setLimitInput("");
-    setErrorMsg(null);
+    setLoading(true);
+    const res = await updateUserPreferencesAction({ monthlyBudgetLimit: parsed.toString() });
+    setLoading(false);
+
+    if (res.success) {
+      setBudgetLimit(parsed);
+      setIsOpen(false);
+      setLimitInput("");
+      setErrorMsg(null);
+    } else {
+      setErrorMsg(res.error?.message || "Failed to update budget limit.");
+    }
   };
 
   return (
@@ -173,9 +171,10 @@ export function BudgetTracker({ transactions, userCurrency = "IDR" }: BudgetTrac
                   </Button>
                   <Button
                     type="submit"
+                    disabled={loading}
                     className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm"
                   >
-                    Save Changes
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Changes"}
                   </Button>
                 </div>
               </form>

@@ -65,7 +65,7 @@ export async function createTransactionAction(
       };
     }
 
-    const { walletId, categoryId, amount, type, description, date } = parsed.data;
+    const { walletId, toWalletId, categoryId, amount, type, description, date } = parsed.data;
     const userId = session.user.id;
 
     const newTransaction = await db.transaction(async (tx) => {
@@ -80,12 +80,23 @@ export async function createTransactionAction(
         throw new Error("Wallet not found or access denied.");
       }
 
-      // 2. Insert the transaction
+      // 2. Jika tipe Transfer, verify toWallet
+      if (type === "TRANSFER" && toWalletId) {
+        const [toWallet] = await tx
+          .select()
+          .from(wallets)
+          .where(and(eq(wallets.id, toWalletId), eq(wallets.userId, userId)))
+          .limit(1);
+        if (!toWallet) throw new Error("Destination wallet not found.");
+      }
+
+      // 3. Insert the transaction
       const [transaction] = await tx
         .insert(transactions)
         .values({
           walletId,
-          categoryId: categoryId || null,
+          toWalletId: type === "TRANSFER" ? toWalletId : null,
+          categoryId: type !== "TRANSFER" ? (categoryId || null) : null,
           amount: amount.toFixed(2),
           type,
           description: description || null,
@@ -93,19 +104,16 @@ export async function createTransactionAction(
         })
         .returning();
 
-      // 3. Update the wallet balance atomatically
-      let balanceChangeSql;
+      // 4. Update the wallet balance atomatically
       if (type === "EXPENSE") {
-        balanceChangeSql = sql`${wallets.balance} - ${amount.toFixed(2)}`;
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
       } else if (type === "INCOME") {
-        balanceChangeSql = sql`${wallets.balance} + ${amount.toFixed(2)}`;
-      }
-
-      if (balanceChangeSql) {
-        await tx
-          .update(wallets)
-          .set({ balance: balanceChangeSql })
-          .where(eq(wallets.id, walletId));
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+      } else if (type === "TRANSFER" && toWalletId) {
+        // Kurangi dari dompet asal
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+        // Tambahkan ke dompet tujuan
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, toWalletId));
       }
 
       return transaction;
@@ -215,18 +223,15 @@ export async function deleteTransactionAction(
       const { transaction, wallet } = record;
 
       // 2. Revert the wallet balance
-      let balanceChangeSql;
       if (transaction.type === "EXPENSE") {
-        balanceChangeSql = sql`${wallets.balance} + ${transaction.amount}`;
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${transaction.amount}` }).where(eq(wallets.id, wallet.id));
       } else if (transaction.type === "INCOME") {
-        balanceChangeSql = sql`${wallets.balance} - ${transaction.amount}`;
-      }
-
-      if (balanceChangeSql) {
-        await tx
-          .update(wallets)
-          .set({ balance: balanceChangeSql })
-          .where(eq(wallets.id, wallet.id));
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${transaction.amount}` }).where(eq(wallets.id, wallet.id));
+      } else if (transaction.type === "TRANSFER" && transaction.toWalletId) {
+        // Kembalikan dana ke dompet asal
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${transaction.amount}` }).where(eq(wallets.id, wallet.id));
+        // Tarik dana dari dompet tujuan
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${transaction.amount}` }).where(eq(wallets.id, transaction.toWalletId));
       }
 
       // 3. Delete the transaction

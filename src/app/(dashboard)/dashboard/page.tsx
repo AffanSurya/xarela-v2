@@ -21,6 +21,10 @@ export const dynamic = "force-dynamic";
 
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
+import { db } from "@/db";
+import { users } from "@/db/schema";
+import { eq } from "drizzle-orm";
+import { convertCurrency } from "@/lib/forex";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -30,11 +34,12 @@ export default async function DashboardPage() {
 
   const userCurrency = session.user.currency || "IDR";
 
-  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes] = await Promise.all([
+  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, userRecord] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
     getSubscriptionsAction(),
     getCategoriesAction(),
+    db.select().from(users).where(eq(users.id, session.user.id)).limit(1).then(res => res[0]),
   ]);
 
   const wallets = walletsRes.success ? walletsRes.data || [] : [];
@@ -42,10 +47,15 @@ export default async function DashboardPage() {
   const subscriptions = subscriptionsRes.success ? subscriptionsRes.data || [] : [];
   const categories = categoriesRes.success ? categoriesRes.data || [] : [];
 
-  const currentBalance = wallets.reduce(
-    (sum, w) => sum + parseFloat(w.balance || "0"),
-    0
-  );
+  let currentBalance = 0;
+  for (const w of wallets) {
+    const val = parseFloat(w.balance || "0");
+    if (w.currency !== userCurrency) {
+      currentBalance += await convertCurrency(val, w.currency, userCurrency);
+    } else {
+      currentBalance += val;
+    }
+  }
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -94,7 +104,7 @@ export default async function DashboardPage() {
         </BentoCard>
 
         {/* Card 3: Dynamic Budget Tracker */}
-        <BudgetTracker transactions={transactions} userCurrency={userCurrency} />
+        <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} />
 
         {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
         <NetWorthChart currentBalance={currentBalance} transactions={transactions} userCurrency={userCurrency} />

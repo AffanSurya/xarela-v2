@@ -2,6 +2,7 @@ import { z } from "zod";
 
 export const CreateWalletSchema = z.object({
   name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
+  currency: z.string().length(3, "Currency must be 3 characters").default("IDR"),
   balance: z.coerce.number().min(0, "Balance cannot be negative").default(0),
   isDefault: z.boolean().default(false),
 });
@@ -32,11 +33,23 @@ export const UpdateCategorySchema = z.object({
 
 export const CreateTransactionSchema = z.object({
   walletId: z.string().min(1, "Wallet is required"),
+  toWalletId: z.string().optional().nullable(),
   categoryId: z.string().optional().nullable(),
   amount: z.coerce.number().positive("Amount must be a positive number"),
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
   description: z.string().optional().nullable(),
   date: z.coerce.date(),
+}).refine(data => {
+  if (data.type === "TRANSFER" && !data.toWalletId) {
+    return false;
+  }
+  if (data.type === "TRANSFER" && data.walletId === data.toWalletId) {
+    return false;
+  }
+  return true;
+}, {
+  message: "Destination wallet is required and must be different for transfers",
+  path: ["toWalletId"],
 });
 
 export const CreateSubscriptionSchema = z.object({

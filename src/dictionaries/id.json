@@ -1,6 +1,7 @@
 {
   "navigation": {
     "dashboard": "Dasbor",
+    "wealth": "Analitik Kekayaan",
     "wallets": "Dompet",
     "transactions": "Transaksi",
     "crypto": "Kripto & Web3",
