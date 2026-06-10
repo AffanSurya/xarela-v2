@@ -167,3 +167,20 @@ export const cryptoAssets = pgTable("crypto_assets", {
   fiatValue: numeric("fiat_value", { precision: 20, scale: 2 }).default("0").notNull(),
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
+
+export const stockAssets = pgTable("stock_assets", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  brokerName: text("broker_name"),
+  ticker: text("ticker").notNull(),
+  shares: numeric("shares", { precision: 20, scale: 4 }).default("0").notNull(),
+  averageBuyPrice: numeric("average_buy_price", { precision: 20, scale: 4 }).default("0").notNull(),
+  currentPrice: numeric("current_price", { precision: 20, scale: 4 }).default("0").notNull(),
+  currency: text("currency").default("IDR").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

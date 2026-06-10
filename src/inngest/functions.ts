@@ -1,7 +1,8 @@
 import { inngest } from "./client";
 import { db } from "@/db";
-import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets } from "@/db/schema";
+import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets } from "@/db/schema";
 import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
+import { fetchStockPrice } from "@/lib/stock-api";
 import { decryptDeterministic } from "@/lib/encryption";
 import { lte, eq, and, or, isNull } from "drizzle-orm";
 import { sql } from "drizzle-orm";
@@ -162,5 +163,54 @@ export const syncCryptoBalances = inngest.createFunction(
     });
 
     return { processed: allAssets.length };
+  }
+);
+
+export const syncStockPrices = inngest.createFunction(
+  { 
+    id: "sync-stock-prices", 
+    triggers: [
+      { event: "stock/sync.requested" }, 
+      { cron: "0 * * * *" } // Run every hour
+    ] 
+  },
+  async ({ step }) => {
+    // 1. Fetch all distinct tickers
+    const stocks = await step.run("fetch-stocks", async () => {
+      return db.select().from(stockAssets);
+    });
+
+    if (stocks.length === 0) return { processed: 0 };
+
+    const tickers = Array.from(new Set(stocks.map(s => s.ticker)));
+
+    // 2. Fetch current prices
+    const prices = await step.run("fetch-prices", async () => {
+      const result: Record<string, number> = {};
+      for (const ticker of tickers) {
+        const data = await fetchStockPrice(ticker);
+        if (data && data.currentPrice) {
+          result[ticker] = data.currentPrice;
+        }
+      }
+      return result;
+    });
+
+    // 3. Update DB
+    await step.run("update-stock-prices", async () => {
+      await db.transaction(async (tx) => {
+        for (const stock of stocks) {
+          const currentPrice = prices[stock.ticker];
+          if (currentPrice !== undefined && currentPrice !== Number(stock.currentPrice)) {
+            await tx
+              .update(stockAssets)
+              .set({ currentPrice: currentPrice.toString(), updatedAt: new Date() })
+              .where(eq(stockAssets.id, stock.id));
+          }
+        }
+      });
+    });
+
+    return { processed: stocks.length };
   }
 );

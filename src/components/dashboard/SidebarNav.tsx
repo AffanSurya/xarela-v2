@@ -11,7 +11,8 @@ import {
   Tags,
   Settings,
   Sparkles,
-  Bitcoin
+  Bitcoin,
+  TrendingUp
 } from "lucide-react";
 
 const navigation = [
@@ -20,6 +21,7 @@ const navigation = [
   { nameKey: "wallets", href: "/dashboard/wallets", icon: Wallet },
   { nameKey: "transactions", href: "/dashboard/transactions", icon: History },
   { nameKey: "crypto", href: "/dashboard/crypto", icon: Bitcoin },
+  { nameKey: "stocks", href: "/dashboard/stocks", icon: TrendingUp },
   { nameKey: "subscriptions", href: "/dashboard/subscriptions", icon: Repeat },
   { nameKey: "categories", href: "/dashboard/settings/categories", icon: Tags },
   { nameKey: "settings", href: "/dashboard/settings/profile", icon: Settings },

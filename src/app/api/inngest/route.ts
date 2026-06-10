@@ -1,8 +1,8 @@
 import { serve } from "inngest/next";
 import { inngest } from "@/inngest/client";
-import { processSubscriptions, syncCryptoBalances } from "@/inngest/functions";
+import { processSubscriptions, syncCryptoBalances, syncStockPrices } from "@/inngest/functions";
 
 export const { GET, POST, PUT } = serve({
   client: inngest,
-  functions: [processSubscriptions, syncCryptoBalances],
+  functions: [processSubscriptions, syncCryptoBalances, syncStockPrices],
 });
