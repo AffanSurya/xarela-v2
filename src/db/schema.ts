@@ -140,3 +140,30 @@ export const subscriptions = pgTable("subscriptions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const cryptoConnections = pgTable("crypto_connections", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  provider: text("provider").notNull(), // e.g. 'BINANCE', 'BYBIT', 'EVM', 'TON', 'SOLANA'
+  providerName: text("provider_name").notNull(), // e.g. 'Binance Main', 'Metamask'
+  address: text("address"),
+  apiKey: text("api_key"),
+  apiSecret: text("api_secret"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const cryptoAssets = pgTable("crypto_assets", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  connectionId: text("connection_id")
+    .notNull()
+    .references(() => cryptoConnections.id, { onDelete: "cascade" }),
+  symbol: text("symbol").notNull(),
+  balance: numeric("balance", { precision: 36, scale: 18 }).default("0").notNull(),
+  fiatValue: numeric("fiat_value", { precision: 20, scale: 2 }).default("0").notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});

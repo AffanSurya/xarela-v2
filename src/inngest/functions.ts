@@ -1,6 +1,8 @@
 import { inngest } from "./client";
 import { db } from "@/db";
-import { subscriptions, transactions, wallets, categories } from "@/db/schema";
+import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets } from "@/db/schema";
+import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
+import { decryptDeterministic } from "@/lib/encryption";
 import { lte, eq, and, or, isNull } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
@@ -96,5 +98,69 @@ export const processSubscriptions = inngest.createFunction(
     }
 
     return { processed: results.length, details: results };
+  }
+);
+
+export const syncCryptoBalances = inngest.createFunction(
+  { 
+    id: "sync-crypto-balances", 
+    triggers: [
+      { event: "crypto/sync.requested" }, 
+      { cron: "0 * * * *" } // Run every hour
+    ] 
+  },
+  async ({ step }) => {
+    const connections = await step.run("fetch-connections", async () => {
+      return db.select().from(cryptoConnections);
+    });
+
+    const allAssets: any[] = [];
+    
+    for (const conn of connections) {
+      const assets = await step.run(`fetch-balance-${conn.id}`, async () => {
+        const apiKey = conn.apiKey ? decryptDeterministic(conn.apiKey) : null;
+        const apiSecret = conn.apiSecret ? decryptDeterministic(conn.apiSecret) : null;
+        
+        try {
+          const balances = await fetchCryptoBalances(conn.provider, apiKey, apiSecret, conn.address);
+          return balances.map(b => ({ ...b, connectionId: conn.id }));
+        } catch (e) {
+          console.error(`Error fetching balance for conn ${conn.id}`, e);
+          return [];
+        }
+      });
+      allAssets.push(...assets);
+    }
+
+    const symbols = Array.from(new Set(allAssets.map(a => a.symbol)));
+    
+    const prices = await step.run("fetch-prices", async () => {
+      if (symbols.length === 0) return {};
+      return fetchCryptoPrices(symbols);
+    });
+
+    await step.run("save-assets", async () => {
+      if (connections.length === 0) return { success: true };
+      
+      await db.transaction(async (tx) => {
+        for (const conn of connections) {
+          await tx.delete(cryptoAssets).where(eq(cryptoAssets.connectionId, conn.id));
+        }
+        
+        const insertData = allAssets.map(a => ({
+          connectionId: a.connectionId,
+          symbol: a.symbol,
+          balance: a.balance.toString(),
+          fiatValue: (a.balance * (prices[a.symbol] || 0)).toString(),
+          updatedAt: new Date(),
+        }));
+        
+        if (insertData.length > 0) {
+          await tx.insert(cryptoAssets).values(insertData);
+        }
+      });
+    });
+
+    return { processed: allAssets.length };
   }
 );

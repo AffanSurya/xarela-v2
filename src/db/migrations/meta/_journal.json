@@ -36,6 +36,13 @@
       "when": 1780074536589,
       "tag": "0004_fast_inertia",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1781094881203,
+      "tag": "0005_nostalgic_chronomancer",
+      "breakpoints": true
     }
   ]
 }

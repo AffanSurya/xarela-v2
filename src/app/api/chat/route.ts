@@ -2,8 +2,12 @@ import { auth } from "@/auth";
 import { db } from "@/db";
 import { wallets, transactions, categories } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
-import { google } from "@ai-sdk/google";
+import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage } from "ai";
+
+const openrouter = createOpenRouter({
+  apiKey: process.env.OPENROUTER_API_KEY,
+});
 
 export async function POST(req: Request) {
   const session = await auth();
@@ -130,7 +134,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
   const modelMessages = await convertToModelMessages(uiMessages);
 
   const result = streamText({
-    model: google("gemini-2.0-flash"),
+    model: openrouter("google/gemma-4-31b-it:free"),
     system: systemPrompt,
     messages: modelMessages,
   });
