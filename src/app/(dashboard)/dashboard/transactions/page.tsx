@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
 import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
 import { formatCurrency } from "@/lib/format";
+import { ImportExportTransactions } from "@/components/dashboard/ImportExportTransactions";
 
 export const dynamic = "force-dynamic";
 
@@ -82,6 +83,7 @@ export default async function TransactionsPage() {
             <Search className="h-4 w-4 mr-2" />
             Search
           </Button>
+          <ImportExportTransactions />
           <CreateTransactionModal wallets={userWallets} categories={allCategories} />
         </div>
       </div>
