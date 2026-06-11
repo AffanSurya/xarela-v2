@@ -39,6 +39,7 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
   const [typeInput, setTypeInput] = useState<"PAYABLE" | "RECEIVABLE">("PAYABLE");
   const [amountInput, setAmountInput] = useState("");
   const [dateInput, setDateInput] = useState("");
+  const [walletIdInput, setWalletIdInput] = useState(wallets[0]?.id || "");
 
   // Pay Debt State
   const [payDebtId, setPayDebtId] = useState<string | null>(null);
@@ -50,9 +51,12 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
     const amount = parseFloat(amountInput);
     if (isNaN(amount) || amount <= 0) return setErrorMsg("Amount must be positive");
     
+    if (!walletIdInput) return setErrorMsg("Please select a wallet");
+    
     setErrorMsg(null);
     startTransition(async () => {
       const res = await createDebtAction({
+        walletId: walletIdInput,
         name: nameInput,
         type: typeInput,
         totalAmount: amount,
@@ -117,6 +121,14 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
               <div className="grid grid-cols-2 gap-3">
                 <Button type="button" onClick={() => setTypeInput("PAYABLE")} className={`${typeInput === 'PAYABLE' ? 'bg-rose-500 hover:bg-rose-600 text-white' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'} rounded-xl py-6`}>Hutang (Payable)</Button>
                 <Button type="button" onClick={() => setTypeInput("RECEIVABLE")} className={`${typeInput === 'RECEIVABLE' ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'} rounded-xl py-6`}>Piutang (Receivable)</Button>
+              </div>
+              <div className="space-y-1.5">
+                <label className="text-xs font-semibold text-zinc-400">Source / Target Wallet</label>
+                <select required value={walletIdInput} onChange={e => setWalletIdInput(e.target.value)} className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-sm focus:border-indigo-500 focus:outline-none">
+                  {wallets.map(w => (
+                    <option key={w.id} value={w.id}>{w.name} ({formatCurrency(w.balance, "IDR")})</option>
+                  ))}
+                </select>
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-400">Name / Description</label>

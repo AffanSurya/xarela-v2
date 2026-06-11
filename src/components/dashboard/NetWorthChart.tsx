@@ -1,66 +1,121 @@
 "use client";
 
-import React from "react";
+import React, { useState, useMemo } from "react";
 import { LineChart } from "@tremor/react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { TrendingUp } from "lucide-react";
+import { cn } from "@/lib/utils";
 
-interface Transaction {
-  amount: string | number;
-  type: string;
-  transferFlow?: string | null;
+interface HistoricalData {
+  id: string;
   date: Date | string;
+  grandTotal: string | number;
 }
 
 interface NetWorthChartProps {
   currentBalance: number;
-  transactions?: Transaction[];
+  historicalData?: HistoricalData[];
   userCurrency?: string;
 }
 
-export function NetWorthChart({ currentBalance, transactions = [], userCurrency = "IDR" }: NetWorthChartProps) {
-  // Generate the last 6 months dynamically based on the current real-world date
-  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-  const now = new Date();
-  
-  const last6Months = Array.from({ length: 6 }).map((_, i) => {
-    const d = new Date(now.getFullYear(), now.getMonth() - (5 - i), 1);
-    return {
-      monthIndex: d.getMonth(),
-      year: d.getFullYear(),
-      name: monthNames[d.getMonth()],
-    };
-  });
+type TimeRange = "1W" | "1M" | "6M" | "1Y" | "ALL";
 
-  // Reconstruct historical balances backward using actual database transactions
-  const balances = new Array(6).fill(0);
-  balances[5] = currentBalance; // The current month (index 5) always matches the exact current balance
+export function NetWorthChart({ currentBalance, historicalData = [], userCurrency = "IDR" }: NetWorthChartProps) {
+  const [timeRange, setTimeRange] = useState<TimeRange>("1M");
 
-  for (let i = 5; i > 0; i--) {
-    const targetMonth = last6Months[i];
-    
-    // Find net cash flow for this specific month
-    const monthTx = transactions.filter(tx => {
-      const txDate = typeof tx.date === "string" ? new Date(tx.date) : tx.date;
-      return txDate.getMonth() === targetMonth.monthIndex && txDate.getFullYear() === targetMonth.year;
+  const chartData = useMemo(() => {
+    const now = new Date();
+    let cutoffDate = new Date();
+
+    switch (timeRange) {
+      case "1W":
+        cutoffDate.setDate(now.getDate() - 7);
+        break;
+      case "1M":
+        cutoffDate.setMonth(now.getMonth() - 1);
+        break;
+      case "6M":
+        cutoffDate.setMonth(now.getMonth() - 6);
+        break;
+      case "1Y":
+        cutoffDate.setFullYear(now.getFullYear() - 1);
+        break;
+      case "ALL":
+        cutoffDate = new Date(0); // Beginning of time
+        break;
+    }
+
+    // Convert dates to Date objects and filter
+    let filteredData = historicalData
+      .map(d => ({
+        ...d,
+        parsedDate: new Date(d.date),
+        grandTotal: Number(d.grandTotal)
+      }))
+      .filter(d => d.parsedDate >= cutoffDate)
+      .sort((a, b) => a.parsedDate.getTime() - b.parsedDate.getTime());
+
+    // If we have no historical data (e.g. brand new user), just plot today's balance
+    if (filteredData.length === 0) {
+      filteredData = [
+        {
+          id: "fake-1",
+          date: new Date(),
+          parsedDate: new Date(),
+          grandTotal: currentBalance
+        }
+      ];
+    } else {
+      // Append today's actual current balance as the last data point if the last snapshot wasn't exactly right now
+      const lastDataDate = filteredData[filteredData.length - 1].parsedDate;
+      if (
+        lastDataDate.getDate() !== now.getDate() || 
+        lastDataDate.getMonth() !== now.getMonth() || 
+        lastDataDate.getFullYear() !== now.getFullYear()
+      ) {
+        filteredData.push({
+          id: "today",
+          date: now,
+          parsedDate: now,
+          grandTotal: currentBalance
+        });
+      } else {
+        // If there's already a point for today, just update it to the exact current balance
+        // because the user might have made transactions since the snapshot was captured.
+        filteredData[filteredData.length - 1].grandTotal = currentBalance;
+      }
+    }
+
+    // Add a flat starting point if there's only 1 point, so Tremor can draw a line
+    if (filteredData.length === 1) {
+      const past = new Date(filteredData[0].parsedDate);
+      if (timeRange === "1W") past.setDate(past.getDate() - 7);
+      else if (timeRange === "1M") past.setMonth(past.getMonth() - 1);
+      else past.setMonth(past.getMonth() - 6);
+      
+      filteredData.unshift({
+        id: "fake-start",
+        date: past,
+        parsedDate: past,
+        grandTotal: filteredData[0].grandTotal
+      });
+    }
+
+    // Format for Tremor
+    return filteredData.map(d => {
+      let label = "";
+      if (timeRange === "1W" || timeRange === "1M") {
+        label = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(d.parsedDate);
+      } else {
+        label = new Intl.DateTimeFormat("en-US", { month: "short", year: "2-digit" }).format(d.parsedDate);
+      }
+
+      return {
+        Tanggal: label,
+        "Net Worth": Math.round(d.grandTotal),
+      };
     });
-
-    let netFlow = 0;
-    monthTx.forEach(tx => {
-      const amount = typeof tx.amount === "string" ? parseFloat(tx.amount) : tx.amount;
-      if (tx.type === "INCOME") netFlow += amount;
-      if (tx.type === "EXPENSE") netFlow -= amount;
-    });
-
-    // Balance at the end of the PREVIOUS month is (Current Balance - Net Flow of Current Month)
-    balances[i - 1] = balances[i] - netFlow;
-  }
-
-  // Construct chart data format for Tremor
-  const chartData = last6Months.map((m, idx) => ({
-    Bulan: m.name,
-    "Net Worth": Math.round(balances[idx]),
-  }));
+  }, [historicalData, currentBalance, timeRange]);
 
   const valueFormatter = (number: number) => {
     return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
@@ -71,6 +126,8 @@ export function NetWorthChart({ currentBalance, transactions = [], userCurrency 
     }).format(number);
   };
 
+  const ranges: TimeRange[] = ["1W", "1M", "6M", "1Y", "ALL"];
+
   return (
     <BentoCard className="md:col-span-3 lg:col-span-2 min-h-[300px] flex flex-col justify-between">
       <div className="flex items-center justify-between pb-4 border-b border-white/5">
@@ -80,22 +137,38 @@ export function NetWorthChart({ currentBalance, transactions = [], userCurrency 
             Net Worth Evolution
           </span>
         </div>
-        <span className="text-xs font-semibold text-emerald-500/80 tracking-wide uppercase">
-          Dynamic Data Sync
-        </span>
+        
+        {/* Time Range Filter Buttons */}
+        <div className="flex bg-zinc-900/50 rounded-lg p-1 border border-white/5">
+          {ranges.map((range) => (
+            <button
+              key={range}
+              onClick={() => setTimeRange(range)}
+              className={cn(
+                "text-[10px] px-2.5 py-1 rounded-md font-medium transition-all duration-200",
+                timeRange === range 
+                  ? "bg-zinc-800 text-zinc-100 shadow-sm" 
+                  : "text-zinc-500 hover:text-zinc-300 hover:bg-zinc-800/50"
+              )}
+            >
+              {range}
+            </button>
+          ))}
+        </div>
       </div>
 
       <div className="flex-1 mt-4 relative min-h-[260px]">
         <LineChart
           className="h-72 mt-4 w-full"
           data={chartData}
-          index="Bulan"
+          index="Tanggal"
           categories={["Net Worth"]}
           colors={["emerald"]}
           valueFormatter={valueFormatter}
-          yAxisWidth={150}
+          yAxisWidth={100}
           showGridLines={true}
           showAnimation={true}
+          curveType="monotone"
         />
       </div>
 

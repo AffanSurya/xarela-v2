@@ -9,6 +9,7 @@ import { getSubscriptionsAction } from "@/actions/subscription";
 import { getCategoriesAction } from "@/actions/category";
 import { getSavingsGoalsAction } from "@/actions/savings";
 import { getDebtsAction } from "@/actions/debt";
+import { getHistoricalNetWorthAction, ensureDailySnapshotAction } from "@/actions/wealth";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
@@ -38,7 +39,7 @@ export default async function DashboardPage() {
 
   const userCurrency = session.user.currency || "IDR";
 
-  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, savingsRes, debtsRes, userRecord] = await Promise.all([
+  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, savingsRes, debtsRes, userRecord, historicalRes, _] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
     getSubscriptionsAction(),
@@ -46,14 +47,17 @@ export default async function DashboardPage() {
     getSavingsGoalsAction(),
     getDebtsAction(),
     db.select().from(users).where(eq(users.id, session.user.id)).limit(1).then(res => res[0]),
+    getHistoricalNetWorthAction(),
+    ensureDailySnapshotAction(),
   ]);
 
-  const wallets = walletsRes.success ? walletsRes.data || [] : [];
-  const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
-  const subscriptions = subscriptionsRes.success ? subscriptionsRes.data || [] : [];
-  const categories = categoriesRes.success ? categoriesRes.data || [] : [];
-  const savingsGoals = savingsRes.success ? savingsRes.data || [] : [];
-  const debts = debtsRes.success ? debtsRes.data || [] : [];
+  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
+  const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
+  const subscriptions = subscriptionsRes.success ? (subscriptionsRes.data || []) : [];
+  const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
+  const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
+  const debts = debtsRes.success ? (debtsRes.data || []) : [];
+  const historicalNetWorthData = historicalRes.success ? (historicalRes.data || []) : [];
 
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
@@ -117,7 +121,7 @@ export default async function DashboardPage() {
         <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
 
         {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
-        <NetWorthChart currentBalance={currentBalance} transactions={transactions} userCurrency={userCurrency} />
+        <NetWorthChart currentBalance={currentBalance} historicalData={historicalNetWorthData} userCurrency={userCurrency} />
 
         {/* Card 5: Expense Category Bar Chart */}
         <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />

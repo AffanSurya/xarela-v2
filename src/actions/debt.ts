@@ -16,6 +16,7 @@ function getErrorMessage(err: unknown): string {
 }
 
 const CreateDebtSchema = z.object({
+  walletId: z.string().min(1, "Wallet is required"),
   name: z.string().min(1, "Name is required"),
   type: z.enum(["PAYABLE", "RECEIVABLE"]),
   totalAmount: z.number().positive(),
@@ -30,16 +31,59 @@ export async function createDebtAction(rawData: z.infer<typeof CreateDebtSchema>
     const parsed = CreateDebtSchema.safeParse(rawData);
     if (!parsed.success) return { success: false, error: { code: "VALIDATION", message: "Invalid input" } };
 
-    const { name, type, totalAmount, dueDate } = parsed.data;
+    const { walletId, name, type, totalAmount, dueDate } = parsed.data;
+    const userId = session.user.id;
 
-    const [debt] = await db.insert(debts).values({
-      userId: session.user.id,
-      name,
-      type,
-      totalAmount: totalAmount.toFixed(2),
-      remainingAmount: totalAmount.toFixed(2),
-      dueDate,
-    }).returning();
+    const debt = await db.transaction(async (tx) => {
+      // 1. Verify Wallet
+      const [wallet] = await tx.select().from(wallets).where(and(eq(wallets.id, walletId), eq(wallets.userId, userId))).limit(1);
+      if (!wallet) throw new Error("Wallet not found.");
+      
+      if (type === "RECEIVABLE" && Number(wallet.balance) < totalAmount) {
+         throw new Error("Insufficient wallet balance to lend money.");
+      }
+
+      // 2. Insert Debt
+      const [newDebt] = await tx.insert(debts).values({
+        userId,
+        name,
+        type,
+        totalAmount: totalAmount.toFixed(2),
+        remainingAmount: totalAmount.toFixed(2),
+        dueDate,
+      }).returning();
+
+      // 3. Resolve category
+      const catName = type === "PAYABLE" ? "Terima Pinjaman" : "Memberi Pinjaman";
+      let category = await tx.select().from(categories).where(and(eq(categories.name, catName), sql`${categories.userId} = ${userId} OR ${categories.userId} IS NULL`)).limit(1).then(r => r[0]);
+      if (!category) {
+        [category] = await tx.insert(categories).values({
+          userId,
+          name: catName,
+          type: type === "PAYABLE" ? "INCOME" : "EXPENSE",
+          icon: "Briefcase"
+        }).returning();
+      }
+
+      // 4. Update Wallet & Insert Transaction
+      const txType = type === "PAYABLE" ? "INCOME" : "EXPENSE";
+      if (txType === "EXPENSE") {
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${totalAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+      } else {
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${totalAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+      }
+
+      await tx.insert(transactions).values({
+        walletId,
+        categoryId: category.id,
+        amount: totalAmount.toFixed(2),
+        type: txType,
+        description: type === "PAYABLE" ? `Terima Pinjaman: ${name}` : `Beri Pinjaman: ${name}`,
+        date: new Date(),
+      });
+
+      return newDebt;
+    });
 
     revalidatePath("/dashboard");
     return { success: true, data: debt };

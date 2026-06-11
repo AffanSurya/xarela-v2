@@ -3,7 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { historicalNetWorth, passiveIncome, wallets, cryptoConnections, cryptoAssets, stockAssets, users } from "@/db/schema";
-import { eq, desc, asc, inArray } from "drizzle-orm";
+import { eq, desc, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 
@@ -111,5 +111,36 @@ export async function captureSnapshotAction(): Promise<ActionResponse<boolean>> 
     return { success: true, data: true };
   } catch (err: any) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+  }
+}
+
+export async function ensureDailySnapshotAction(): Promise<void> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return;
+    const userId = session.user.id;
+
+    // Check if snapshot exists for today
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+
+    // we need gte and lt from drizzle-orm
+    const { gte, lt } = await import("drizzle-orm");
+
+    const existing = await db.select().from(historicalNetWorth).where(
+      and(
+        eq(historicalNetWorth.userId, userId),
+        gte(historicalNetWorth.date, today),
+        lt(historicalNetWorth.date, tomorrow)
+      )
+    ).limit(1);
+
+    if (existing.length === 0) {
+      await captureSnapshotAction();
+    }
+  } catch (err) {
+    console.error("Failed to ensure daily snapshot:", err);
   }
 }

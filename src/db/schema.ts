@@ -145,6 +145,7 @@ export const subscriptions = pgTable("subscriptions", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+
 export const cryptoConnections = pgTable("crypto_connections", {
   id: text("id")
     .primaryKey()
