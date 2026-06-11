@@ -129,7 +129,7 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
   const ranges: TimeRange[] = ["1W", "1M", "6M", "1Y", "ALL"];
 
   return (
-    <BentoCard className="md:col-span-3 lg:col-span-2 min-h-[300px] flex flex-col justify-between">
+    <BentoCard className="sm:col-span-2 lg:col-span-4 min-h-[300px] flex flex-col justify-between">
       <div className="flex items-center justify-between pb-4 border-b border-white/5">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-emerald-400" />

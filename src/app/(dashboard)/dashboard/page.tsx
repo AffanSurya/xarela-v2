@@ -90,14 +90,14 @@ export default async function DashboardPage() {
         </Button>
       </div>
 
-      {/* Bento Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
-        
-        {/* Card 1: Primary Wallet Balance */}
+      {/* Bento Grid — mobile-first: 1 col → md: 2 col → lg: 4 col */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+
+        {/* Card 1: Wallet Balance — spans 2 cols on sm, 2 cols on lg */}
         <BalanceCard wallets={wallets} debts={debts} userCurrency={userCurrency} convertedTotalBalance={currentBalance} />
 
-        {/* Card 2: Smart Reconciliation Action */}
-        <BentoCard className="flex flex-col justify-between min-h-[220px]">
+        {/* Card 2: Quick Sync — 1 col on all sizes */}
+        <BentoCard className="flex flex-col justify-between min-h-[200px]">
           <div className="space-y-2">
             <div className="flex items-center gap-2">
               <Sparkles className="h-4 w-4 text-blue-400" />
@@ -107,7 +107,6 @@ export default async function DashboardPage() {
               Sync physical cash or bank balance. Xarela will auto-generate an adjustment ledger.
             </p>
           </div>
-
           <div className="pt-4">
             <ReconcileWalletModal wallets={wallets}>
               <Button size="sm" className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 rounded-xl transition-all duration-200 text-xs">
@@ -117,44 +116,42 @@ export default async function DashboardPage() {
           </div>
         </BentoCard>
 
-        {/* Card 3: Dynamic Budget Tracker */}
+        {/* Card 3: Budget Tracker — 1 col on all sizes */}
         <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
 
-        {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
+        {/* Card 4: Net Worth Chart — full width on mobile, spans 2 cols on sm, full 4 on lg */}
         <NetWorthChart currentBalance={currentBalance} historicalData={historicalNetWorthData} userCurrency={userCurrency} />
 
-        {/* Card 5: Expense Category Bar Chart */}
+        {/* Card 5: Expense Bar Chart — full width on mobile, 2 cols on sm, full 4 on lg */}
         <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />
 
-        {/* Card 5.1: Income Donut Chart (spans 1 or 2 columns based on screen) */}
-        <CategoryDonutChart 
-          type="INCOME" 
-          transactions={transactions} 
-          userCurrency={userCurrency} 
-          className="md:col-span-1 lg:col-span-1" 
-        />
-        
-        {/* Card 5.2: Expense Donut Chart (spans 1 or 2 columns based on screen) */}
-        <CategoryDonutChart 
-          type="EXPENSE" 
-          transactions={transactions} 
-          userCurrency={userCurrency} 
-          className="md:col-span-1 lg:col-span-1" 
-        />
+        {/* Card 5.1 + 5.2: Donut Charts — stacked on mobile, side-by-side on sm+ */}
+        <div className="col-span-1 sm:col-span-2 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+          <CategoryDonutChart
+            type="INCOME"
+            transactions={transactions}
+            userCurrency={userCurrency}
+          />
+          <CategoryDonutChart
+            type="EXPENSE"
+            transactions={transactions}
+            userCurrency={userCurrency}
+          />
+        </div>
 
-        {/* Card 6: Transaction History (spans 2 columns on desktop) */}
+        {/* Card 6: Transaction History */}
         <TransactionList transactions={transactions} wallets={wallets} categories={categories} userCurrency={userCurrency} />
 
-        {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
+        {/* Card 7: Subscriptions Monitor */}
         <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} userCurrency={userCurrency} />
 
-        {/* Card 7.5: Wealth Section (Savings & Debts) */}
-        <div className="md:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Card 7.5: Savings & Debts — stacked on mobile, side-by-side on lg */}
+        <div className="col-span-1 sm:col-span-2 lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
           <SavingsGoals userCurrency={userCurrency} initialGoals={savingsGoals} />
           <DebtTracker debts={debts} wallets={wallets} userCurrency={userCurrency} />
         </div>
 
-        {/* Card 8: AI Financial Assistant (spans full width) */}
+        {/* Card 8: AI Chat — full width */}
         <AiChat />
       </div>
     </div>

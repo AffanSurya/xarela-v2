@@ -135,7 +135,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
   // 1. Empty State - No wallets exist
   if (!defaultWallet) {
     return (
-      <BentoCard className="md:col-span-2 relative overflow-hidden flex flex-col justify-between min-h-[220px]">
+      <BentoCard className="sm:col-span-2 relative overflow-hidden flex flex-col justify-between min-h-[220px]">
         <div className="absolute top-0 right-0 w-64 h-64 bg-emerald-500/5 rounded-full blur-[100px] pointer-events-none" />
         
         <div className="space-y-4">

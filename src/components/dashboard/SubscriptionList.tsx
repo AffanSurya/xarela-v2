@@ -113,7 +113,7 @@ export function SubscriptionList({
   };
 
   return (
-    <BentoCard className="md:col-span-2 min-h-[350px] flex flex-col justify-between">
+    <BentoCard className="sm:col-span-2 min-h-[350px] flex flex-col justify-between">
       <div className="space-y-4 flex-1">
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/5">
