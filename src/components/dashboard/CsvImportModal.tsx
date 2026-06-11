@@ -82,7 +82,7 @@ export function CsvImportModal({ wallets }: { wallets: Wallet[] }) {
              if (parts.length === 3) {
                 // If it's DD/MM/YYYY
                 if (parts[0].length === 2 && parts[2].length === 4) {
-                  parsedDate = new Date(\`\${parts[2]}-\${parts[1]}-\${parts[0]}\`);
+                  parsedDate = new Date(`${parts[2]}-${parts[1]}-${parts[0]}`);
                 } else {
                   parsedDate = new Date(dateRaw);
                 }
@@ -125,10 +125,12 @@ export function CsvImportModal({ wallets }: { wallets: Wallet[] }) {
       }));
 
       const res = await bulkImportTransactionsAction(payload);
-      if (res.success && res.data) {
-        setSuccessCount(res.data.importedCount);
-        setParsedData([]);
-        if (fileInputRef.current) fileInputRef.current.value = "";
+      if (res.success) {
+        if (res.data) {
+          setSuccessCount(res.data.importedCount);
+          setParsedData([]);
+          if (fileInputRef.current) fileInputRef.current.value = "";
+        }
       } else {
         setErrorMsg(res.error?.message || "Failed to import transactions.");
       }
@@ -225,7 +227,7 @@ export function CsvImportModal({ wallets }: { wallets: Wallet[] }) {
                           <tr key={i} className="hover:bg-white/5 transition-colors">
                             <td className="px-3 py-2 text-zinc-300">{row.date.toLocaleDateString("id-ID")}</td>
                             <td className="px-3 py-2 text-zinc-300 truncate max-w-[150px]">{row.description}</td>
-                            <td className={\`px-3 py-2 font-mono font-medium \${row.type === 'INCOME' ? 'text-emerald-400' : 'text-rose-400'}\`}>
+                            <td className={`px-3 py-2 font-mono font-medium ${row.type === 'INCOME' ? 'text-emerald-400' : 'text-rose-400'}`}>
                               {row.type === 'INCOME' ? '+' : '-'}{row.amount.toLocaleString("id-ID")}
                             </td>
                           </tr>
