@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import React, { useRef, useTransition, useOptimistic } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
@@ -25,7 +25,14 @@ interface SavingsGoalsClientProps {
 }
 
 export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsClientProps) {
-  const [goals, setGoals] = useState<SavingsGoal[]>(initialGoals);
+  const [optGoals, setOptGoals] = useOptimistic(
+    initialGoals,
+    (state, update: { type: "REORDER"; payload: SavingsGoal[] } | { type: "DELETE"; id: string }) => {
+      if (update.type === "REORDER") return update.payload;
+      if (update.type === "DELETE") return state.filter((g) => g.id !== update.id);
+      return state;
+    }
+  );
   const [isPending, startTransition] = useTransition();
 
   // Drag and Drop State
@@ -56,7 +63,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         return;
       }
 
-      const copyGoals = [...goals];
+      const copyGoals = [...optGoals];
       const dragGoalContent = copyGoals[dragItem.current];
       
       // Remove from old position
@@ -67,10 +74,9 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
       // Update priorities based on new order (index 0 is highest priority, so priority = index)
       const updatedGoals = copyGoals.map((g, idx) => ({ ...g, priority: idx }));
       
-      setGoals(updatedGoals);
-      
       // Persist to DB
       startTransition(async () => {
+        setOptGoals({ type: "REORDER", payload: updatedGoals });
         const updates = updatedGoals.map((g) => ({ id: g.id, priority: g.priority }));
         await updateSavingsGoalPriorityAction(updates);
       });
@@ -82,8 +88,8 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
 
   const handleDelete = (id: string) => {
     if (!confirm("Are you sure you want to delete this goal?")) return;
-    setGoals(goals.filter((g) => g.id !== id));
     startTransition(async () => {
+      setOptGoals({ type: "DELETE", id });
       await deleteSavingsGoalAction(id);
     });
   };
@@ -102,14 +108,14 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         Drag and drop to reorder priorities. Dana ini disisihkan secara virtual.
       </div>
 
-      <div className="space-y-3 flex-1 overflow-y-auto pr-1">
-        {goals.length === 0 ? (
+      <div className="space-y-3 pt-2 max-h-[350px] overflow-y-auto pr-2">
+        {optGoals.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-zinc-500 py-6">
             <Target className="h-8 w-8 mb-2 opacity-20" />
             <p className="text-xs">No savings goals yet.</p>
           </div>
         ) : (
-          goals.map((goal, index) => {
+          optGoals.map((goal, index) => {
             const current = Number(goal.currentAmount);
             const target = Number(goal.targetAmount);
             const progress = target > 0 ? Math.min((current / target) * 100, 100) : 0;

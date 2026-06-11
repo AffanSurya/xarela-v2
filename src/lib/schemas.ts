@@ -56,6 +56,7 @@ export const CreateSubscriptionSchema = z.object({
   walletId: z.string().min(1, "Wallet is required"),
   name: z.string().min(1, "Subscription name is required").max(100, "Name must be under 100 characters"),
   amount: z.coerce.number().positive("Billing amount must be a positive number"),
+  frequency: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).default("MONTHLY"),
   nextBillingDate: z.coerce.date(),
 });
 

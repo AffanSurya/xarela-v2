@@ -140,6 +140,7 @@ export const subscriptions = pgTable("subscriptions", {
     .references(() => wallets.id, { onDelete: "cascade" }),
   name: text("name").notNull(),
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+  frequency: text("frequency").default("MONTHLY").notNull(),
   nextBillingDate: timestamp("next_billing_date", { mode: "date" }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

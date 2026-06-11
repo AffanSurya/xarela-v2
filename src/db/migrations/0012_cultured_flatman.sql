@@ -1,0 +1,1 @@
+ALTER TABLE "subscriptions" ADD COLUMN "frequency" text DEFAULT 'MONTHLY' NOT NULL;

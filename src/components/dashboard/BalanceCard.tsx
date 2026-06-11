@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useOptimistic } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,14 +52,21 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
   const defaultWallet = wallets.find((w) => w.isDefault) || wallets[0];
 
-  // Aggregated Net Worth using pre-converted server balance
-  const totalWalletBalance = convertedTotalBalance;
+  const [optDefaultBalance, setOptDefaultBalance] = useOptimistic(
+    defaultWallet ? parseFloat(defaultWallet.balance || "0") : 0,
+    (_, newBalance: number) => newBalance
+  );
+
+  const [optTotalWalletBalance, setOptTotalWalletBalance] = useOptimistic(
+    convertedTotalBalance,
+    (state, diff: number) => state + diff
+  );
 
   const activeDebts = debts.filter(d => Number(d.remainingAmount) > 0);
   const totalReceivable = activeDebts.filter(d => d.type === "RECEIVABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
   const totalPayable = activeDebts.filter(d => d.type === "PAYABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
 
-  const totalNetWorth = totalWalletBalance + totalReceivable - totalPayable;
+  const totalNetWorth = optTotalWalletBalance + totalReceivable - totalPayable;
 
   const handleAdjustBalance = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -73,6 +80,10 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
     setErrorMsg(null);
     startTransition(async () => {
+      const oldBalance = parseFloat(defaultWallet.balance || "0");
+      setOptDefaultBalance(parsedBalance);
+      setOptTotalWalletBalance(parsedBalance - oldBalance);
+      
       const res = await adjustWalletBalanceAction({
         walletId: defaultWallet.id,
         actualBalance: parsedBalance,
@@ -102,6 +113,8 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
     }
 
     startTransition(async () => {
+      setOptTotalWalletBalance(parsedBalance); // Adding a new wallet adds to the total net worth
+
       const res = await createWalletAction({
         name: walletNameInput,
         currency: userCurrency,
@@ -316,7 +329,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
         
         <div className="pt-2">
           <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
-            {formatCurrency(defaultWallet.balance, userCurrency)}
+            {formatCurrency(optDefaultBalance, userCurrency)}
           </span>
           <p className="text-xs text-zinc-400 font-medium mt-1">
             Across {wallets.length} connected wallet{wallets.length > 1 ? "s" : ""}
@@ -348,7 +361,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
               <div className="bg-zinc-950 border border-white/5 rounded-xl p-3 flex justify-between text-xs text-zinc-400">
                 <span>Recorded Balance:</span>
-                <span className="font-bold text-zinc-200 font-mono">{formatCurrency(defaultWallet.balance, userCurrency)}</span>
+                <span className="font-bold text-zinc-200 font-mono">{formatCurrency(optDefaultBalance, userCurrency)}</span>
               </div>
 
               <div className="space-y-1.5">

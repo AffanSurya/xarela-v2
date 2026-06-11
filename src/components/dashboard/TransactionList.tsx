@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useTransition } from "react";
+import React, { useState, useTransition, useOptimistic } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import {
   Table,
@@ -73,6 +73,16 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const [optimisticTransactions, setOptimisticTransactions] = useOptimistic(
+    transactions,
+    (state, update: Transaction | { id: string; type: "DELETE" }) => {
+      if ("type" in update && update.type === "DELETE") {
+        return state.filter((tx) => tx.id !== update.id);
+      }
+      return [update as Transaction, ...state];
+    }
+  );
+
   // Dialog & Form State
   const [isOpen, setIsOpen] = useState(false);
   const [amountInput, setAmountInput] = useState("");
@@ -87,6 +97,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
     setErrorMsg(null);
     setDeletingId(id);
     startTransition(async () => {
+      setOptimisticTransactions({ id, type: "DELETE" });
       const res = await deleteTransactionAction(id);
       setDeletingId(null);
       if (!res.success) {
@@ -110,7 +121,27 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
     }
 
     setActionError(null);
+    
+    const newCategory = categories.find(c => c.id === categoryIdInput);
+    const newWallet = wallets.find(w => w.id === finalWalletId);
+    
+    const fakeTx: Transaction = {
+      id: Math.random().toString(),
+      walletId: finalWalletId,
+      walletName: newWallet?.name || "",
+      categoryId: categoryIdInput || null,
+      categoryName: newCategory?.name || null,
+      categoryIcon: null,
+      amount: parsedAmount.toString(),
+      type: typeInput,
+      transferFlow: typeInput === "TRANSFER" ? "OUT" : null,
+      description: descriptionInput || null,
+      date: new Date(dateInput),
+      createdAt: new Date(),
+    };
+
     startTransition(async () => {
+      setOptimisticTransactions(fakeTx);
       const res = await createTransactionAction({
         walletId: finalWalletId,
         categoryId: categoryIdInput || null,
@@ -343,7 +374,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {transactions.map((tx) => {
+                {optimisticTransactions.map((tx) => {
                   const isIncome = tx.type === "INCOME" || (tx.type === "TRANSFER" && tx.transferFlow === "IN");
                   const isDeleting = deletingId === tx.id;
                   

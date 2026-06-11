@@ -42,6 +42,7 @@ export function SubscriptionList({
   const [nameInput, setNameInput] = useState("");
   const [walletIdInput, setWalletIdInput] = useState("");
   const [amountInput, setAmountInput] = useState("");
+  const [frequencyInput, setFrequencyInput] = useState<"DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY">("MONTHLY");
   const [dateInput, setDateInput] = useState("");
 
   const [isPending, startTransition] = useTransition();
@@ -74,6 +75,7 @@ export function SubscriptionList({
         name: nameInput,
         walletId: walletIdInput,
         amount: parsedAmount,
+        frequency: frequencyInput,
         nextBillingDate: new Date(dateInput),
       });
 
@@ -82,6 +84,7 @@ export function SubscriptionList({
         setNameInput("");
         setWalletIdInput("");
         setAmountInput("");
+        setFrequencyInput("MONTHLY");
         setDateInput("");
       } else {
         setErrorMsg(res.error?.message || "Failed to create subscription.");
@@ -204,6 +207,24 @@ export function SubscriptionList({
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-400">
+                      Frequency
+                    </label>
+                    <select
+                      required
+                      value={frequencyInput}
+                      onChange={(e) => setFrequencyInput(e.target.value as any)}
+                      disabled={isPending}
+                      className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm"
+                    >
+                      <option value="DAILY" className="bg-zinc-900">Daily</option>
+                      <option value="WEEKLY" className="bg-zinc-900">Weekly</option>
+                      <option value="MONTHLY" className="bg-zinc-900">Monthly</option>
+                      <option value="YEARLY" className="bg-zinc-900">Yearly</option>
+                    </select>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-semibold text-zinc-400">
                       Next Billing Date
                     </label>
                     <input
@@ -274,7 +295,7 @@ export function SubscriptionList({
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold text-zinc-300 font-mono">
-                      {formatCurrency(sub.amount, userCurrency)}
+                      {formatCurrency(sub.amount, userCurrency)} <span className="text-zinc-500 text-[8px] font-sans font-normal uppercase">/{sub.frequency}</span>
                     </span>
                     <button
                       onClick={() => handleDeleteSubscription(sub.id)}
