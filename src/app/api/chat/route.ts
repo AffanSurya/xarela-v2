@@ -3,7 +3,9 @@ import { db } from "@/db";
 import { wallets, transactions, categories, users, subscriptions, cryptoConnections, cryptoAssets, stockAssets, passiveIncome, historicalNetWorth } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
-import { streamText, convertToModelMessages, UIMessage } from "ai";
+import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
+import { z } from "zod";
+import { createTransactionAction } from "@/actions/transaction";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -33,6 +35,7 @@ export async function POST(req: Request) {
   ] = await Promise.all([
     db
       .select({
+        id: wallets.id,
         name: wallets.name,
         balance: wallets.balance,
       })
@@ -192,6 +195,42 @@ ${recentTxns || "Belum ada transaksi tercatat."}
     model: openrouter("google/gemma-4-31b-it:free"),
     system: systemPrompt,
     messages: modelMessages,
+    tools: {
+      recordTransaction: tool({
+        description: "Catat transaksi baru (Pengeluaran atau Pemasukan) ke dalam dompet pengguna. Panggil tool ini JIKA pengguna secara eksplisit meminta Anda untuk mencatat, menyimpan, atau menambahkan pengeluaran/pemasukan.",
+        parameters: z.object({
+          amount: z.number().positive().describe("Nominal uang (harus positif)"),
+          type: z.enum(["EXPENSE", "INCOME"]).describe("EXPENSE untuk pengeluaran, INCOME untuk pemasukan"),
+          description: z.string().describe("Keterangan transaksi (misal: 'Makan McD', 'Gaji Bulanan')"),
+          walletName: z.string().describe("Nama dompet (misal: 'BCA', 'Gopay'). Jika pengguna tidak menyebutkan, tebak dari konteks atau pilih dompet utama."),
+        }),
+        // @ts-expect-error AI SDK type inference bug with Zod
+        execute: async ({ amount, type, description, walletName }) => {
+          const targetWallet = userWallets.find(w => w.name.toLowerCase().includes(walletName.toLowerCase())) || userWallets[0];
+          if (!targetWallet) {
+            return "Gagal: Tidak ada dompet yang ditemukan.";
+          }
+
+          const res = await createTransactionAction({
+            walletId: targetWallet.id,
+            amount,
+            type,
+            description,
+            date: new Date(),
+          });
+
+          if (res.success) {
+            let msg = `Berhasil mencatat ${type === "EXPENSE" ? "pengeluaran" : "pemasukan"} sebesar Rp ${amount.toLocaleString("id-ID")} ke dompet ${targetWallet.name} dengan keterangan: ${description}.`;
+            if (res.anomalyDetected) {
+              msg += ` [PERINGATAN: Sistem mendeteksi anomali! Pengeluaran ini melonjak lebih dari 200% dari biasanya untuk kategori terkait.]`;
+            }
+            return msg;
+          } else {
+            return `Gagal mencatat transaksi: ${res.error?.message}`;
+          }
+        }
+      })
+    }
   });
 
   return result.toUIMessageStreamResponse();

@@ -43,6 +43,7 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
   
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [anomalyMsg, setAnomalyMsg] = useState<string | null>(null);
 
   const formatCurrency = (number: string | number) => {
     return new Intl.NumberFormat("id-ID", {
@@ -73,6 +74,7 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
     }
 
     setErrorMsg(null);
+    setAnomalyMsg(null);
     startTransition(async () => {
       const res = await createTransactionAction({
         walletId: finalWalletId,
@@ -85,10 +87,19 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
       });
 
       if (res.success) {
-        setIsOpen(false);
-        setAmountInput("");
-        setDescriptionInput("");
-        setCategoryIdInput("");
+        if (res.anomalyDetected) {
+          setAnomalyMsg("Peringatan: Pengeluaran untuk kategori ini telah melonjak tajam dibanding bulan lalu (>200%).");
+          // Do not close the modal immediately so the user can see the warning
+          setAmountInput("");
+          setDescriptionInput("");
+          setCategoryIdInput("");
+          setTimeout(() => setIsOpen(false), 5000); // close after 5 seconds
+        } else {
+          setIsOpen(false);
+          setAmountInput("");
+          setDescriptionInput("");
+          setCategoryIdInput("");
+        }
         setErrorMsg(null);
       } else {
         setErrorMsg(res.error?.message || "Failed to create transaction.");
@@ -97,7 +108,7 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
   };
 
   return (
-    <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); setErrorMsg(null); }}>
+    <Dialog open={isOpen} onOpenChange={(open) => { setIsOpen(open); setErrorMsg(null); setAnomalyMsg(null); }}>
       <DialogTrigger render={
         (children as React.ReactElement) || (
           <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-2">
@@ -236,6 +247,12 @@ export function CreateTransactionModal({ children, wallets, categories }: Create
           {errorMsg && (
             <div className="p-3 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
               {errorMsg}
+            </div>
+          )}
+
+          {anomalyMsg && (
+            <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400 text-xs font-medium">
+              ⚠️ {anomalyMsg}
             </div>
           )}
 

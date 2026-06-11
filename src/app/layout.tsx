@@ -27,6 +27,10 @@ export const metadata: Metadata = {
   title: "Xarela — Advanced Personal Wealth Engine",
   description: "Automated cash flow reconciliation, subscription tracking, and intelligent bento-grid wealth manager.",
   manifest: "/manifest.json",
+  icons: {
+    icon: "/icon-192.png",
+    apple: "/icon-192.png",
+  },
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",

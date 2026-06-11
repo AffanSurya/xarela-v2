@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { CreateTransactionSchema } from "@/lib/schemas";
 
 export type ActionResponse<T> =
-  | { success: true; data?: T }
+  | { success: true; data?: T; anomalyDetected?: boolean }
   | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
 
 function getErrorMessage(err: unknown): string {
@@ -90,13 +90,36 @@ export async function createTransactionAction(
         if (!toWallet) throw new Error("Destination wallet not found.");
       }
 
+      // Auto-categorization
+      let finalCategoryId = categoryId || null;
+      if (!finalCategoryId && type === "EXPENSE" && description) {
+        const availableCategories = await tx.select().from(categories).where(
+          sql`${categories.userId} = ${userId} OR ${categories.userId} IS NULL`
+        );
+        const descLower = description.toLowerCase();
+        for (const cat of availableCategories) {
+          const catLower = cat.name.toLowerCase();
+          if (descLower.includes(catLower)) { finalCategoryId = cat.id; break; }
+          if (catLower.includes("makan") || catLower.includes("food")) {
+            if (descLower.includes("mcd") || descLower.includes("kfc") || descLower.includes("gojek") || descLower.includes("grab")) {
+              finalCategoryId = cat.id; break;
+            }
+          }
+          if (catLower.includes("transport")) {
+            if (descLower.includes("bensin") || descLower.includes("parkir") || descLower.includes("tol")) {
+              finalCategoryId = cat.id; break;
+            }
+          }
+        }
+      }
+
       // 3. Insert the transaction
       const [transaction] = await tx
         .insert(transactions)
         .values({
           walletId,
           toWalletId: type === "TRANSFER" ? toWalletId : null,
-          categoryId: type !== "TRANSFER" ? (categoryId || null) : null,
+          categoryId: type !== "TRANSFER" ? finalCategoryId : null,
           amount: amount.toFixed(2),
           type,
           description: description || null,
@@ -110,18 +133,55 @@ export async function createTransactionAction(
       } else if (type === "INCOME") {
         await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
       } else if (type === "TRANSFER" && toWalletId) {
-        // Kurangi dari dompet asal
         await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
-        // Tambahkan ke dompet tujuan
         await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, toWalletId));
       }
 
-      return transaction;
+      // 5. Anomaly Detection for Expenses
+      let anomalyDetected = false;
+      if (type === "EXPENSE" && finalCategoryId) {
+        const now = new Date();
+        const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+        const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+
+        const [thisMonthTotalRes] = await tx.select({ total: sql<number>`SUM(${transactions.amount})` })
+          .from(transactions)
+          .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+          .where(and(
+            eq(wallets.userId, userId),
+            eq(transactions.categoryId, finalCategoryId),
+            eq(transactions.type, "EXPENSE"),
+            sql`${transactions.date} >= ${currentMonthStart}`
+          ));
+
+        const [lastMonthTotalRes] = await tx.select({ total: sql<number>`SUM(${transactions.amount})` })
+          .from(transactions)
+          .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+          .where(and(
+            eq(wallets.userId, userId),
+            eq(transactions.categoryId, finalCategoryId),
+            eq(transactions.type, "EXPENSE"),
+            sql`${transactions.date} >= ${lastMonthStart}`,
+            sql`${transactions.date} <= ${lastMonthEnd}`
+          ));
+
+        const thisMonthTotal = Number(thisMonthTotalRes?.total || 0);
+        const lastMonthTotal = Number(lastMonthTotalRes?.total || 0);
+
+        if (lastMonthTotal > 0 && thisMonthTotal > lastMonthTotal * 2) {
+          anomalyDetected = true;
+        } else if (lastMonthTotal === 0 && thisMonthTotal > 1000000) { // arbitrary threshold for new categories
+          anomalyDetected = true;
+        }
+      }
+
+      return { transaction, anomalyDetected };
     });
 
     revalidatePath("/dashboard");
 
-    return { success: true, data: newTransaction };
+    return { success: true, data: newTransaction.transaction, anomalyDetected: newTransaction.anomalyDetected };
   } catch (err) {
     return {
       success: false,
