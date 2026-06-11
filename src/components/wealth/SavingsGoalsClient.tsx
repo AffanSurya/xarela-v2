@@ -5,7 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
 import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
-import { CreateSavingsGoalModal } from "./CreateSavingsGoalModal";
+import { CreateGoalModal } from "./CreateGoalModal";
 
 interface SavingsGoal {
   id: string;
@@ -95,7 +95,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
           <Target className="h-5 w-5 text-indigo-400" />
           <h3 className="font-bold text-zinc-100">Savings Goals</h3>
         </div>
-        <CreateSavingsGoalModal userCurrency={userCurrency} />
+        <CreateGoalModal userCurrency={userCurrency} />
       </div>
 
       <div className="text-xs text-zinc-500 mb-4">
@@ -143,7 +143,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                   <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-white/5">
                     <div 
                       className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'}`}
-                      style={{ width: \`\${progress}%\` }}
+                      style={{ width: `${progress}%` }}
                     />
                   </div>
                 </div>

@@ -1,13 +1,16 @@
 "use client";
 
 import { useChat } from "@ai-sdk/react";
+import { DefaultChatTransport } from "ai";
 import { useEffect, useRef, useState } from "react";
 import { Send, Bot, User, FileText } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
 export default function ChatInterface() {
-  const { messages, sendMessage, status } = useChat();
+  const { messages, sendMessage, status } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" })
+  });
   const [input, setInput] = useState("");
   const isLoading = status === "submitted" || status === "streaming";
   const messagesEndRef = useRef<HTMLDivElement>(null);
@@ -78,37 +81,71 @@ export default function ChatInterface() {
           </div>
         )}
 
-        {messages.map((m) => (
-          <div
-            key={m.id}
-            className={`flex gap-3 ${
-              m.role === "user" ? "flex-row-reverse" : "flex-row"
-            }`}
-          >
-            <div
-              className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                m.role === "user"
-                  ? "bg-emerald-500 text-black"
-                  : "bg-zinc-800 border border-white/10 text-emerald-500"
-              }`}
-            >
-              {m.role === "user" ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+        {messages.map((m) => {
+          const textParts = m.parts?.filter((p: any) => p.type === "text" || p.type === "reasoning") || [];
+          const textContent = textParts.map((p: any) => p.text).join("\n");
+          const toolParts = m.parts?.filter((p: any) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-")) || [];
+
+          if (!textContent && m.role === "assistant" && toolParts.length === 0) return null;
+
+          return (
+            <div key={m.id} className="flex flex-col gap-3">
+              {textContent && (
+                <div
+                  className={`flex gap-3 ${
+                    m.role === "user" ? "flex-row-reverse" : "flex-row"
+                  }`}
+                >
+                  <div
+                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
+                      m.role === "user"
+                        ? "bg-emerald-500 text-black"
+                        : "bg-zinc-800 border border-white/10 text-emerald-500"
+                    }`}
+                  >
+                    {m.role === "user" ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
+                  </div>
+                  <div
+                    className={`max-w-[80%] rounded-2xl p-4 ${
+                      m.role === "user"
+                        ? "bg-emerald-500 text-zinc-950 rounded-tr-sm"
+                        : "bg-zinc-800/80 border border-white/5 text-zinc-200 rounded-tl-sm"
+                    }`}
+                  >
+                    <div className="whitespace-pre-wrap leading-relaxed">
+                      {textContent}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {toolParts.map((toolPart: any) => (
+                <div
+                  key={toolPart.toolCallId || Math.random().toString()}
+                  className="flex items-start gap-3 flex-row pl-11"
+                >
+                  <div className="text-sm py-2 px-4 rounded-xl bg-zinc-900 border border-emerald-500/20 text-emerald-400/90 rounded-tl-sm flex items-center gap-2">
+                    {(toolPart.state === "output-available" || toolPart.state === "result") ? (
+                      <>
+                        <Bot className="h-4 w-4" />
+                        <span>Transaksi berhasil diproses ke database!</span>
+                      </>
+                    ) : toolPart.state === "output-error" ? (
+                      <>
+                        <span>Gagal memproses transaksi.</span>
+                      </>
+                    ) : (
+                      <>
+                        <span className="w-3 h-3 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
+                        <span>Memproses instruksi ke database...</span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-            <div
-              className={`max-w-[80%] rounded-2xl p-4 ${
-                m.role === "user"
-                  ? "bg-emerald-500 text-zinc-950 rounded-tr-sm"
-                  : "bg-zinc-800/80 border border-white/5 text-zinc-200 rounded-tl-sm"
-              }`}
-            >
-              <div className="whitespace-pre-wrap leading-relaxed">
-                {m.parts?.map((part, i) => 
-                  part.type === 'text' ? <span key={i}>{part.text}</span> : null
-                )}
-              </div>
-            </div>
-          </div>
-        ))}
+          );
+        })}
         {isLoading && (
           <div className="flex gap-3">
             <div className="w-8 h-8 rounded-full bg-zinc-800 border border-white/10 flex items-center justify-center shrink-0">

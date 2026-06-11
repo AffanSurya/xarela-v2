@@ -48,54 +48,49 @@ export function AiChat() {
     if (!input.trim() || isLoading) return;
     const text = input;
     setInput("");
-    sendMessage({ text });
+    sendMessage({ role: "user", parts: [{ type: "text", text }] });
   };
 
-  const handleSuggestionClick = (suggestion: string) => {
-    setInput(suggestion);
+  const handleSuggestionClick = (text: string) => {
+    if (isLoading) return;
+    sendMessage({ role: "user", parts: [{ type: "text", text }] });
   };
 
-  // Extract text content from message parts
-  const getMessageText = (parts: typeof messages[number]["parts"]): string => {
-    return parts
-      .filter((p) => p.type === "text")
-      .map((p) => ("text" in p ? p.text : ""))
-      .join("");
+  const clearChat = () => {
+    setMessages([]);
   };
 
   return (
-    <BentoCard className="lg:col-span-4 md:col-span-3 flex flex-col min-h-[420px] max-h-[520px]">
+    <BentoCard className="md:col-span-2 lg:col-span-4 flex flex-col h-[550px]">
       {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b border-white/5 shrink-0">
         <div className="flex items-center gap-2">
-          <div className="relative">
-            <Sparkles className="h-4 w-4 text-violet-400" />
-            <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 bg-emerald-400 rounded-full animate-pulse" />
-          </div>
+          <Sparkles className="h-4 w-4 text-violet-400" />
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
             Xarela AI Assistant
           </span>
         </div>
-
         {messages.length > 0 && (
-          <button
-            onClick={() => setMessages([])}
-            className="p-1.5 rounded-lg hover:bg-white/5 text-zinc-500 hover:text-zinc-300 transition-all border border-transparent hover:border-white/10"
-            title="Clear conversation"
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearChat}
+            className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
           >
-            <Trash2 className="h-3.5 w-3.5" />
-          </button>
+            <Trash2 className="h-3 w-3" />
+            Clear
+          </Button>
         )}
       </div>
 
-      {/* Message Container */}
+      {/* Chat Messages Area */}
       <div
         ref={scrollRef}
-        className="flex-1 overflow-y-auto space-y-4 py-4 pr-1 scrollbar-thin scrollbar-thumb-zinc-800 scrollbar-track-transparent"
+        className="flex-1 overflow-y-auto py-4 space-y-4 pr-2 custom-scrollbar"
       >
         {messages.length === 0 ? (
-          <div className="flex flex-col items-center justify-center h-full text-center space-y-5">
-            <div className="p-4 bg-violet-500/10 rounded-2xl border border-violet-500/20">
+          <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+            <div className="h-16 w-16 bg-violet-500/10 rounded-2xl flex items-center justify-center border border-violet-500/20">
               <Bot className="h-8 w-8 text-violet-400" />
             </div>
             <div className="space-y-1.5">
@@ -122,45 +117,72 @@ export function AiChat() {
             </div>
           </div>
         ) : (
-          messages.map((msg) => {
-            const text = getMessageText(msg.parts);
-            if (!text && msg.role === "assistant" && status === "submitted") {
-              return null; // Skip empty assistant message while waiting
-            }
+          messages.map((m) => {
+            const textParts = m.parts.filter((p: any) => p.type === "text" || p.type === "reasoning");
+            const textContent = textParts.map((p: any) => p.text).join("\n");
+            const toolParts = m.parts.filter((p: any) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-"));
+
+            if (!textContent && m.role === "assistant" && toolParts.length === 0) return null;
+
             return (
-              <div
-                key={msg.id}
-                className={`flex gap-2.5 ${
-                  msg.role === "user" ? "justify-end" : "justify-start"
-                }`}
-              >
-                {msg.role === "assistant" && (
-                  <div className="shrink-0 mt-0.5">
-                    <div className="h-6 w-6 rounded-lg bg-violet-500/15 border border-violet-500/20 flex items-center justify-center">
-                      <Bot className="h-3.5 w-3.5 text-violet-400" />
+              <div key={m.id} className="space-y-2">
+                {textContent && (
+                  <div
+                    className={`flex items-start gap-3 ${
+                      m.role === "user" ? "flex-row-reverse" : "flex-row"
+                    }`}
+                  >
+                    <div
+                      className={`p-2 rounded-xl shrink-0 ${
+                        m.role === "user"
+                          ? "bg-emerald-500/10 text-emerald-500"
+                          : "bg-indigo-500/10 text-indigo-400"
+                      }`}
+                    >
+                      {m.role === "user" ? (
+                        <User className="h-4 w-4" />
+                      ) : (
+                        <Bot className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div
+                      className={`text-sm py-2 px-3 rounded-2xl max-w-[85%] leading-relaxed ${
+                        m.role === "user"
+                          ? "bg-zinc-800 text-zinc-100 rounded-tr-sm"
+                          : "bg-white/5 border border-white/5 text-zinc-300 rounded-tl-sm whitespace-pre-wrap"
+                      }`}
+                    >
+                      {textContent}
                     </div>
                   </div>
                 )}
-
-                <div
-                  className={`max-w-[80%] rounded-2xl px-4 py-2.5 text-[13px] leading-relaxed ${
-                    msg.role === "user"
-                      ? "bg-blue-500/10 border border-blue-500/20 text-zinc-200"
-                      : "bg-emerald-500/5 border border-emerald-500/10 text-zinc-300"
-                  }`}
-                >
-                  <div className="whitespace-pre-wrap break-words">
-                    {text}
-                  </div>
-                </div>
-
-                {msg.role === "user" && (
-                  <div className="shrink-0 mt-0.5">
-                    <div className="h-6 w-6 rounded-lg bg-blue-500/15 border border-blue-500/20 flex items-center justify-center">
-                      <User className="h-3.5 w-3.5 text-blue-400" />
+                {toolParts.map((toolPart: any) => (
+                  <div
+                    key={toolPart.toolCallId || Math.random().toString()}
+                    className="flex items-start gap-3 flex-row"
+                  >
+                    <div className="p-2 rounded-xl shrink-0 bg-yellow-500/10 text-yellow-500">
+                      <Bot className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm py-2 px-3 rounded-2xl bg-zinc-900 border border-yellow-500/20 text-yellow-400/90 rounded-tl-sm flex items-center gap-2">
+                      {(toolPart.state === "output-available" || toolPart.state === "result") ? (
+                        <>
+                          <Sparkles className="h-4 w-4" />
+                          <span>Transaksi berhasil diproses!</span>
+                        </>
+                      ) : toolPart.state === "output-error" ? (
+                         <>
+                          <span>Gagal memproses transaksi.</span>
+                        </>
+                      ) : (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Memproses perintah ke database...</span>
+                        </>
+                      )}
                     </div>
                   </div>
-                )}
+                ))}
               </div>
             );
           })
@@ -207,6 +229,7 @@ export function AiChat() {
           ) : (
             <Send className="h-4 w-4" />
           )}
+          Kirim
         </Button>
       </form>
     </BentoCard>
