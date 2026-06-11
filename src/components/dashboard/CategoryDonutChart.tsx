@@ -8,6 +8,7 @@ import { PieChart } from "lucide-react";
 interface Transaction {
   id: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
+  transferFlow?: string | null;
   amount: string;
   categoryName: string | null;
 }

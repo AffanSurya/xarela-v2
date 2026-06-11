@@ -37,9 +37,10 @@ interface BalanceCardProps {
   wallets: Wallet[];
   debts?: Debt[];
   userCurrency?: string;
+  convertedTotalBalance?: number;
 }
 
-export function BalanceCard({ wallets, debts = [], userCurrency = "IDR" }: BalanceCardProps) {
+export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convertedTotalBalance = 0 }: BalanceCardProps) {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actualBalanceInput, setActualBalanceInput] = useState("");
@@ -51,11 +52,8 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR" }: Balan
 
   const defaultWallet = wallets.find((w) => w.isDefault) || wallets[0];
 
-  // Aggregated Net Worth
-  const totalWalletBalance = wallets.reduce(
-    (sum, w) => sum + parseFloat(w.balance || "0"),
-    0
-  );
+  // Aggregated Net Worth using pre-converted server balance
+  const totalWalletBalance = convertedTotalBalance;
 
   const activeDebts = debts.filter(d => Number(d.remainingAmount) > 0);
   const totalReceivable = activeDebts.filter(d => d.type === "RECEIVABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);

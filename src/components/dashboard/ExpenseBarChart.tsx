@@ -10,6 +10,7 @@ interface Transaction {
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   amount: string;
   categoryName: string | null;
+  transferFlow?: string | null;
 }
 
 interface ExpenseBarChartProps {

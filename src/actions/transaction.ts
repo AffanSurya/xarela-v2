@@ -7,6 +7,7 @@ import { eq, and, desc, sql } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { CreateTransactionSchema } from "@/lib/schemas";
+import { getExchangeRate } from "@/lib/forex";
 
 export type ActionResponse<T> =
   | { success: true; data?: T; anomalyDetected?: boolean }
@@ -25,6 +26,7 @@ export interface TransactionWithDetails {
   categoryIcon: string | null;
   amount: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
+  transferFlow?: string | null;
   description: string | null;
   date: Date;
   createdAt: Date;
@@ -113,28 +115,66 @@ export async function createTransactionAction(
         }
       }
 
-      // 3. Insert the transaction
-      const [transaction] = await tx
-        .insert(transactions)
-        .values({
+      // 3. Update the wallet balance atomatically & Insert transaction(s)
+      let transactionToReturn: any;
+
+      if (type === "EXPENSE") {
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+        const [inserted] = await tx.insert(transactions).values({
           walletId,
-          toWalletId: type === "TRANSFER" ? toWalletId : null,
-          categoryId: type !== "TRANSFER" ? finalCategoryId : null,
+          categoryId: finalCategoryId,
           amount: amount.toFixed(2),
           type,
           description: description || null,
           date,
-        })
-        .returning();
-
-      // 4. Update the wallet balance atomatically
-      if (type === "EXPENSE") {
-        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+        }).returning();
+        transactionToReturn = inserted;
       } else if (type === "INCOME") {
         await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+        const [inserted] = await tx.insert(transactions).values({
+          walletId,
+          categoryId: finalCategoryId,
+          amount: amount.toFixed(2),
+          type,
+          description: description || null,
+          date,
+        }).returning();
+        transactionToReturn = inserted;
       } else if (type === "TRANSFER" && toWalletId) {
+        const [toWallet] = await tx.select().from(wallets).where(eq(wallets.id, toWalletId)).limit(1);
+        
+        // Fetch FX rate
+        const fxRate = await getExchangeRate(wallet.currency, toWallet.currency);
+        const convertedAmount = amount * fxRate;
+
+        // Deduct from source
         await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
-        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, toWalletId));
+        // Add to destination
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${convertedAmount.toFixed(2)}` }).where(eq(wallets.id, toWalletId));
+
+        // Insert OUTGOING row
+        const [insertedOut] = await tx.insert(transactions).values({
+          walletId,
+          toWalletId,
+          amount: amount.toFixed(2),
+          type,
+          transferFlow: "OUT",
+          description: description || null,
+          date,
+        }).returning();
+        
+        // Insert INCOMING row
+        await tx.insert(transactions).values({
+          walletId: toWalletId, // This makes it visible to the destination wallet
+          toWalletId: walletId, // Reference back to source
+          amount: convertedAmount.toFixed(2),
+          type,
+          transferFlow: "IN",
+          description: description || null,
+          date,
+        });
+
+        transactionToReturn = insertedOut; // Return the outgoing part for UI confirmation
       }
 
       // 5. Anomaly Detection for Expenses
@@ -176,7 +216,7 @@ export async function createTransactionAction(
         }
       }
 
-      return { transaction, anomalyDetected };
+      return { transaction: transactionToReturn, anomalyDetected };
     });
 
     revalidatePath("/dashboard");
@@ -220,6 +260,7 @@ export async function getTransactionsAction(
         categoryIcon: categories.icon,
         amount: transactions.amount,
         type: transactions.type,
+        transferFlow: transactions.transferFlow,
         description: transactions.description,
         date: transactions.date,
         createdAt: transactions.createdAt,

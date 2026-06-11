@@ -90,7 +90,7 @@ export default async function DashboardPage() {
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
         {/* Card 1: Primary Wallet Balance */}
-        <BalanceCard wallets={wallets} debts={debts} userCurrency={userCurrency} />
+        <BalanceCard wallets={wallets} debts={debts} userCurrency={userCurrency} convertedTotalBalance={currentBalance} />
 
         {/* Card 2: Smart Reconciliation Action */}
         <BentoCard className="flex flex-col justify-between min-h-[220px]">

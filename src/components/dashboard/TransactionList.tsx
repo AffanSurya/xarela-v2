@@ -43,6 +43,7 @@ interface Transaction {
   categoryIcon: string | null;
   amount: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
+  transferFlow?: string | null;
   description: string | null;
   date: Date;
   createdAt: Date;
@@ -343,7 +344,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
               </TableHeader>
               <TableBody>
                 {transactions.map((tx) => {
-                  const isIncome = tx.type === "INCOME";
+                  const isIncome = tx.type === "INCOME" || (tx.type === "TRANSFER" && tx.transferFlow === "IN");
                   const isDeleting = deletingId === tx.id;
                   
                   return (
@@ -355,7 +356,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                               ? "bg-emerald-950/40 text-emerald-400 border-emerald-900/30" 
                               : "bg-rose-950/40 text-rose-400 border-rose-900/30"
                           }`}>
-                            {isIncome ? <ArrowUpRight className="h-4 w-4" /> : <ArrowDownRight className="h-4 w-4" />}
+                            {isIncome ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-bold text-zinc-200 truncate">

@@ -8,6 +8,7 @@ import { TrendingUp } from "lucide-react";
 interface Transaction {
   amount: string | number;
   type: string;
+  transferFlow?: string | null;
   date: Date | string;
 }
 

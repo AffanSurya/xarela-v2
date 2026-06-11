@@ -17,6 +17,7 @@ import { updateUserPreferencesAction } from "@/actions/user";
 interface Transaction {
   id: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
+  transferFlow?: string | null;
   amount: string;
   categoryName: string | null;
   date: Date;
