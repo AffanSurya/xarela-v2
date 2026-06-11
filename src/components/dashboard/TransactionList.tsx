@@ -32,6 +32,7 @@ import {
   PiggyBank,
   Plus
 } from "lucide-react";
+import { CsvImportModal } from "./CsvImportModal";
 
 interface Transaction {
   id: string;
@@ -153,18 +154,21 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
             </span>
           </div>
 
-          {/* Add Transaction Dialog */}
-          <Dialog
-            open={isOpen}
-            onOpenChange={(open) => {
-              setIsOpen(open);
-              setActionError(null);
-            }}
-          >
-            <DialogTrigger render={<Button id="add-transaction-btn" size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.25)]" />}>
-              <Plus className="h-4 w-4" />
-              Add Transaction
-            </DialogTrigger>
+          <div className="flex items-center gap-2">
+            <CsvImportModal wallets={wallets} />
+
+            {/* Add Transaction Dialog */}
+            <Dialog
+              open={isOpen}
+              onOpenChange={(open) => {
+                setIsOpen(open);
+                setActionError(null);
+              }}
+            >
+              <DialogTrigger render={<Button id="add-transaction-btn" size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.25)]" />}>
+                <Plus className="h-4 w-4" />
+                Add Transaction
+              </DialogTrigger>
 
             <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
               <DialogHeader>
@@ -306,6 +310,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
               </form>
             </DialogContent>
           </Dialog>
+        </div>
         </div>
 
         {errorMsg && (

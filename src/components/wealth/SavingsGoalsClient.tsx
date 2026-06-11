@@ -1,0 +1,171 @@
+"use client";
+
+import { useState, useTransition, useRef } from "react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { Button } from "@/components/ui/button";
+import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
+import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
+import { CreateSavingsGoalModal } from "./CreateSavingsGoalModal";
+
+interface SavingsGoal {
+  id: string;
+  userId: string;
+  name: string;
+  targetAmount: string;
+  currentAmount: string;
+  priority: number;
+  targetDate: Date | null;
+  color: string | null;
+  createdAt: Date;
+}
+
+interface SavingsGoalsClientProps {
+  initialGoals: SavingsGoal[];
+  userCurrency: string;
+}
+
+export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsClientProps) {
+  const [goals, setGoals] = useState<SavingsGoal[]>(initialGoals);
+  const [isPending, startTransition] = useTransition();
+
+  // Drag and Drop State
+  const dragItem = useRef<number | null>(null);
+  const dragOverItem = useRef<number | null>(null);
+
+  const formatCurrency = (amount: string | number) => {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: userCurrency,
+      maximumFractionDigits: 0,
+    }).format(Number(amount));
+  };
+
+  const handleDragStart = (index: number) => {
+    dragItem.current = index;
+  };
+
+  const handleDragEnter = (index: number) => {
+    dragOverItem.current = index;
+  };
+
+  const handleDragEnd = () => {
+    if (dragItem.current !== null && dragOverItem.current !== null) {
+      if (dragItem.current === dragOverItem.current) {
+        dragItem.current = null;
+        dragOverItem.current = null;
+        return;
+      }
+
+      const copyGoals = [...goals];
+      const dragGoalContent = copyGoals[dragItem.current];
+      
+      // Remove from old position
+      copyGoals.splice(dragItem.current, 1);
+      // Insert into new position
+      copyGoals.splice(dragOverItem.current, 0, dragGoalContent);
+      
+      // Update priorities based on new order (index 0 is highest priority, so priority = index)
+      const updatedGoals = copyGoals.map((g, idx) => ({ ...g, priority: idx }));
+      
+      setGoals(updatedGoals);
+      
+      // Persist to DB
+      startTransition(async () => {
+        const updates = updatedGoals.map((g) => ({ id: g.id, priority: g.priority }));
+        await updateSavingsGoalPriorityAction(updates);
+      });
+    }
+
+    dragItem.current = null;
+    dragOverItem.current = null;
+  };
+
+  const handleDelete = (id: string) => {
+    if (!confirm("Are you sure you want to delete this goal?")) return;
+    setGoals(goals.filter((g) => g.id !== id));
+    startTransition(async () => {
+      await deleteSavingsGoalAction(id);
+    });
+  };
+
+  return (
+    <BentoCard className="flex flex-col min-h-[300px] col-span-1 md:col-span-2 lg:col-span-2">
+      <div className="flex items-center justify-between mb-4">
+        <div className="flex items-center gap-2">
+          <Target className="h-5 w-5 text-indigo-400" />
+          <h3 className="font-bold text-zinc-100">Savings Goals</h3>
+        </div>
+        <CreateSavingsGoalModal userCurrency={userCurrency} />
+      </div>
+
+      <div className="text-xs text-zinc-500 mb-4">
+        Drag and drop to reorder priorities. Dana ini disisihkan secara virtual.
+      </div>
+
+      <div className="space-y-3 flex-1 overflow-y-auto pr-1">
+        {goals.length === 0 ? (
+          <div className="flex flex-col items-center justify-center h-full text-zinc-500 py-6">
+            <Target className="h-8 w-8 mb-2 opacity-20" />
+            <p className="text-xs">No savings goals yet.</p>
+          </div>
+        ) : (
+          goals.map((goal, index) => {
+            const current = Number(goal.currentAmount);
+            const target = Number(goal.targetAmount);
+            const progress = target > 0 ? Math.min((current / target) * 100, 100) : 0;
+            const isCompleted = progress >= 100;
+
+            return (
+              <div
+                key={goal.id}
+                draggable
+                onDragStart={() => handleDragStart(index)}
+                onDragEnter={() => handleDragEnter(index)}
+                onDragEnd={handleDragEnd}
+                onDragOver={(e) => e.preventDefault()}
+                className="group flex items-center gap-3 p-3 bg-zinc-900/50 hover:bg-zinc-800/80 border border-white/5 rounded-xl transition-colors cursor-grab active:cursor-grabbing"
+              >
+                <div className="text-zinc-600 hover:text-zinc-300">
+                  <GripVertical className="h-4 w-4" />
+                </div>
+                
+                <div className="flex-1 min-w-0">
+                  <div className="flex justify-between items-center mb-1.5">
+                    <div className="flex items-center gap-2">
+                      <p className="text-sm font-semibold text-zinc-200 truncate">{goal.name}</p>
+                      {isCompleted && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
+                    </div>
+                    <span className="text-xs font-medium text-zinc-400">
+                      {formatCurrency(current)} / {formatCurrency(target)}
+                    </span>
+                  </div>
+
+                  <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-white/5">
+                    <div 
+                      className={`h-full rounded-full transition-all duration-500 ${isCompleted ? 'bg-emerald-500' : 'bg-indigo-500'}`}
+                      style={{ width: \`\${progress}%\` }}
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="h-8 w-8 text-rose-500/50 hover:text-rose-500 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleDelete(goal.id);
+                  }}
+                  disabled={isPending}
+                >
+                  <Trash2 className="h-4 w-4" />
+                </Button>
+              </div>
+            );
+          })
+        )}
+      </div>
+    </BentoCard>
+  );
+}

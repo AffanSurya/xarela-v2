@@ -15,7 +15,8 @@ import {
   createWalletAction 
 } from "@/actions/wallet";
 import { formatCurrency } from "@/lib/format";
-import { Zap, Plus, AlertCircle, Loader2 } from "lucide-react";
+import { Zap, Plus, AlertCircle, Loader2, Users } from "lucide-react";
+import { ShareWalletModal } from "./ShareWalletModal";
 
 interface Wallet {
   id: string;
@@ -26,12 +27,19 @@ interface Wallet {
   createdAt: Date;
 }
 
+interface Debt {
+  id: string;
+  type: "PAYABLE" | "RECEIVABLE";
+  remainingAmount: string;
+}
+
 interface BalanceCardProps {
   wallets: Wallet[];
+  debts?: Debt[];
   userCurrency?: string;
 }
 
-export function BalanceCard({ wallets, userCurrency = "IDR" }: BalanceCardProps) {
+export function BalanceCard({ wallets, debts = [], userCurrency = "IDR" }: BalanceCardProps) {
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actualBalanceInput, setActualBalanceInput] = useState("");
@@ -44,10 +52,16 @@ export function BalanceCard({ wallets, userCurrency = "IDR" }: BalanceCardProps)
   const defaultWallet = wallets.find((w) => w.isDefault) || wallets[0];
 
   // Aggregated Net Worth
-  const totalNetWorth = wallets.reduce(
+  const totalWalletBalance = wallets.reduce(
     (sum, w) => sum + parseFloat(w.balance || "0"),
     0
   );
+
+  const activeDebts = debts.filter(d => Number(d.remainingAmount) > 0);
+  const totalReceivable = activeDebts.filter(d => d.type === "RECEIVABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
+  const totalPayable = activeDebts.filter(d => d.type === "PAYABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
+
+  const totalNetWorth = totalWalletBalance + totalReceivable - totalPayable;
 
   const handleAdjustBalance = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -89,10 +103,10 @@ export function BalanceCard({ wallets, userCurrency = "IDR" }: BalanceCardProps)
       return;
     }
 
-    setErrorMsg(null);
     startTransition(async () => {
       const res = await createWalletAction({
         name: walletNameInput,
+        currency: userCurrency,
         balance: parsedBalance,
         isDefault: wallets.length === 0, // Make default if it's the first wallet
       });
@@ -221,11 +235,13 @@ export function BalanceCard({ wallets, userCurrency = "IDR" }: BalanceCardProps)
       
       <div className="relative z-10 space-y-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+          <div className="flex items-center gap-3">
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500 flex items-center gap-2">
               {defaultWallet.name} (Default)
             </span>
             
+            <ShareWalletModal walletId={defaultWallet.id} walletName={defaultWallet.name} />
+
             {/* Quick Wallet Creator button */}
             <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>
               <DialogTrigger render={<button className="p-0.5 rounded-md hover:bg-white/5 border border-transparent hover:border-white/10 text-zinc-500 hover:text-zinc-300 transition-all" title="Add another wallet" />}>

@@ -7,6 +7,8 @@ import { getWalletsAction } from "@/actions/wallet";
 import { getTransactionsAction } from "@/actions/transaction";
 import { getSubscriptionsAction } from "@/actions/subscription";
 import { getCategoriesAction } from "@/actions/category";
+import { getSavingsGoalsAction } from "@/actions/savings";
+import { getDebtsAction } from "@/actions/debt";
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
@@ -16,6 +18,8 @@ import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 import { AiChat } from "@/components/dashboard/AiChat";
 import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
+import { SavingsGoals } from "@/components/wealth/SavingsGoals";
+import { DebtTracker } from "@/components/wealth/DebtTracker";
 
 export const dynamic = "force-dynamic";
 
@@ -34,11 +38,13 @@ export default async function DashboardPage() {
 
   const userCurrency = session.user.currency || "IDR";
 
-  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, userRecord] = await Promise.all([
+  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, savingsRes, debtsRes, userRecord] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
     getSubscriptionsAction(),
     getCategoriesAction(),
+    getSavingsGoalsAction(),
+    getDebtsAction(),
     db.select().from(users).where(eq(users.id, session.user.id)).limit(1).then(res => res[0]),
   ]);
 
@@ -46,6 +52,10 @@ export default async function DashboardPage() {
   const transactions = transactionsRes.success ? transactionsRes.data || [] : [];
   const subscriptions = subscriptionsRes.success ? subscriptionsRes.data || [] : [];
   const categories = categoriesRes.success ? categoriesRes.data || [] : [];
+  const savingsGoals = savingsRes.success ? savingsRes.data || [] : [];
+  const debts = debtsRes.success ? debtsRes.data || [] : [];
+
+  const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
   let currentBalance = 0;
   for (const w of wallets) {
@@ -79,8 +89,8 @@ export default async function DashboardPage() {
       {/* Bento Grid */}
       <div className="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-4 gap-6">
         
-        {/* Card 1: Wallet Balance Card (spans 2 columns on desktop) */}
-        <BalanceCard wallets={wallets} userCurrency={userCurrency} />
+        {/* Card 1: Primary Wallet Balance */}
+        <BalanceCard wallets={wallets} debts={debts} userCurrency={userCurrency} />
 
         {/* Card 2: Smart Reconciliation Action */}
         <BentoCard className="flex flex-col justify-between min-h-[220px]">
@@ -104,7 +114,7 @@ export default async function DashboardPage() {
         </BentoCard>
 
         {/* Card 3: Dynamic Budget Tracker */}
-        <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} />
+        <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
 
         {/* Card 4: Net Worth Analytics Chart (spans 3 columns on desktop) */}
         <NetWorthChart currentBalance={currentBalance} transactions={transactions} userCurrency={userCurrency} />
@@ -133,6 +143,12 @@ export default async function DashboardPage() {
 
         {/* Card 7: Dynamic Subscriptions Monitor (spans 2 columns on desktop) */}
         <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} userCurrency={userCurrency} />
+
+        {/* Card 7.5: Wealth Section (Savings & Debts) */}
+        <div className="md:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <SavingsGoals userCurrency={userCurrency} initialGoals={savingsGoals} />
+          <DebtTracker debts={debts} wallets={wallets} userCurrency={userCurrency} />
+        </div>
 
         {/* Card 8: AI Financial Assistant (spans full width) */}
         <AiChat />

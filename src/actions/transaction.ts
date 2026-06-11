@@ -313,3 +313,99 @@ export async function deleteTransactionAction(
     };
   }
 }
+
+const BulkImportTransactionSchema = z.array(
+  z.object({
+    walletId: z.string().min(1),
+    amount: z.number().positive(),
+    type: z.enum(["INCOME", "EXPENSE"]),
+    description: z.string().min(1),
+    date: z.date(),
+  })
+);
+
+export async function bulkImportTransactionsAction(
+  rawData: z.infer<typeof BulkImportTransactionSchema>
+): Promise<ActionResponse<{ importedCount: number }>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+    }
+
+    const parsed = BulkImportTransactionSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    const userId = session.user.id;
+    const items = parsed.data;
+    if (items.length === 0) return { success: true, data: { importedCount: 0 } };
+
+    // Group items by walletId to perform wallet balance adjustments later
+    const walletDeltas: Record<string, number> = {};
+
+    await db.transaction(async (tx) => {
+      // 1. Fetch available categories for auto-categorization
+      const availableCategories = await tx.select().from(categories).where(
+        sql`${categories.userId} = ${userId} OR ${categories.userId} IS NULL`
+      );
+
+      // Prepare payload
+      const insertPayload = items.map((item) => {
+        let finalCategoryId = null;
+
+        // Auto-categorization
+        if (item.type === "EXPENSE" && item.description) {
+          const descLower = item.description.toLowerCase();
+          for (const cat of availableCategories) {
+            const catLower = cat.name.toLowerCase();
+            if (descLower.includes(catLower)) { finalCategoryId = cat.id; break; }
+            if (catLower.includes("makan") || catLower.includes("food")) {
+              if (descLower.includes("mcd") || descLower.includes("kfc") || descLower.includes("gojek") || descLower.includes("grab")) {
+                finalCategoryId = cat.id; break;
+              }
+            }
+            if (catLower.includes("transport")) {
+              if (descLower.includes("bensin") || descLower.includes("parkir") || descLower.includes("tol")) {
+                finalCategoryId = cat.id; break;
+              }
+            }
+          }
+        }
+
+        // Accumulate wallet balance delta
+        const delta = item.type === "INCOME" ? item.amount : -item.amount;
+        walletDeltas[item.walletId] = (walletDeltas[item.walletId] || 0) + delta;
+
+        return {
+          walletId: item.walletId,
+          categoryId: finalCategoryId,
+          amount: item.amount.toFixed(2),
+          type: item.type,
+          description: item.description,
+          date: item.date,
+        };
+      });
+
+      // 2. Insert all transactions
+      await tx.insert(transactions).values(insertPayload);
+
+      // 3. Update all wallet balances
+      for (const [walletId, delta] of Object.entries(walletDeltas)) {
+        if (delta !== 0) {
+          await tx
+            .update(wallets)
+            .set({ balance: sql`${wallets.balance} + ${delta.toFixed(2)}` })
+            .where(eq(wallets.id, walletId));
+        }
+      }
+    });
+
+    revalidatePath("/dashboard");
+
+    return { success: true, data: { importedCount: items.length } };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}

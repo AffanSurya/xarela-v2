@@ -212,3 +212,47 @@ export const passiveIncome = pgTable("passive_income", {
   date: timestamp("date", { mode: "date" }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const savingsGoals = pgTable("savings_goals", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  targetAmount: numeric("target_amount", { precision: 20, scale: 2 }).notNull(),
+  currentAmount: numeric("current_amount", { precision: 20, scale: 2 }).default("0").notNull(),
+  priority: integer("priority").default(0).notNull(),
+  targetDate: timestamp("target_date", { mode: "date" }),
+  color: text("color").default("blue"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const walletRoleEnum = pgEnum("wallet_role", ["VIEWER", "EDITOR"]);
+
+export const walletShares = pgTable("wallet_shares", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  walletId: text("wallet_id").notNull().references(() => wallets.id, { onDelete: "cascade" }),
+  sharedWithUserId: text("shared_with_user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  role: walletRoleEnum("role").default("VIEWER").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const walletInvites = pgTable("wallet_invites", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  walletId: text("wallet_id").notNull().references(() => wallets.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  role: walletRoleEnum("role").default("VIEWER").notNull(),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
+export const debtTypeEnum = pgEnum("debt_type", ["PAYABLE", "RECEIVABLE"]);
+
+export const debts = pgTable("debts", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  type: debtTypeEnum("type").notNull(),
+  totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  remainingAmount: numeric("remaining_amount", { precision: 20, scale: 2 }).notNull(),
+  dueDate: timestamp("due_date", { mode: "date" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});

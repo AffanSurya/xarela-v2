@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { wallets, transactions, categories } from "@/db/schema";
+import { wallets, transactions, categories, walletShares, walletInvites } from "@/db/schema";
 import { eq, and, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -104,13 +104,24 @@ export async function getWalletsAction(): Promise<ActionResponse<(typeof wallets
       };
     }
 
-    const userWallets = await db
+    const myWallets = await db
       .select()
       .from(wallets)
       .where(eq(wallets.userId, session.user.id))
       .orderBy(wallets.createdAt);
 
-    return { success: true, data: userWallets };
+    const shared = await db
+      .select({ wallet: wallets })
+      .from(walletShares)
+      .innerJoin(wallets, eq(walletShares.walletId, wallets.id))
+      .where(eq(walletShares.sharedWithUserId, session.user.id));
+
+    const sharedWallets = shared.map((s) => s.wallet);
+    
+    // Sort combined wallets by createdAt
+    const allWallets = [...myWallets, ...sharedWallets].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+
+    return { success: true, data: allWallets };
   } catch (err) {
     return {
       success: false,
@@ -382,5 +393,62 @@ export async function adjustWalletBalanceAction(
         message: getErrorMessage(err),
       },
     };
+  }
+}
+
+export async function generateWalletInviteAction(walletId: string, role: "VIEWER" | "EDITOR" = "VIEWER"): Promise<ActionResponse<string>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    // Verify ownership
+    const [wallet] = await db.select().from(wallets).where(and(eq(wallets.id, walletId), eq(wallets.userId, session.user.id))).limit(1);
+    if (!wallet) return { success: false, error: { code: "NOT_FOUND", message: "Wallet not found or access denied" } };
+
+    const token = crypto.randomUUID();
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + 7); // 7 days valid
+
+    await db.insert(walletInvites).values({
+      walletId,
+      token,
+      role,
+      expiresAt,
+    });
+
+    return { success: true, data: token };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function acceptWalletInviteAction(token: string): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    return await db.transaction(async (tx) => {
+      const [invite] = await tx.select().from(walletInvites).where(eq(walletInvites.token, token)).limit(1);
+      if (!invite) throw new Error("Invalid or expired invite token.");
+      if (new Date() > invite.expiresAt) throw new Error("Invite token has expired.");
+
+      // Check if user is the owner
+      const [wallet] = await tx.select().from(wallets).where(eq(wallets.id, invite.walletId)).limit(1);
+      if (wallet && wallet.userId === session.user.id) throw new Error("You already own this wallet.");
+
+      // Check if already shared
+      const [existing] = await tx.select().from(walletShares).where(and(eq(walletShares.walletId, invite.walletId), eq(walletShares.sharedWithUserId, session.user.id))).limit(1);
+      if (existing) throw new Error("You already have access to this wallet.");
+
+      await tx.insert(walletShares).values({
+        walletId: invite.walletId,
+        sharedWithUserId: session.user.id,
+        role: invite.role,
+      });
+
+      return { success: true };
+    });
+  } catch (err) {
+    return { success: false, error: { code: "INVITE_ERROR", message: getErrorMessage(err) } };
   }
 }
