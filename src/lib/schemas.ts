@@ -71,3 +71,8 @@ export const SignInSchema = z.object({
   email: z.string().email("Invalid email address"),
   password: z.string().min(1, "Password is required"),
 });
+
+export const SetCategoryBudgetSchema = z.object({
+  categoryId: z.string().min(1, "Category ID is required"),
+  budgetLimit: z.coerce.number().min(0, "Budget limit cannot be negative"),
+});

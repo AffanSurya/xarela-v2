@@ -10,6 +10,7 @@ import { getCategoriesAction } from "@/actions/category";
 import { getSavingsGoalsAction } from "@/actions/savings";
 import { getDebtsAction } from "@/actions/debt";
 import { getHistoricalNetWorthAction, ensureDailySnapshotAction } from "@/actions/wealth";
+
 import { BalanceCard } from "@/components/dashboard/BalanceCard";
 import { TransactionList } from "@/components/dashboard/TransactionList";
 import { NetWorthChart } from "@/components/dashboard/NetWorthChart";
@@ -17,6 +18,7 @@ import { ExpenseBarChart } from "@/components/dashboard/ExpenseBarChart";
 import { CategoryDonutChart } from "@/components/dashboard/CategoryDonutChart";
 import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
+import { CategoryBudgetList } from "@/components/dashboard/CategoryBudgetList";
 import { AiChat } from "@/components/dashboard/AiChat";
 import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
 import { SavingsGoals } from "@/components/wealth/SavingsGoals";
@@ -140,6 +142,9 @@ export default async function DashboardPage() {
 
         {/* Card 3: Budget Tracker — 1 col on all sizes */}
         <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
+
+        {/* Card 3.2: Category Budgets */}
+        <CategoryBudgetList />
 
         {/* Card 3.5: Wealth Overview — Fiat + Crypto + Stocks */}
         <WealthOverviewCard

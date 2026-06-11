@@ -8,6 +8,7 @@ import {
   boolean,
   numeric,
   check,
+  unique,
 } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import type { AdapterAccount } from "@auth/core/adapters";
@@ -102,6 +103,25 @@ export const categories = pgTable("categories", {
   type: categoryTypeEnum("type").notNull(),
   icon: text("icon"),
 });
+
+export const categoryBudgets = pgTable(
+  "category_budgets",
+  {
+    id: text("id")
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    categoryId: text("category_id")
+      .notNull()
+      .references(() => categories.id, { onDelete: "cascade" }),
+    budgetLimit: numeric("budget_limit", { precision: 12, scale: 2 }).notNull(),
+  },
+  (table) => ({
+    uniqueUserCategory: unique("category_budgets_user_category_unique").on(table.userId, table.categoryId),
+  })
+);
 
 export const transactions = pgTable(
   "transactions",

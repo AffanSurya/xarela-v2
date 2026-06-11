@@ -2,7 +2,7 @@ import React from "react";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { categories } from "@/db/schema";
+import { categories, categoryBudgets } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Tags, ArrowDownRight, ArrowUpRight } from "lucide-react";
@@ -23,6 +23,16 @@ export default async function CategoriesPage() {
     .from(categories)
     .where(eq(categories.userId, session.user.id))
     .orderBy(desc(categories.type), categories.name);
+
+  const userBudgets = await db
+    .select()
+    .from(categoryBudgets)
+    .where(eq(categoryBudgets.userId, session.user.id));
+
+  const budgetMap = userBudgets.reduce((acc, b) => {
+    acc[b.categoryId] = b.budgetLimit;
+    return acc;
+  }, {} as Record<string, string>);
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
@@ -64,8 +74,13 @@ export default async function CategoriesPage() {
                       <IconComponent className="h-5 w-5" />
                     </div>
                     <div>
-                      <h3 className="font-bold text-zinc-100 text-base">
+                      <h3 className="font-bold text-zinc-100 text-base flex items-center gap-2">
                         {category.name}
+                        {budgetMap[category.id] && (
+                          <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium tracking-wide">
+                            Limit: {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(budgetMap[category.id]))}
+                          </span>
+                        )}
                       </h3>
                       <div className="flex items-center gap-2 text-xs font-semibold mt-1 uppercase tracking-wider">
                         <span className={isIncome ? "text-emerald-500" : "text-rose-500"}>
@@ -80,6 +95,7 @@ export default async function CategoriesPage() {
                       categoryId={category.id}
                       categoryName={category.name}
                       categoryIcon={category.icon}
+                      categoryType={category.type}
                     />
                   </div>
                 </div>

@@ -80,3 +80,11 @@ type ActionResponse<T> =
   | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
 ```
 Always wrap database transaction mutations in `db.transaction()` to ensure automatic rollback on failure, protecting financial data integrity.
+
+---
+
+## 🚫 7. Terminal Operations & Tool Usage
+
+**CRITICAL RULE**: Do **NOT** run any code or terminal commands automatically under any circumstances (e.g., do not use the `run_command` tool).
+* **Why**: Menjalankan perintah di terminal oleh agent membutuhkan waktu yang sangat lama dan dapat menyebabkan timeout atau side effect yang tidak diinginkan.
+* **What to do instead**: Jika ada perintah terminal yang perlu dieksekusi, **berikan perintah tersebut dalam bentuk blok kode**, dan minta pengguna untuk menjalankannya sendiri secara manual di terminal mereka.
