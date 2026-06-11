@@ -9,11 +9,11 @@ export interface StockAsset {
 
 export async function fetchStockPrice(ticker: string): Promise<StockAsset | null> {
   try {
-    // Apabila saham Indonesia, user biasanya menginput tanpa .JK, jadi kita tambahkan .JK otomatis jika tidak ada ekstensi.
-    // Tapi untuk fleksibilitas saham US (seperti AAPL, TSLA), kita cek jika hanya berisi huruf alfabet.
+    // Indonesian stocks (BEI/IDX) use 4-letter codes without dots (e.g. BBCA → BBCA.JK)
+    // US stocks use 1-5 letter codes (e.g. AAPL, TSLA, MSFT) and should NOT get .JK appended.
+    // We only auto-append .JK if the ticker is exactly 4 uppercase letters (IDX convention).
     let formattedTicker = ticker.toUpperCase();
     if (/^[A-Z]{4}$/.test(formattedTicker) && !formattedTicker.includes('.')) {
-      // 4 huruf tanpa titik biasanya saham Indonesia (misal: BBCA, GOTO, BMRI)
       formattedTicker = `${formattedTicker}.JK`;
     }
 

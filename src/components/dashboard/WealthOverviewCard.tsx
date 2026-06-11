@@ -1,0 +1,141 @@
+"use client";
+
+import React from "react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { formatCurrency } from "@/lib/format";
+import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
+import Link from "next/link";
+
+interface StockSummary {
+  totalMarketValue: number;
+  totalInvestment: number;
+  count: number;
+}
+
+interface CryptoSummary {
+  totalFiatValue: number;
+  count: number;
+}
+
+interface WealthOverviewCardProps {
+  fiatTotal: number;
+  crypto: CryptoSummary;
+  stocks: StockSummary;
+  userCurrency?: string;
+}
+
+export function WealthOverviewCard({
+  fiatTotal,
+  crypto,
+  stocks,
+  userCurrency = "IDR",
+}: WealthOverviewCardProps) {
+  const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue;
+  const stockPnL = stocks.totalMarketValue - stocks.totalInvestment;
+  const stockPnLPct = stocks.totalInvestment > 0 ? (stockPnL / stocks.totalInvestment) * 100 : 0;
+  const isStockProfit = stockPnL >= 0;
+
+  const pillars = [
+    {
+      label: "Fiat Wallets",
+      icon: <Wallet className="h-4 w-4" />,
+      value: fiatTotal,
+      color: "text-blue-400",
+      bgColor: "bg-blue-500/10 border-blue-500/20",
+      iconBg: "bg-blue-500/15",
+      href: "/dashboard/wallets",
+    },
+    {
+      label: "Crypto Assets",
+      icon: <Bitcoin className="h-4 w-4" />,
+      value: crypto.totalFiatValue,
+      color: "text-amber-400",
+      bgColor: "bg-amber-500/10 border-amber-500/20",
+      iconBg: "bg-amber-500/15",
+      href: "/dashboard/crypto",
+      badge: crypto.count > 0 ? `${crypto.count} coins` : null,
+    },
+    {
+      label: "Stock Portfolio",
+      icon: <BarChart3 className="h-4 w-4" />,
+      value: stocks.totalMarketValue,
+      color: "text-violet-400",
+      bgColor: "bg-violet-500/10 border-violet-500/20",
+      iconBg: "bg-violet-500/15",
+      href: "/dashboard/stocks",
+      badge: stocks.count > 0 ? `${stocks.count} tickers` : null,
+      pnl: stocks.totalInvestment > 0 ? { value: stockPnL, pct: stockPnLPct, isProfit: isStockProfit } : null,
+    },
+  ];
+
+  return (
+    <BentoCard className="sm:col-span-2 lg:col-span-4">
+      {/* Header */}
+      <div className="flex items-center justify-between pb-4 border-b border-white/5">
+        <div className="flex items-center gap-2">
+          <div className="p-1.5 rounded-lg bg-emerald-500/10">
+            <TrendingUp className="h-4 w-4 text-emerald-400" />
+          </div>
+          <div>
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              Wealth Overview
+            </span>
+            <p className="text-[10px] text-zinc-600 font-medium">
+              Consolidated net worth across all asset classes
+            </p>
+          </div>
+        </div>
+        <div className="text-right">
+          <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Grand Total</span>
+          <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
+            {formatCurrency(grandTotal, userCurrency)}
+          </div>
+        </div>
+      </div>
+
+      {/* 3-Column Pillars */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+        {pillars.map((pillar) => (
+          <Link
+            key={pillar.label}
+            href={pillar.href}
+            className={`group relative p-4 rounded-xl border ${pillar.bgColor} transition-all duration-300 hover:scale-[1.02] hover:shadow-lg`}
+          >
+            {/* Icon + Label */}
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <div className={`p-1.5 rounded-lg ${pillar.iconBg} ${pillar.color}`}>
+                  {pillar.icon}
+                </div>
+                <span className="text-[11px] font-bold text-zinc-400 uppercase tracking-wide">
+                  {pillar.label}
+                </span>
+              </div>
+              <ArrowRight className="h-3.5 w-3.5 text-zinc-600 group-hover:text-zinc-300 transition-colors" />
+            </div>
+
+            {/* Value */}
+            <div className={`text-lg sm:text-xl font-black font-mono tracking-tight ${pillar.color}`}>
+              {formatCurrency(pillar.value, userCurrency)}
+            </div>
+
+            {/* Badge & PnL */}
+            <div className="flex items-center gap-2 mt-1.5">
+              {pillar.badge && (
+                <span className="text-[10px] px-2 py-0.5 rounded-full bg-white/5 text-zinc-500 font-medium">
+                  {pillar.badge}
+                </span>
+              )}
+              {pillar.pnl && (
+                <span className={`text-[10px] font-bold flex items-center gap-0.5 ${pillar.pnl.isProfit ? 'text-emerald-400' : 'text-rose-400'}`}>
+                  {pillar.pnl.isProfit ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                  {pillar.pnl.isProfit ? '+' : ''}{pillar.pnl.pct.toFixed(1)}%
+                </span>
+              )}
+            </div>
+          </Link>
+        ))}
+      </div>
+    </BentoCard>
+  );
+}

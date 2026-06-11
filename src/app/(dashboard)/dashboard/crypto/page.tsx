@@ -4,12 +4,11 @@ import { cryptoConnections, cryptoAssets } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { ConnectModal } from "@/components/crypto/ConnectModal";
+import { ConnectionRow } from "@/components/crypto/ConnectionRow";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { CryptoChart } from "@/components/crypto/CryptoChart";
 import { formatCurrency } from "@/lib/format";
-import { Wallet, RefreshCcw, Network } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { removeCryptoConnection } from "./actions";
+import { Wallet, Network } from "lucide-react";
 import { SyncButton } from "@/components/crypto/SyncButton";
 
 export const dynamic = "force-dynamic";
@@ -95,40 +94,13 @@ export default async function CryptoPage() {
         <div className="divide-y divide-white/5">
           {connections.map((conn) => {
             const connAssets = assets.filter((a) => a.connectionId === conn.id);
-            const connTotal = connAssets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
-
             return (
-              <div key={conn.id} className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
-                    <Wallet className="h-5 w-5" />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-zinc-100">{conn.providerName}</h3>
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
-                      <span className="font-mono">{conn.provider}</span>
-                      {conn.address && (
-                        <>
-                          <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                          <span className="font-mono">{conn.address.slice(0, 6)}...{conn.address.slice(-4)}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex items-center gap-4">
-                  <div className="text-right">
-                    <div className="font-mono font-bold tracking-tight text-zinc-100">
-                      {formatCurrency(connTotal.toString(), userCurrency)}
-                    </div>
-                    <div className="text-xs text-zinc-500">
-                      {connAssets.map(a => `${Number(a.balance).toFixed(4)} ${a.symbol}`).join(", ")}
-                    </div>
-                  </div>
-                  {/* Since this is a server component, we would need a client component for the delete button. For now, it's just visual. */}
-                </div>
-              </div>
+              <ConnectionRow
+                key={conn.id}
+                connection={conn}
+                assets={connAssets}
+                userCurrency={userCurrency}
+              />
             );
           })}
 

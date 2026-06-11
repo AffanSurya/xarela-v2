@@ -21,14 +21,15 @@ import { AiChat } from "@/components/dashboard/AiChat";
 import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
 import { SavingsGoals } from "@/components/wealth/SavingsGoals";
 import { DebtTracker } from "@/components/wealth/DebtTracker";
+import { WealthOverviewCard } from "@/components/dashboard/WealthOverviewCard";
 
 export const dynamic = "force-dynamic";
 
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { users } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { users, cryptoConnections, cryptoAssets, stockAssets } from "@/db/schema";
+import { eq, inArray } from "drizzle-orm";
 import { convertCurrency } from "@/lib/forex";
 
 export default async function DashboardPage() {
@@ -39,16 +40,19 @@ export default async function DashboardPage() {
 
   const userCurrency = session.user.currency || "IDR";
 
-  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, savingsRes, debtsRes, userRecord, historicalRes, _] = await Promise.all([
+  const userId = session.user.id;
+
+  const [walletsRes, transactionsRes, subscriptionsRes, categoriesRes, savingsRes, debtsRes, userRecord, historicalRes, _, cryptoConns] = await Promise.all([
     getWalletsAction(),
     getTransactionsAction(),
     getSubscriptionsAction(),
     getCategoriesAction(),
     getSavingsGoalsAction(),
     getDebtsAction(),
-    db.select().from(users).where(eq(users.id, session.user.id)).limit(1).then(res => res[0]),
+    db.select().from(users).where(eq(users.id, userId)).limit(1).then(res => res[0]),
     getHistoricalNetWorthAction(),
     ensureDailySnapshotAction(),
+    db.select().from(cryptoConnections).where(eq(cryptoConnections.userId, userId)),
   ]);
 
   const wallets = walletsRes.success ? (walletsRes.data || []) : [];
@@ -58,6 +62,24 @@ export default async function DashboardPage() {
   const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
   const debts = debtsRes.success ? (debtsRes.data || []) : [];
   const historicalNetWorthData = historicalRes.success ? (historicalRes.data || []) : [];
+
+  // Fetch crypto assets
+  const connIds = cryptoConns.map(c => c.id);
+  const cAssets = connIds.length > 0
+    ? await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, connIds))
+    : [];
+  const cryptoSummary = {
+    totalFiatValue: cAssets.reduce((sum, a) => sum + Number(a.fiatValue), 0),
+    count: cAssets.length,
+  };
+
+  // Fetch stock assets
+  const sAssets = await db.select().from(stockAssets).where(eq(stockAssets.userId, userId));
+  const stockSummary = {
+    totalMarketValue: sAssets.reduce((sum, a) => sum + Number(a.shares) * Number(a.currentPrice), 0),
+    totalInvestment: sAssets.reduce((sum, a) => sum + Number(a.shares) * Number(a.averageBuyPrice), 0),
+    count: sAssets.length,
+  };
 
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
@@ -118,6 +140,14 @@ export default async function DashboardPage() {
 
         {/* Card 3: Budget Tracker — 1 col on all sizes */}
         <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
+
+        {/* Card 3.5: Wealth Overview — Fiat + Crypto + Stocks */}
+        <WealthOverviewCard
+          fiatTotal={currentBalance}
+          crypto={cryptoSummary}
+          stocks={stockSummary}
+          userCurrency={userCurrency}
+        />
 
         {/* Card 4: Net Worth Chart — full width on mobile, spans 2 cols on sm, full 4 on lg */}
         <NetWorthChart currentBalance={currentBalance} historicalData={historicalNetWorthData} userCurrency={userCurrency} />

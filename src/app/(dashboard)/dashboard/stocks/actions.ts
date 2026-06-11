@@ -17,23 +17,24 @@ export async function addStockAssetAction(formData: FormData) {
     const ticker = (formData.get("ticker") as string).toUpperCase();
     const lots = Number(formData.get("lots"));
     const averageBuyPrice = Number(formData.get("averageBuyPrice"));
+    const market = (formData.get("market") as string) || "IDX";
 
     if (!ticker || isNaN(lots) || isNaN(averageBuyPrice) || lots <= 0 || averageBuyPrice <= 0) {
       throw new Error("Invalid input data");
     }
 
-    // Convert Lots to Shares (1 Lot = 100 Shares)
-    const shares = lots * 100;
+    // IDX: 1 Lot = 100 Shares. US: lots field is already in shares.
+    const shares = market === "IDX" ? lots * 100 : lots;
 
     // Fetch current price immediately
     const stockData = await fetchStockPrice(ticker);
-    const currentPrice = stockData ? stockData.currentPrice : averageBuyPrice; // Fallback to buy price if API fails
-    const currency = stockData ? stockData.currency : "IDR";
+    const currentPrice = stockData ? stockData.currentPrice : averageBuyPrice;
+    const currency = stockData ? stockData.currency : (market === "IDX" ? "IDR" : "USD");
 
     await db.insert(stockAssets).values({
       userId: session.user.id,
-      brokerName: brokerName || "Stockbit",
-      ticker: stockData ? stockData.ticker.replace(".JK", "") : ticker, // Simpan ticker asli tanpa .JK jika ada
+      brokerName: brokerName || (market === "IDX" ? "Stockbit" : "Broker"),
+      ticker: stockData ? stockData.ticker.replace(".JK", "") : ticker,
       shares: shares.toString(),
       averageBuyPrice: averageBuyPrice.toString(),
       currentPrice: currentPrice.toString(),
@@ -81,6 +82,37 @@ export async function triggerStockSync() {
           .where(eq(stockAssets.id, stock.id));
       }
     }));
+
+    revalidatePath("/dashboard/stocks");
+    return { success: true };
+  } catch (error: any) {
+    return { success: false, error: error.message };
+  }
+}
+
+export async function updateStockAssetAction(formData: FormData) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Unauthorized");
+
+    const id = formData.get("id") as string;
+    const lots = Number(formData.get("lots"));
+    const averageBuyPrice = Number(formData.get("averageBuyPrice"));
+
+    if (!id || isNaN(lots) || isNaN(averageBuyPrice) || lots <= 0 || averageBuyPrice <= 0) {
+      throw new Error("Invalid input data");
+    }
+
+    const shares = lots * 100;
+
+    await db
+      .update(stockAssets)
+      .set({
+        shares: shares.toString(),
+        averageBuyPrice: averageBuyPrice.toString(),
+        updatedAt: new Date(),
+      })
+      .where(eq(stockAssets.id, id));
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
