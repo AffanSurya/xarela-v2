@@ -358,6 +358,7 @@ export async function deleteTransactionAction(
 const BulkImportTransactionSchema = z.array(
   z.object({
     walletId: z.string().min(1),
+    categoryId: z.string().nullable().optional(),
     amount: z.number().positive(),
     type: z.enum(["INCOME", "EXPENSE"]),
     description: z.string().min(1),
@@ -379,7 +380,6 @@ export async function bulkImportTransactionsAction(
       return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
     }
 
-    const userId = session.user.id;
     const items = parsed.data;
     if (items.length === 0) return { success: true, data: { importedCount: 0 } };
 
@@ -387,41 +387,15 @@ export async function bulkImportTransactionsAction(
     const walletDeltas: Record<string, number> = {};
 
     await db.transaction(async (tx) => {
-      // 1. Fetch available categories for auto-categorization
-      const availableCategories = await tx.select().from(categories).where(
-        sql`${categories.userId} = ${userId} OR ${categories.userId} IS NULL`
-      );
-
       // Prepare payload
       const insertPayload = items.map((item) => {
-        let finalCategoryId = null;
-
-        // Auto-categorization
-        if (item.type === "EXPENSE" && item.description) {
-          const descLower = item.description.toLowerCase();
-          for (const cat of availableCategories) {
-            const catLower = cat.name.toLowerCase();
-            if (descLower.includes(catLower)) { finalCategoryId = cat.id; break; }
-            if (catLower.includes("makan") || catLower.includes("food")) {
-              if (descLower.includes("mcd") || descLower.includes("kfc") || descLower.includes("gojek") || descLower.includes("grab")) {
-                finalCategoryId = cat.id; break;
-              }
-            }
-            if (catLower.includes("transport")) {
-              if (descLower.includes("bensin") || descLower.includes("parkir") || descLower.includes("tol")) {
-                finalCategoryId = cat.id; break;
-              }
-            }
-          }
-        }
-
         // Accumulate wallet balance delta
         const delta = item.type === "INCOME" ? item.amount : -item.amount;
         walletDeltas[item.walletId] = (walletDeltas[item.walletId] || 0) + delta;
 
         return {
           walletId: item.walletId,
-          categoryId: finalCategoryId,
+          categoryId: item.categoryId || null,
           amount: item.amount.toFixed(2),
           type: item.type,
           description: item.description,

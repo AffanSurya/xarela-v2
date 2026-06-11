@@ -187,7 +187,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
           </div>
 
           <div className="flex items-center gap-2">
-            <CsvImportModal wallets={wallets} />
+            <CsvImportModal wallets={wallets} categories={categories} />
 
             {/* Add Transaction Dialog */}
             <Dialog
