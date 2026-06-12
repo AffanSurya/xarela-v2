@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 import { Button } from "@/components/ui/button";
 import { Loader2, Wallet, FileSpreadsheet, CheckCircle2 } from "lucide-react";
 import { createWalletAction } from "@/actions/wallet";
@@ -9,6 +10,7 @@ import { completeOnboardingAction } from "@/actions/user";
 
 export function WizardClient({ userCurrency }: { userCurrency: string }) {
   const router = useRouter();
+  const { update } = useSession();
   const [step, setStep] = useState(1);
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -47,6 +49,8 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
     startTransition(async () => {
       const res = await completeOnboardingAction();
       if (res.success) {
+        await update({ hasCompletedOnboarding: true });
+        router.refresh(); // Force server components to refetch
         router.push("/dashboard");
       } else {
         setErrorMsg(res.error?.message || "Failed to finish onboarding.");

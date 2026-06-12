@@ -9,7 +9,7 @@ import {
 } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import * as XLSX from "xlsx";
+import Papa from "papaparse";
 import { z } from "zod";
 
 const excelRowSchema = z.object({
@@ -17,7 +17,7 @@ const excelRowSchema = z.object({
   Type: z.enum(["INCOME", "EXPENSE"]),
   "Wallet Name": z.string().min(1),
   "Category Name": z.string().min(1),
-  Amount: z.number().positive(),
+  Amount: z.coerce.number().positive(),
   Description: z.string().optional().default(""),
 });
 
@@ -39,20 +39,15 @@ export async function importTransactionsExcel(formData: FormData) {
       };
     }
 
-    const buffer = await file.arrayBuffer();
-    const workbook = XLSX.read(new Uint8Array(buffer), {
-      type: "array",
-      cellDates: true,
-    });
-    const sheetName = workbook.SheetNames[0];
-    const sheet = workbook.Sheets[sheetName];
+    const text = await file.text();
+    const result = Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: true });
+    
+    const rawData = result.data as any[];
 
-    // Convert sheet to JSON
-    const rawData = XLSX.utils.sheet_to_json(sheet);
     if (!rawData || rawData.length === 0) {
       return {
         success: false,
-        error: { code: "BAD_REQUEST", message: "Excel file is empty" },
+        error: { code: "BAD_REQUEST", message: "CSV file is empty" },
       };
     }
 
@@ -110,7 +105,7 @@ export async function importTransactionsExcel(formData: FormData) {
             })
             .returning({ id: walletsTable.id });
           walletId = newWallet.id;
-          walletMap.set(walletKey, { id: walletId, name: row["Wallet Name"].trim(), userId, balance: "0", isDefault: false, createdAt: new Date() });
+          walletMap.set(walletKey, { id: walletId, name: row["Wallet Name"].trim(), userId, balance: "0", currency: "IDR", isDefault: false, createdAt: new Date() });
         }
 
         // 2. Resolve Category (Auto-create if not exists)

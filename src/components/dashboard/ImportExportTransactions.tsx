@@ -3,7 +3,7 @@
 import React, { useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Download, Upload, FileSpreadsheet, Loader2 } from "lucide-react";
-import * as XLSX from "xlsx";
+import Papa from "papaparse";
 import { importTransactionsExcel, exportTransactionsToExcel } from "@/app/(dashboard)/dashboard/transactions/import-export-actions";
 import {
   DropdownMenu,
@@ -16,6 +16,19 @@ import {
 export function ImportExportTransactions() {
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const downloadCSV = (data: any[], filename: string) => {
+    const csv = Papa.unparse(data);
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", filename);
+    link.style.visibility = "hidden";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   const handleDownloadTemplate = () => {
     const templateData = [
@@ -37,10 +50,7 @@ export function ImportExportTransactions() {
       },
     ];
 
-    const worksheet = XLSX.utils.json_to_sheet(templateData);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
-    XLSX.writeFile(workbook, "Xarela_Transaction_Template.xlsx");
+    downloadCSV(templateData, "Xarela_Transaction_Template.csv");
   };
 
   const handleExport = async () => {
@@ -52,10 +62,7 @@ export function ImportExportTransactions() {
             alert("No transactions to export.");
             return;
           }
-          const worksheet = XLSX.utils.json_to_sheet(res.data);
-          const workbook = XLSX.utils.book_new();
-          XLSX.utils.book_append_sheet(workbook, worksheet, "Transactions");
-          XLSX.writeFile(workbook, "Xarela_Transactions_Export.xlsx");
+          downloadCSV(res.data, "Xarela_Transactions_Export.csv");
         } else {
           alert(`Export failed: ${res.error?.message}`);
         }
@@ -106,7 +113,7 @@ export function ImportExportTransactions() {
         <DropdownMenuTrigger render={
           <Button variant="outline" className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 hidden md:flex" disabled={isPending}>
             {isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FileSpreadsheet className="h-4 w-4 mr-2" />}
-            Excel
+            CSV
           </Button>
         } />
         <DropdownMenuContent align="end" className="w-56 bg-zinc-950 border-white/10">
@@ -117,11 +124,11 @@ export function ImportExportTransactions() {
           <DropdownMenuSeparator className="bg-white/10" />
           <DropdownMenuItem onClick={() => fileInputRef.current?.click()} className="cursor-pointer text-zinc-300 focus:text-white focus:bg-white/10">
             <Upload className="mr-2 h-4 w-4" />
-            <span>Import from Excel</span>
+            <span>Import from CSV</span>
           </DropdownMenuItem>
           <DropdownMenuItem onClick={handleExport} className="cursor-pointer text-zinc-300 focus:text-white focus:bg-white/10">
             <Download className="mr-2 h-4 w-4" />
-            <span>Export to Excel</span>
+            <span>Export to CSV</span>
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>

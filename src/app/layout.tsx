@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { ThemeProvider } from "@/components/theme-provider";
 import { I18nProvider } from "@/components/providers/I18nProvider";
 import { getDictionary, getLocale } from "@/lib/i18n";
+import { SessionProvider } from "next-auth/react";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -59,9 +60,11 @@ export default async function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <I18nProvider initialDictionary={dictionary} initialLocale={locale}>
-            {children}
-          </I18nProvider>
+          <SessionProvider>
+            <I18nProvider initialDictionary={dictionary} initialLocale={locale}>
+              {children}
+            </I18nProvider>
+          </SessionProvider>
         </ThemeProvider>
       </body>
     </html>

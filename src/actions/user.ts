@@ -88,9 +88,10 @@ export async function completeOnboardingAction(): Promise<ActionResponse<null>> 
       .set({ hasCompletedOnboarding: true })
       .where(eq(users.id, session.user.id));
 
+    // Force Next.js router to update its cache, allowing the guard to read the new status on next navigation
     revalidatePath("/dashboard");
-    revalidatePath("/dashboard/onboarding");
-
+    revalidatePath("/onboarding");
+    
     return { success: true };
   } catch (err: unknown) {
     const message = err instanceof Error ? err.message : "An unexpected error occurred.";
