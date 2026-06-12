@@ -9,7 +9,7 @@ import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import Confetti from "react-confetti";
 
-interface SavingsGoal {
+export interface SavingsGoal {
   id: string;
   userId: string;
   name: string;

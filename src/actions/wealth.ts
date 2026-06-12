@@ -24,7 +24,7 @@ export async function getHistoricalNetWorthAction(): Promise<ActionResponse<(typ
 
     return { success: true, data };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }
 
@@ -41,7 +41,7 @@ export async function getPassiveIncomeAction(): Promise<ActionResponse<(typeof p
 
     return { success: true, data };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }
 
@@ -73,7 +73,7 @@ export async function addPassiveIncomeAction(
     revalidatePath("/dashboard/wealth");
     return { success: true, data: record };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }
 
@@ -110,7 +110,7 @@ export async function captureSnapshotAction(): Promise<ActionResponse<boolean>> 
     revalidatePath("/dashboard/wealth");
     return { success: true, data: true };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }
 
@@ -141,6 +141,6 @@ export async function ensureDailySnapshotAction(): Promise<void> {
       await captureSnapshotAction();
     }
   } catch (_err) {
-    console.error("Failed to ensure daily snapshot:", err);
+    console.error("Failed to ensure daily snapshot:", _err);
   }
 }

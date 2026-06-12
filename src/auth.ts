@@ -19,9 +19,10 @@ const baseAdapter = DrizzleAdapter(db, {
 const customAdapter = {
   ...baseAdapter,
   async createUser(user: unknown) {
+    const u = user as Parameters<NonNullable<typeof baseAdapter.createUser>>[0];
     const createdUser = await baseAdapter.createUser!({
-      ...user,
-      email: encryptDeterministic(user.email),
+      ...u,
+      email: encryptDeterministic(u.email as string),
     });
     return { ...createdUser, email: decryptDeterministic(createdUser.email) };
   },
@@ -43,11 +44,14 @@ const customAdapter = {
     return user ? { ...user, email: decryptDeterministic(user.email) } : null;
   },
   async getUserByAccount(provider_providerAccountId: unknown) {
-    const user = await baseAdapter.getUserByAccount!(provider_providerAccountId);
+    const user = await baseAdapter.getUserByAccount!(
+      provider_providerAccountId as Parameters<NonNullable<typeof baseAdapter.getUserByAccount>>[0]
+    );
     return user ? { ...user, email: decryptDeterministic(user.email) } : null;
   },
   async updateUser(user: unknown) {
-    const dataToUpdate = { ...user };
+    const u = user as Parameters<NonNullable<typeof baseAdapter.updateUser>>[0];
+    const dataToUpdate = { ...u };
     if (dataToUpdate.email) {
       dataToUpdate.email = encryptDeterministic(dataToUpdate.email);
     }
@@ -67,7 +71,8 @@ const customAdapter = {
 };
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: customAdapter as unknown,
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  adapter: customAdapter as any,
   session: { strategy: "jwt" },
   trustHost: true,
   debug: true,

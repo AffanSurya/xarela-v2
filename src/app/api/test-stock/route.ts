@@ -8,6 +8,8 @@ export async function GET() {
     const data = await fetchStockPrice("BBCA.JK");
     return NextResponse.json({ success: true, data });
   } catch (e: unknown) {
-    return NextResponse.json({ success: false, error: e.message, stack: e.stack });
+    const message = e instanceof Error ? e.message : String(e);
+    const stack = e instanceof Error ? e.stack : undefined;
+    return NextResponse.json({ success: false, error: message, stack });
   }
 }

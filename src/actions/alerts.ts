@@ -39,7 +39,7 @@ export async function createPriceAlertAction(
 
     return { success: true, data: record };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }
 
@@ -60,6 +60,6 @@ export async function deletePriceAlertAction(
 
     return { success: true, data: true };
   } catch (err: unknown) {
-    return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
+    return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
   }
 }

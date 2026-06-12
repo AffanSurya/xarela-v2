@@ -1,8 +1,8 @@
-import { SavingsGoalsClient } from "./SavingsGoalsClient";
+import { SavingsGoalsClient, SavingsGoal } from "./SavingsGoalsClient";
 
 interface SavingsGoalsProps {
   userCurrency: string;
-  initialGoals: unknown[];
+  initialGoals: SavingsGoal[];
 }
 
 export function SavingsGoals({ userCurrency, initialGoals }: SavingsGoalsProps) {

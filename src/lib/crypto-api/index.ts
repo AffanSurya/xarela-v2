@@ -22,15 +22,17 @@ export async function getBinanceBalances(apiKey: string, apiSecret: string): Pro
       if (!res.ok) continue;
       
       const data = await res.json();
-      return data.balances
-        .filter((b: unknown) => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0)
-        .map((b: unknown) => ({
+      return (data.balances as { asset: string; free: string; locked: string }[])
+        .filter((b) => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0)
+        .map((b) => ({
           symbol: b.asset,
           balance: parseFloat(b.free) + parseFloat(b.locked)
         }));
     } catch (e: unknown) {
-      if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
-        console.error(`Binance error on ${baseUrl}:`, e.message || e);
+      if (e instanceof Error && e.name !== 'TimeoutError' && e.name !== 'AbortError') {
+        console.error(`Binance error on ${baseUrl}:`, e.message);
+      } else if (!(e instanceof Error)) {
+        console.error(`Binance error on ${baseUrl}:`, e);
       }
     }
   }
@@ -73,8 +75,10 @@ export async function getBybitBalances(apiKey: string, apiSecret: string): Promi
       }
       return assets;
     } catch (e: unknown) {
-      if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
-        console.error(`Bybit error on ${baseUrl}:`, e.message || e);
+      if (e instanceof Error && e.name !== 'TimeoutError' && e.name !== 'AbortError') {
+        console.error(`Bybit error on ${baseUrl}:`, e.message);
+      } else if (!(e instanceof Error)) {
+        console.error(`Bybit error on ${baseUrl}:`, e);
       }
     }
   }
@@ -133,8 +137,10 @@ export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
         symbolMap.set(chain.symbol, current + balance);
       }
     } catch (e: unknown) {
-      if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
-        console.error(`EVM error on ${chain.rpc}:`, e.message || e);
+      if (e instanceof Error && e.name !== 'TimeoutError' && e.name !== 'AbortError') {
+        console.error(`EVM error on ${chain.rpc}:`, e.message);
+      } else if (!(e instanceof Error)) {
+        console.error(`EVM error on ${chain.rpc}:`, e);
       }
     }
   }));
@@ -163,8 +169,10 @@ export async function getTonBalances(address: string): Promise<CryptoAsset[]> {
     }
     return [];
   } catch (e: unknown) {
-    if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
-      console.error("TON error:", e.message || e);
+    if (e instanceof Error && e.name !== 'TimeoutError' && e.name !== 'AbortError') {
+      console.error("TON error:", e.message);
+    } else if (!(e instanceof Error)) {
+      console.error("TON error:", e);
     }
     return [];
   }
@@ -197,7 +205,7 @@ export async function fetchCryptoPrices(symbols: string[]): Promise<Record<strin
     prices['USDC'] = 1.0;
     return prices;
   } catch (_e) {
-    console.error("Price fetch error", e);
+    console.error("Price fetch error", _e);
     return {};
   }
 }
