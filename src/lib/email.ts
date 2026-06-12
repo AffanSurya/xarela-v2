@@ -22,7 +22,7 @@ export async function sendBudgetAlertEmail(
     }
 
     const data = await resend.emails.send({
-      from: 'Xarela <notifications@xarela.app>', // Replace with your verified domain
+      from: 'Xarela Alerts <onboarding@resend.dev>', // Replace with your verified domain
       to: [toEmail],
       subject: `🚨 Warning: You're burning through your cash!`,
       html: `
@@ -86,7 +86,7 @@ export async function sendPriceAlertEmail(
     }
 
     const data = await resend.emails.send({
-      from: 'Xarela <notifications@xarela.app>',
+      from: 'Xarela Alerts <onboarding@resend.dev>',
       to: [toEmail],
       subject: `🎯 Target Alert: ${symbol} has reached your target price`,
       html: `
