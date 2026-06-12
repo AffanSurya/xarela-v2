@@ -5,6 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
+import { usePrivacy } from "@/providers/PrivacyProvider";
 
 interface StockSummary {
   totalMarketValue: number;
@@ -30,6 +31,7 @@ export function WealthOverviewCard({
   stocks,
   userCurrency = "IDR",
 }: WealthOverviewCardProps) {
+  const { isPrivate } = usePrivacy();
   const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue;
   const stockPnL = stocks.totalMarketValue - stocks.totalInvestment;
   const stockPnLPct = stocks.totalInvestment > 0 ? (stockPnL / stocks.totalInvestment) * 100 : 0;
@@ -88,7 +90,7 @@ export function WealthOverviewCard({
         <div className="text-right">
           <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Grand Total</span>
           <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-            {formatCurrency(grandTotal, userCurrency)}
+            {isPrivate ? "Rp ***" : formatCurrency(grandTotal, userCurrency)}
           </div>
         </div>
       </div>
@@ -116,7 +118,7 @@ export function WealthOverviewCard({
 
             {/* Value */}
             <div className={`text-lg sm:text-xl font-black font-mono tracking-tight ${pillar.color}`}>
-              {formatCurrency(pillar.value, userCurrency)}
+              {isPrivate ? "***" : formatCurrency(pillar.value, userCurrency)}
             </div>
 
             {/* Badge & PnL */}

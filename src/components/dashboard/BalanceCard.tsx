@@ -18,6 +18,8 @@ import { formatCurrency } from "@/lib/format";
 import { Zap, Plus, AlertCircle, Loader2, Users } from "lucide-react";
 import { ShareWalletModal } from "./ShareWalletModal";
 
+import { usePrivacy } from "@/providers/PrivacyProvider";
+
 interface Wallet {
   id: string;
   userId: string;
@@ -41,6 +43,7 @@ interface BalanceCardProps {
 }
 
 export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convertedTotalBalance = 0 }: BalanceCardProps) {
+  const { isPrivate } = usePrivacy();
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actualBalanceInput, setActualBalanceInput] = useState("");
@@ -323,13 +326,13 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           </div>
 
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
-            Net Worth: {formatCurrency(totalNetWorth, userCurrency)}
+            Net Worth: {isPrivate ? "***" : formatCurrency(totalNetWorth, userCurrency)}
           </span>
         </div>
         
         <div className="pt-2">
           <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
-            {formatCurrency(optDefaultBalance, userCurrency)}
+            {isPrivate ? "Rp ***" : formatCurrency(optDefaultBalance, userCurrency)}
           </span>
           <p className="text-xs text-zinc-400 font-medium mt-1">
             Across {wallets.length} connected wallet{wallets.length > 1 ? "s" : ""}

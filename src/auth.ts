@@ -80,11 +80,13 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.id = user.id;
         token.currency = user.currency || "IDR";
         token.language = user.language || "en";
+        token.hasCompletedOnboarding = user.hasCompletedOnboarding || false;
       }
       if (trigger === "update" && session) {
         if (session.name) token.name = session.name;
         if (session.currency) token.currency = session.currency;
         if (session.language) token.language = session.language;
+        if (session.hasCompletedOnboarding !== undefined) token.hasCompletedOnboarding = session.hasCompletedOnboarding;
       }
       return token;
     },
@@ -93,6 +95,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.id = token.id as string;
         session.user.currency = (token.currency as string) || "IDR";
         session.user.language = (token.language as string) || "en";
+        session.user.hasCompletedOnboarding = (token.hasCompletedOnboarding as boolean) || false;
       }
       return session;
     },

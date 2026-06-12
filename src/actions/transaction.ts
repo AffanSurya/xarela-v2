@@ -8,6 +8,7 @@ import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { CreateTransactionSchema } from "@/lib/schemas";
 import { getExchangeRate } from "@/lib/forex";
+import { inngest } from "@/inngest/client";
 
 export type ActionResponse<T> =
   | { success: true; data?: T; anomalyDetected?: boolean }
@@ -218,6 +219,18 @@ export async function createTransactionAction(
 
       return { transaction: transactionToReturn, anomalyDetected };
     });
+
+    if (newTransaction.transaction && newTransaction.transaction.type === "EXPENSE") {
+      await inngest.send({
+        name: "transaction/created",
+        data: {
+          userId,
+          categoryId: newTransaction.transaction.categoryId,
+          amount: Number(newTransaction.transaction.amount),
+          type: newTransaction.transaction.type,
+        },
+      });
+    }
 
     revalidatePath("/dashboard");
 

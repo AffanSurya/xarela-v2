@@ -72,3 +72,31 @@ export async function updateUserPreferencesAction(
     };
   }
 }
+
+export async function completeOnboardingAction(): Promise<ActionResponse<null>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "You must be logged in." },
+      };
+    }
+
+    await db
+      .update(users)
+      .set({ hasCompletedOnboarding: true })
+      .where(eq(users.id, session.user.id));
+
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/onboarding");
+
+    return { success: true };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "An unexpected error occurred.";
+    return {
+      success: false,
+      error: { code: "INTERNAL_ERROR", message },
+    };
+  }
+}

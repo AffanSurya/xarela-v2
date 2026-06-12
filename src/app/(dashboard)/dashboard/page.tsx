@@ -12,6 +12,7 @@ import { SubscriptionList } from "@/components/dashboard/SubscriptionList";
 import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 import { CategoryBudgetList } from "@/components/dashboard/CategoryBudgetList";
 import { AiChat } from "@/components/dashboard/AiChat";
+import { IntelligentReportModal } from "@/components/dashboard/IntelligentReportModal";
 import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
 import { SavingsGoals } from "@/components/wealth/SavingsGoals";
 import { DebtTracker } from "@/components/wealth/DebtTracker";
@@ -68,10 +69,7 @@ export default async function DashboardPage() {
           </p>
         </div>
 
-        <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl flex items-center gap-2 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_20px_rgba(16,185,129,0.5)]">
-          <Sparkles className="h-4 w-4" />
-          Intelligent Report
-        </Button>
+        <IntelligentReportModal />
       </div>
 
       {/* Bento Grid — mobile-first: 1 col → md: 2 col → lg: 4 col */}

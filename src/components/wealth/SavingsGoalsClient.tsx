@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
 import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
 import { CreateGoalModal } from "./CreateGoalModal";
+import Confetti from "react-confetti";
 
 interface SavingsGoal {
   id: string;
@@ -34,6 +35,40 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
     }
   );
   const [isPending, startTransition] = useTransition();
+
+  // Gamification State
+  const [celebratedGoals, setCelebratedGoals] = React.useState<Set<string>>(new Set());
+  const [showConfetti, setShowConfetti] = React.useState(false);
+  const [windowDimensions, setWindowDimensions] = React.useState({ width: 0, height: 0 });
+
+  React.useEffect(() => {
+    setWindowDimensions({ width: window.innerWidth, height: window.innerHeight });
+    const stored = localStorage.getItem("xarela_celebrated_goals");
+    if (stored) {
+      setCelebratedGoals(new Set(JSON.parse(stored)));
+    }
+  }, []);
+
+  React.useEffect(() => {
+    let newCelebrated = false;
+    const currentCelebrated = new Set(celebratedGoals);
+
+    optGoals.forEach((goal) => {
+      const current = Number(goal.currentAmount);
+      const target = Number(goal.targetAmount);
+      if (target > 0 && current >= target && !currentCelebrated.has(goal.id)) {
+        currentCelebrated.add(goal.id);
+        newCelebrated = true;
+      }
+    });
+
+    if (newCelebrated) {
+      setCelebratedGoals(currentCelebrated);
+      localStorage.setItem("xarela_celebrated_goals", JSON.stringify(Array.from(currentCelebrated)));
+      setShowConfetti(true);
+      setTimeout(() => setShowConfetti(false), 8000); // Run confetti for 8 seconds
+    }
+  }, [optGoals, celebratedGoals]);
 
   // Drag and Drop State
   const dragItem = useRef<number | null>(null);
@@ -95,14 +130,20 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
   };
 
   return (
-    <BentoCard className="flex flex-col min-h-[300px] col-span-1 md:col-span-2 lg:col-span-2">
-      <div className="flex items-center justify-between mb-4">
-        <div className="flex items-center gap-2">
-          <Target className="h-5 w-5 text-indigo-400" />
-          <h3 className="font-bold text-zinc-100">Savings Goals</h3>
+    <>
+      {showConfetti && (
+        <div className="fixed inset-0 z-50 pointer-events-none flex items-center justify-center">
+          <Confetti width={windowDimensions.width} height={windowDimensions.height} recycle={false} numberOfPieces={500} />
         </div>
-        <CreateGoalModal userCurrency={userCurrency} />
-      </div>
+      )}
+      <BentoCard className="flex flex-col min-h-[300px] col-span-1 md:col-span-2 lg:col-span-2 relative">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <Target className="h-5 w-5 text-indigo-400" />
+            <h3 className="font-bold text-zinc-100">Savings Goals</h3>
+          </div>
+          <CreateGoalModal userCurrency={userCurrency} />
+        </div>
 
       <div className="text-xs text-zinc-500 mb-4">
         Drag and drop to reorder priorities. Dana ini disisihkan secara virtual.
@@ -173,5 +214,6 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         )}
       </div>
     </BentoCard>
+    </>
   );
 }

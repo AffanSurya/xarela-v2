@@ -25,6 +25,7 @@ export const users = pgTable("users", {
   currency: text("currency").default("IDR").notNull(),
   language: text("language").default("en").notNull(),
   monthlyBudgetLimit: numeric("monthly_budget_limit", { precision: 12, scale: 2 }).default("5000000").notNull(),
+  hasCompletedOnboarding: boolean("has_completed_onboarding").default(false).notNull(),
 });
 
 export const accounts = pgTable(

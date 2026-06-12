@@ -271,3 +271,78 @@ export const captureHistoricalNetWorth = inngest.createFunction(
     return { processed: totalSnapshots };
   }
 );
+
+import { sendBudgetAlertEmail } from "@/lib/email";
+import { categoryBudgets } from "@/db/schema";
+import { gte } from "drizzle-orm";
+
+export const checkCategoryBudget = inngest.createFunction(
+  {
+    id: "check-category-budget",
+    triggers: [{ event: "transaction/created" }],
+  },
+  async ({ event, step }) => {
+    const { userId, categoryId, amount, type } = event.data;
+
+    if (type !== "EXPENSE" || !categoryId) {
+      return { skipped: true, reason: "Not an expense or no category" };
+    }
+
+    const { user, budget, category } = await step.run("fetch-budget-info", async () => {
+      const [userRec] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+      const [budgetRec] = await db.select().from(categoryBudgets).where(and(eq(categoryBudgets.userId, userId), eq(categoryBudgets.categoryId, categoryId))).limit(1);
+      const [categoryRec] = await db.select().from(categories).where(eq(categories.id, categoryId)).limit(1);
+      
+      return { user: userRec, budget: budgetRec, category: categoryRec };
+    });
+
+    if (!user || !budget || !category) {
+      return { skipped: true, reason: "Missing user, budget, or category data" };
+    }
+
+    const threshold = Number(budget.budgetLimit) * 0.9;
+
+    const totalSpent = await step.run("calculate-total-spent", async () => {
+      const now = new Date();
+      const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const lastDayOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+
+      const txs = await db
+        .select({ amount: transactions.amount })
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.categoryId, categoryId),
+            eq(transactions.type, "EXPENSE"),
+            gte(transactions.date, firstDayOfMonth),
+            lte(transactions.date, lastDayOfMonth)
+          )
+        );
+
+      return txs.reduce((sum, tx) => sum + Number(tx.amount), 0);
+    });
+
+    const previousSpent = totalSpent - Number(amount);
+
+    // Only send if it JUST crossed the 90% threshold
+    if (previousSpent < threshold && totalSpent >= threshold) {
+      await step.run("send-alert-email", async () => {
+        const decryptedEmail = user.email; // Note: In auth.ts we saw email is decrypted before returning to client, but in DB it's encrypted.
+        // Wait, if we fetched directly from DB, we must decrypt it!
+        const actualEmail = decryptDeterministic(user.email);
+        
+        await sendBudgetAlertEmail(
+          actualEmail,
+          user.name || "User",
+          category.name,
+          totalSpent,
+          Number(budget.budgetLimit),
+          user.currency
+        );
+      });
+      return { alerted: true, totalSpent, limit: budget.budgetLimit };
+    }
+
+    return { alerted: false, totalSpent, limit: budget.budgetLimit };
+  }
+);

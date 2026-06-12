@@ -6,11 +6,13 @@ declare module "next-auth" {
       id: string;
       currency: string;
       language: string;
+      hasCompletedOnboarding: boolean;
     } & DefaultSession["user"];
   }
 
   interface User {
     currency?: string;
     language?: string;
+    hasCompletedOnboarding?: boolean;
   }
 }

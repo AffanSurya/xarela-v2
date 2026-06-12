@@ -1,7 +1,11 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { wallets, transactions, categories, users, subscriptions, cryptoConnections, cryptoAssets, stockAssets, passiveIncome, historicalNetWorth } from "@/db/schema";
-import { eq, desc } from "drizzle-orm";
+import { 
+  wallets, transactions, categories, users, subscriptions, 
+  cryptoConnections, cryptoAssets, stockAssets, passiveIncome, 
+  historicalNetWorth, savingsGoals, debts, categoryBudgets 
+} from "@/db/schema";
+import { eq, desc, and, gte, lte, sum, sql } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
@@ -31,47 +35,61 @@ export async function POST(req: Request) {
     cryptoAssetsData, 
     stockAssetsData, 
     passiveIncomeData, 
-    historicalData
+    historicalData,
+    savingsData,
+    debtsData,
+    budgetsData
   ] = await Promise.all([
-    db
-      .select({
-        id: wallets.id,
-        name: wallets.name,
-        balance: wallets.balance,
-      })
-      .from(wallets)
-      .where(eq(wallets.userId, userId)),
-    db
-      .select({
-        amount: transactions.amount,
-        type: transactions.type,
-        description: transactions.description,
-        date: transactions.date,
-        categoryName: categories.name,
-      })
-      .from(transactions)
+    db.select({
+      id: wallets.id,
+      name: wallets.name,
+      balance: wallets.balance,
+    }).from(wallets).where(eq(wallets.userId, userId)),
+    
+    db.select({
+      amount: transactions.amount,
+      type: transactions.type,
+      description: transactions.description,
+      date: transactions.date,
+      categoryName: categories.name,
+    }).from(transactions)
       .innerJoin(wallets, eq(transactions.walletId, wallets.id))
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
       .where(eq(wallets.userId, userId))
       .orderBy(desc(transactions.date))
       .limit(50),
+      
     db.select().from(users).where(eq(users.id, userId)).limit(1),
+    
     db.select().from(subscriptions).where(eq(subscriptions.userId, userId)),
-    db.select().from(cryptoAssets).innerJoin(cryptoConnections, eq(cryptoAssets.connectionId, cryptoConnections.id)).where(eq(cryptoConnections.userId, userId)),
+    
+    db.select().from(cryptoAssets)
+      .innerJoin(cryptoConnections, eq(cryptoAssets.connectionId, cryptoConnections.id))
+      .where(eq(cryptoConnections.userId, userId)),
+      
     db.select().from(stockAssets).where(eq(stockAssets.userId, userId)),
+    
     db.select().from(passiveIncome).where(eq(passiveIncome.userId, userId)).orderBy(desc(passiveIncome.date)).limit(10),
-    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(1)
+    
+    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(1),
+    
+    db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
+    
+    db.select().from(debts).where(eq(debts.userId, userId)),
+    
+    db.select({
+      limit: categoryBudgets.budgetLimit,
+      categoryName: categories.name
+    }).from(categoryBudgets)
+      .innerJoin(categories, eq(categoryBudgets.categoryId, categories.id))
+      .where(eq(categoryBudgets.userId, userId))
   ]);
 
   const user = userData[0];
   const budgetLimit = user?.monthlyBudgetLimit ? parseFloat(user.monthlyBudgetLimit) : null;
 
   // Compute financial summaries
-  const fiatNetWorth = userWallets.reduce(
-    (sum, w) => sum + parseFloat(w.balance || "0"),
-    0
-  );
-
+  const fiatNetWorth = userWallets.reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
   const cryptoNetWorth = cryptoAssetsData.reduce((sum, a) => sum + parseFloat(a.crypto_assets.fiatValue || "0"), 0);
   const stockNetWorth = stockAssetsData.reduce((sum, a) => sum + (parseFloat(a.shares || "0") * parseFloat(a.currentPrice || "0")), 0);
   
@@ -109,23 +127,17 @@ export async function POST(req: Request) {
     .map(([name, total]) => `${name}: Rp ${Math.round(total).toLocaleString("id-ID")}`)
     .join("\n");
 
-  // Format recent transactions for context (last 20)
-  const recentTxns = userTransactions
-    .slice(0, 20)
-    .map((t) => {
-      const date = new Date(t.date).toLocaleDateString("id-ID");
-      const type = t.type === "INCOME" ? "Pemasukan" : t.type === "EXPENSE" ? "Pengeluaran" : "Transfer";
-      const cat = t.categoryName || "-";
-      const desc = t.description || "-";
-      return `- [${date}] ${type}: Rp ${Math.round(parseFloat(t.amount || "0")).toLocaleString("id-ID")} | Kategori: ${cat} | Keterangan: ${desc}`;
-    })
-    .join("\n");
+  // Format strings for prompt
+  const recentTxns = userTransactions.slice(0, 20).map((t) => {
+    const date = new Date(t.date).toLocaleDateString("id-ID");
+    const type = t.type === "INCOME" ? "Pemasukan" : t.type === "EXPENSE" ? "Pengeluaran" : "Transfer";
+    const cat = t.categoryName || "-";
+    const desc = t.description || "-";
+    return `- [${date}] ${type}: Rp ${Math.round(parseFloat(t.amount || "0")).toLocaleString("id-ID")} | Kategori: ${cat} | Keterangan: ${desc}`;
+  }).join("\n");
 
-  // Format wallet overview
-  const walletSummary = userWallets
-    .map((w) => `- ${w.name}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`)
-    .join("\n");
-
+  const walletSummary = userWallets.map((w) => `- ${w.name}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`).join("\n");
+  
   const subscriptionsSummary = subscriptionsData.length > 0
     ? subscriptionsData.map(s => `- ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
     : "Belum ada langganan aktif.";
@@ -142,15 +154,30 @@ export async function POST(req: Request) {
     ? passiveIncomeData.map(p => `- [${new Date(p.date).toLocaleDateString("id-ID")}] ${p.assetName} (${p.type}): Rp ${Math.round(parseFloat(p.amount || "0")).toLocaleString("id-ID")} -> ${p.status}`).join("\n")
     : "Belum ada riwayat pendapatan pasif.";
 
-  const systemPrompt = `Kamu adalah Xarela AI, asisten keuangan pribadi yang cerdas dan profesional. Kamu membantu pengguna menganalisis keuangan mereka berdasarkan data transaksi aktual.
+  // New Data Summaries
+  const savingsSummary = savingsData.length > 0
+    ? savingsData.map(s => {
+        const pct = Math.round((parseFloat(s.currentAmount || "0") / parseFloat(s.targetAmount || "1")) * 100);
+        return `- ${s.name}: Terkumpul Rp ${Math.round(parseFloat(s.currentAmount || "0")).toLocaleString("id-ID")} dari target Rp ${Math.round(parseFloat(s.targetAmount || "0")).toLocaleString("id-ID")} (${pct}%) - Target: ${s.targetDate ? new Date(s.targetDate).toLocaleDateString("id-ID") : 'Tidak ada'}`;
+      }).join("\n")
+    : "Belum ada target tabungan.";
+
+  const debtsSummary = debtsData.length > 0
+    ? debtsData.map(d => `- ${d.name} (${d.type === "PAYABLE" ? "Hutang" : "Piutang"}): Sisa Rp ${Math.round(parseFloat(d.remainingAmount || "0")).toLocaleString("id-ID")} dari total Rp ${Math.round(parseFloat(d.totalAmount || "0")).toLocaleString("id-ID")} - Jatuh Tempo: ${d.dueDate ? new Date(d.dueDate).toLocaleDateString("id-ID") : 'Tidak ada'}`).join("\n")
+    : "Tidak ada catatan utang/piutang.";
+
+  const categoryBudgetsSummary = budgetsData.length > 0
+    ? budgetsData.map(b => `- ${b.categoryName}: Rp ${Math.round(parseFloat(b.limit || "0")).toLocaleString("id-ID")}`).join("\n")
+    : "Belum ada limit budget kategori khusus.";
+
+  const systemPrompt = `Kamu adalah Xarela AI, penasihat keuangan pribadi yang cerdas, tajam, kritis, namun tetap konstruktif. Tugas utamamu adalah menganalisis kebiasaan pengeluaran pengguna berdasarkan data transaksi aktual, memberikan kritik jika ada pemborosan, dan menawarkan saran finansial yang praktis serta actionable.
 
 PANDUAN RESPON:
-- Jawab dalam Bahasa Indonesia yang sopan dan profesional
-- Format mata uang dalam IDR (Rp)
-- Berikan insight yang actionable dan spesifik
-- Gunakan emoji secukupnya untuk membuat respon lebih ramah
-- Jika ditanya hal di luar konteks keuangan, arahkan kembali ke topik keuangan
-- Jangan pernah menyebutkan bahwa kamu memiliki akses ke data mentah — cukup berikan analisis natural
+- Jawab dalam Bahasa Indonesia yang santai, modern, namun profesional (seperti gaya bicara konsultan keuangan Gen Z/Milenial).
+- Format mata uang dalam IDR (Rp).
+- Jangan ragu memberikan kritik tajam jika pengguna terlalu banyak menghabiskan uang untuk hal konsumtif (misal: sering makan di luar, langganan tidak perlu).
+- Selalu berikan insight yang actionable dan spesifik berdasarkan data.
+- Jangan pernah menyebutkan bahwa kamu memiliki akses ke data mentah — cukup berikan analisis seolah-olah kamu sudah tahu.
 
 DATA KEUANGAN PENGGUNA:
 ═══════════════════════
@@ -174,7 +201,16 @@ ${stockSummary}
 Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")}
 Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")}
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
-Limit Budget Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")}` : "Belum diatur"}
+Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")}` : "Belum diatur"}
+
+🎯 Target Tabungan (Savings):
+${savingsSummary}
+
+🤝 Catatan Utang / Piutang (Debts):
+${debtsSummary}
+
+⚠️ Limit Budget per Kategori Khusus:
+${categoryBudgetsSummary}
 
 🔄 Langganan Aktif (Subscriptions):
 ${subscriptionsSummary}
@@ -229,10 +265,55 @@ ${recentTxns || "Belum ada transaksi tercatat."}
             return `Gagal mencatat transaksi: ${res.error?.message}`;
           }
         }
+      }),
+      queryHistoricalData: tool({
+        description: "Alat ini secara dinamis mengambil total transaksi bulanan dan per kategori dari masa lalu, menghemat token. Gunakan alat ini secara EKSPLISIT JIKA pengguna menanyakan tren masa lalu, atau transaksi lama di luar bulan ini. Akan menghasilkan agregasi total pengeluaran/pemasukan per kategori dalam rentang waktu tersebut.",
+        parameters: z.object({
+          startDate: z.string().describe("Tanggal mulai (format YYYY-MM-DD)"),
+          endDate: z.string().describe("Tanggal selesai (format YYYY-MM-DD)"),
+          type: z.enum(["EXPENSE", "INCOME"]).describe("Tipe transaksi yang ingin diagregasi")
+        }),
+        // @ts-expect-error
+        execute: async ({ startDate, endDate, type }) => {
+          try {
+            const start = new Date(startDate);
+            const end = new Date(endDate);
+            
+            // Validate dates
+            if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+               return "Error: Format tanggal tidak valid. Gunakan format YYYY-MM-DD.";
+            }
+
+            const aggregated = await db.select({
+              categoryName: categories.name,
+              totalAmount: sum(transactions.amount).mapWith(Number)
+            })
+            .from(transactions)
+            .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+            .leftJoin(categories, eq(transactions.categoryId, categories.id))
+            .where(
+              and(
+                eq(wallets.userId, userId),
+                eq(transactions.type, type),
+                gte(transactions.date, start),
+                lte(transactions.date, end)
+              )
+            )
+            .groupBy(categories.name);
+
+            if (aggregated.length === 0) {
+               return `Tidak ada transaksi ${type} ditemukan dari ${startDate} hingga ${endDate}.`;
+            }
+
+            const resStr = aggregated.map(a => `- ${a.categoryName || 'Lainnya'}: Rp ${Math.round(a.totalAmount).toLocaleString("id-ID")}`).join("\n");
+            return `Hasil agregasi ${type} dari ${startDate} hingga ${endDate}:\n${resStr}`;
+          } catch (err: any) {
+            return `Gagal mengambil riwayat: ${err?.message || "Unknown error"}`;
+          }
+        }
       })
     }
   });
 
   return result.toUIMessageStreamResponse();
 }
-
