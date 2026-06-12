@@ -17,7 +17,7 @@ export async function fetchStockPrice(ticker: string): Promise<StockAsset | null
       formattedTicker = `${formattedTicker}.JK`;
     }
 
-    const result = (await yahooFinance.quote(formattedTicker)) as any;
+    const result = (await yahooFinance.quote(formattedTicker)) as { regularMarketPrice?: number, currency?: string };
 
     if (!result || typeof result.regularMarketPrice !== 'number') {
       return null;

@@ -22,7 +22,7 @@ const statusMap: Record<string, { label: string, color: string }> = {
   "HELD_IN_BROKER": { label: "Broker", color: "text-amber-400 bg-amber-400/10 border-amber-400/20" },
 };
 
-const typeIconMap: Record<string, any> = {
+const typeIconMap: Record<string, React.ElementType> = {
   "DIVIDEND": Building2,
   "STAKING": RefreshCw,
   "INTEREST": HandCoins,

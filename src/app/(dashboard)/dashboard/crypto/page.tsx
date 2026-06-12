@@ -127,7 +127,7 @@ export default async function CryptoPage() {
         </BentoCard>
 
         <div className="lg:col-span-1">
-          <PriceAlertList alerts={userAlerts as any} assetType="CRYPTO" />
+          <PriceAlertList alerts={userAlerts as React.ComponentProps<typeof PriceAlertList>["alerts"]} assetType="CRYPTO" />
         </div>
       </div>
     </div>

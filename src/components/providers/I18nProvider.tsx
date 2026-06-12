@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useState, ReactNode } from "react";
 
-type Dictionary = Record<string, any>;
+type Dictionary = Record<string, unknown>;
 export type Locale = "en" | "id";
 
 interface I18nContextType {
@@ -40,7 +40,7 @@ export function I18nProvider({
     let current: unknown = dictionary;
     for (const key of keys) {
       if (current && typeof current === "object" && key in current) {
-        current = current[key];
+        current = (current as Record<string, unknown>)[key];
       } else {
         return keyPath; // fallback to key path if missing
       }

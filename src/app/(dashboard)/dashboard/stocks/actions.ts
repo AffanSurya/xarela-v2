@@ -6,7 +6,6 @@ import { stockAssets } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { fetchStockPrice } from "@/lib/stock-api";
-import { inngest } from "@/inngest/client";
 
 export async function addStockAssetAction(formData: FormData) {
   try {
@@ -44,7 +43,7 @@ export async function addStockAssetAction(formData: FormData) {
     revalidatePath("/dashboard/stocks");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -58,7 +57,7 @@ export async function removeStockAssetAction(id: string) {
     revalidatePath("/dashboard/stocks");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -86,7 +85,7 @@ export async function triggerStockSync() {
     revalidatePath("/dashboard/stocks");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -117,6 +116,6 @@ export async function updateStockAssetAction(formData: FormData) {
     revalidatePath("/dashboard/stocks");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }

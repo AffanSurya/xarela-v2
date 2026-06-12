@@ -161,7 +161,7 @@ export default async function StocksPage() {
         </BentoCard>
 
         <div className="lg:col-span-1">
-          <PriceAlertList alerts={userAlerts as unknown[]} assetType="STOCK" />
+          <PriceAlertList alerts={userAlerts as React.ComponentProps<typeof PriceAlertList>["alerts"]} assetType="STOCK" />
         </div>
       </div>
     </div>
