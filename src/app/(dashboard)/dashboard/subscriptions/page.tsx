@@ -165,7 +165,7 @@ export default async function SubscriptionsPage() {
                   </div>
                   <h3 className="text-lg font-bold text-zinc-300">No Subscriptions Found</h3>
                   <p className="text-sm text-zinc-500 mt-1">
-                    You don't have any active recurring subscriptions to track.
+                    You don&apos;t have any active recurring subscriptions to track.
                   </p>
                 </div>
               )}

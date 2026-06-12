@@ -244,7 +244,7 @@ export function SubscriptionList({
                     <select
                       required
                       value={frequencyInput}
-                      onChange={(e) => setFrequencyInput(e.target.value as any)}
+                      onChange={(e) => setFrequencyInput(e.target.value as 'DAILY' | 'WEEKLY' | 'MONTHLY' | 'YEARLY')}
                       disabled={isPending}
                       className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm"
                     >
@@ -310,7 +310,7 @@ export function SubscriptionList({
             <div className="space-y-1">
               <h4 className="text-xs font-bold text-zinc-300">Stop bleeding money on unused subs.</h4>
               <p className="text-[10px] text-zinc-500 max-w-[220px] leading-relaxed">
-                Track Netflix, Spotify, or other recurring bills to identify where you're wasting cash.
+                Track Netflix, Spotify, or other recurring bills to identify where you&apos;re wasting cash.
               </p>
             </div>
           </div>

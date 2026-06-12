@@ -93,8 +93,8 @@ export function CategoryBudgetList() {
                 ? "text-amber-500" 
                 : "text-zinc-100";
 
-            const IconComponent = b.categoryIcon && (LucideIcons as any)[b.categoryIcon] 
-              ? (LucideIcons as any)[b.categoryIcon] 
+            const IconComponent = b.categoryIcon && (LucideIcons as Record<string, React.ElementType>)[b.categoryIcon] 
+              ? (LucideIcons as Record<string, React.ElementType>)[b.categoryIcon] 
               : Target;
 
             return (

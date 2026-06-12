@@ -67,7 +67,7 @@ const customAdapter = {
 };
 
 export const { handlers, signIn, signOut, auth } = NextAuth({
-  adapter: customAdapter as any,
+  adapter: customAdapter as unknown,
   session: { strategy: "jwt" },
   trustHost: true,
   debug: true,

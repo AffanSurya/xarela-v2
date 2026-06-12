@@ -153,7 +153,7 @@ export default async function StocksPage() {
                 </div>
                 <h3 className="text-lg font-bold text-zinc-300">No Stock Holdings</h3>
                 <p className="text-sm text-zinc-500 mt-1 max-w-md">
-                  Add your first stock to start tracking your portfolio's performance.
+                  Add your first stock to start tracking your portfolio&apos;s performance.
                 </p>
               </div>
             )}
@@ -161,7 +161,7 @@ export default async function StocksPage() {
         </BentoCard>
 
         <div className="lg:col-span-1">
-          <PriceAlertList alerts={userAlerts as any} assetType="STOCK" />
+          <PriceAlertList alerts={userAlerts as unknown[]} assetType="STOCK" />
         </div>
       </div>
     </div>
