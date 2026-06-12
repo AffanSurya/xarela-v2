@@ -11,6 +11,8 @@ export function PrivacyToggle() {
       onClick={togglePrivacy}
       className="p-1.5 text-zinc-400 hover:text-zinc-100 transition-colors rounded-lg hover:bg-white/5"
       title={isPrivate ? "Show Balances" : "Hide Balances"}
+      aria-label="Toggle Privacy Mode"
+      aria-pressed={isPrivate}
     >
       {isPrivate ? (
         <EyeOff className="h-5 w-5" />

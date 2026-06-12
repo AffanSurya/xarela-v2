@@ -73,16 +73,34 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
           {Object.keys(categoryTotals).length === 0 ? (
             <div className="text-center text-zinc-500 text-sm font-medium">No transactions yet</div>
           ) : (
-            <DonutChart
-              data={chartData}
-              category="value"
-              index="name"
-              valueFormatter={valueFormatter}
-              colors={colors}
-              className="h-48 sm:h-56 mt-4"
-              variant="donut"
-              showAnimation={true}
-            />
+            <>
+              <DonutChart
+                data={chartData}
+                category="value"
+                index="name"
+                valueFormatter={valueFormatter}
+                colors={colors}
+                className="h-48 sm:h-56 mt-4"
+                variant="donut"
+                showAnimation={true}
+              />
+              <table className="sr-only" aria-label={isIncome ? "Income by Category Data" : "Expense by Category Data"}>
+                <thead>
+                  <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {chartData.map((item, idx) => (
+                    <tr key={idx}>
+                      <td>{item.name}</td>
+                      <td>{valueFormatter(item.value)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </>
           )}
         </div>
       </div>

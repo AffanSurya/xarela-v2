@@ -84,6 +84,24 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
             showGridLines={true}
             showAnimation={true}
           />
+          <table className="sr-only" aria-label="Monthly Expenses Data">
+            <thead>
+              <tr>
+                <th scope="col">Category</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chartData
+                .filter((item) => item.Kategori.trim() !== "" && item.Nominal > 0)
+                .map((item, idx) => (
+                  <tr key={idx}>
+                    <td>{item.Kategori}</td>
+                    <td>{valueFormatter(item.Nominal)}</td>
+                  </tr>
+                ))}
+            </tbody>
+          </table>
         </div>
       </div>
 

@@ -170,6 +170,22 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
           showAnimation={true}
           curveType="monotone"
         />
+        <table className="sr-only" aria-label={`Net Worth Evolution Data for ${timeRange} range`}>
+          <thead>
+            <tr>
+              <th scope="col">Date</th>
+              <th scope="col">Net Worth</th>
+            </tr>
+          </thead>
+          <tbody>
+            {chartData.map((item, idx) => (
+              <tr key={idx}>
+                <td>{item.Tanggal}</td>
+                <td>{valueFormatter(item["Net Worth"])}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
       </div>
 
       <div className="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-white/5 mt-4">

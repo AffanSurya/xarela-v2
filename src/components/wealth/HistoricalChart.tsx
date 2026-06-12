@@ -81,6 +81,22 @@ export function HistoricalChart({ data, userCurrency }: { data: HistoryData[], u
             showAnimation={true}
             curveType="monotone"
           />
+          <table className="sr-only" aria-label="Historical Net Worth Data">
+            <thead>
+              <tr>
+                <th scope="col">Date</th>
+                <th scope="col">Net Worth</th>
+              </tr>
+            </thead>
+            <tbody>
+              {chartData.map((item, idx) => (
+                <tr key={idx}>
+                  <td>{item.date}</td>
+                  <td>{valueFormatter(item["Net Worth"])}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
       )}
     </BentoCard>
