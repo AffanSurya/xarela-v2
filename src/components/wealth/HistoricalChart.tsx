@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { captureSnapshotAction } from "@/actions/wealth";
 import { useTransition } from "react";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 
 interface HistoryData {
   id: string;
@@ -73,7 +74,8 @@ export function HistoricalChart({ data, userCurrency }: { data: HistoryData[], u
               {isPending ? "Capturing..." : "Update Snapshot"}
             </Button>
           </div>
-          <AreaChart
+          <PrivacyBlur className="w-full mt-4">
+            <AreaChart
             data={chartData}
             index="date"
             categories={["Net Worth"]}
@@ -99,7 +101,8 @@ export function HistoricalChart({ data, userCurrency }: { data: HistoryData[], u
                 </tr>
               ))}
             </tbody>
-          </table>
+            </table>
+          </PrivacyBlur>
         </div>
       )}
     </BentoCard>

@@ -5,6 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
 import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import Confetti from "react-confetti";
 
@@ -183,7 +184,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                       {isCompleted && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
                     </div>
                     <span className="text-xs font-medium text-zinc-400">
-                      {formatCurrency(current)} / {formatCurrency(target)}
+                      <PrivacyMask value={<>{formatCurrency(current)} / {formatCurrency(target)}</>} />
                     </span>
                   </div>
 

@@ -16,6 +16,7 @@ import {
   SubscriptionWithWallet,
 } from "@/actions/subscription";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Calendar, Plus, Trash2, AlertCircle, Loader2 } from "lucide-react";
 
 interface Wallet {
@@ -142,7 +143,7 @@ export function SubscriptionList({
               <>
                 <Calendar className="h-4 w-4 text-rose-500" />
                 <span className="text-xs uppercase font-bold tracking-widest text-rose-500 animate-pulse">
-                  You are bleeding {formatCurrency(monthlyBleed, userCurrency)}/mo on subs
+                  You are bleeding <PrivacyMask value={formatCurrency(monthlyBleed, userCurrency)} />/mo on subs
                 </span>
               </>
             ) : (
@@ -326,7 +327,7 @@ export function SubscriptionList({
                   </span>
                   <div className="flex items-center gap-2">
                     <span className="text-[10px] font-bold text-zinc-300 font-mono">
-                      {formatCurrency(sub.amount, userCurrency)} <span className="text-zinc-500 text-[8px] font-sans font-normal uppercase">/{sub.frequency}</span>
+                      <PrivacyMask value={formatCurrency(sub.amount, userCurrency)} /> <span className="text-zinc-500 text-[8px] font-sans font-normal uppercase">/{sub.frequency}</span>
                     </span>
                     <button
                       onClick={() => handleDeleteSubscription(sub.id)}

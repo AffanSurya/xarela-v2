@@ -15,6 +15,7 @@ import {
   createTransactionAction 
 } from "@/actions/transaction";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -415,7 +416,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                         <span className={`text-xs font-black font-mono ${
                           isIncome ? "text-emerald-400" : "text-rose-400"
                         }`}>
-                          {isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}
+                          <PrivacyMask value={<>{isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}</>} />
                         </span>
                       </TableCell>
 

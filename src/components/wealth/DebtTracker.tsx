@@ -5,6 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { createDebtAction, payDebtAction } from "@/actions/debt";
 import { Briefcase, ArrowUpRight, ArrowDownRight, Plus, AlertCircle, Loader2, CreditCard } from "lucide-react";
 
@@ -154,11 +155,11 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
       <div className="grid grid-cols-2 gap-4 mt-4">
         <div className="bg-rose-950/20 border border-rose-500/20 rounded-2xl p-4 flex flex-col">
           <span className="text-[10px] uppercase font-bold text-rose-400/80 mb-1">Total Payables</span>
-          <span className="text-2xl font-black text-rose-400 font-mono tracking-tight">{formatCurrency(totalPayable, userCurrency)}</span>
+          <span className="text-2xl font-black text-rose-400 font-mono tracking-tight"><PrivacyMask value={formatCurrency(totalPayable, userCurrency)} /></span>
         </div>
         <div className="bg-emerald-950/20 border border-emerald-500/20 rounded-2xl p-4 flex flex-col">
           <span className="text-[10px] uppercase font-bold text-emerald-400/80 mb-1">Total Receivables</span>
-          <span className="text-2xl font-black text-emerald-400 font-mono tracking-tight">{formatCurrency(totalReceivable, userCurrency)}</span>
+          <span className="text-2xl font-black text-emerald-400 font-mono tracking-tight"><PrivacyMask value={formatCurrency(totalReceivable, userCurrency)} /></span>
         </div>
       </div>
 
@@ -186,9 +187,9 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
                   </div>
                   <div className="text-right">
                     <span className={`text-sm font-bold font-mono ${isPayable ? 'text-rose-400' : 'text-emerald-400'}`}>
-                      {formatCurrency(Number(debt.remainingAmount), userCurrency)}
+                      <PrivacyMask value={formatCurrency(Number(debt.remainingAmount), userCurrency)} />
                     </span>
-                    <p className="text-[10px] text-zinc-500 mt-0.5">of {formatCurrency(Number(debt.totalAmount), userCurrency)}</p>
+                    <p className="text-[10px] text-zinc-500 mt-0.5">of <PrivacyMask value={formatCurrency(Number(debt.totalAmount), userCurrency)} /></p>
                   </div>
                 </div>
                 

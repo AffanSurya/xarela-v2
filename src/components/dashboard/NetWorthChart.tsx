@@ -5,6 +5,7 @@ import { LineChart } from "@tremor/react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 
 interface HistoricalData {
   id: string;
@@ -157,7 +158,7 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
         </div>
       </div>
 
-      <div className="flex-1 mt-4 relative min-h-[260px]">
+      <PrivacyBlur className="flex-1 mt-4 relative min-h-[260px]">
         <LineChart
           className="h-72 mt-4 w-full"
           data={chartData}
@@ -186,7 +187,7 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
             ))}
           </tbody>
         </table>
-      </div>
+      </PrivacyBlur>
 
       <div className="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-white/5 mt-4">
         <span>Portfolio Assets Trend</span>

@@ -7,6 +7,7 @@ import { Percent, Plus, Receipt } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 
 interface Transaction {
   id: string;
@@ -94,7 +95,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
               />
             </div>
           ) : (
-            <>
+            <PrivacyBlur className="w-full">
               <BarChart
                 className="h-72 mt-4 w-full"
                 data={chartData}
@@ -124,7 +125,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
                     ))}
                 </tbody>
               </table>
-            </>
+            </PrivacyBlur>
           )}
         </div>
       </div>

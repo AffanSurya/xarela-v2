@@ -7,6 +7,7 @@ import { PieChart, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 
 interface Transaction {
   id: string;
@@ -91,7 +92,7 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
               />
             </div>
           ) : (
-            <>
+            <PrivacyBlur className="w-full">
               <DonutChart
                 data={chartData}
                 category="value"
@@ -118,7 +119,7 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
                   ))}
                 </tbody>
               </table>
-            </>
+            </PrivacyBlur>
           )}
         </div>
       </div>
