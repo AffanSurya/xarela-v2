@@ -17,6 +17,7 @@ import { CreateTransactionModal } from "@/components/dashboard/CreateTransaction
 import { SavingsGoals } from "@/components/wealth/SavingsGoals";
 import { DebtTracker } from "@/components/wealth/DebtTracker";
 import { WealthOverviewCard } from "@/components/dashboard/WealthOverviewCard";
+import { DashboardTabs } from "@/components/dashboard/DashboardTabs";
 
 import { 
   BalanceSkeleton, 
@@ -72,64 +73,78 @@ export default async function DashboardPage() {
         <IntelligentReportModal />
       </div>
 
-      {/* Bento Grid — mobile-first: 1 col → md: 2 col → lg: 4 col */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <div className="flex flex-col xl:flex-row gap-6">
+        {/* Left Side: Tabbed Bento Grid */}
+        <div className="flex-1 min-w-0">
+          <DashboardTabs 
+            overviewTab={
+              <Suspense fallback={
+                <>
+                  <BalanceSkeleton />
+                  <QuickSyncSkeleton />
+                  <BudgetTrackerSkeleton />
+                  <BudgetTrackerSkeleton />
+                  <BalanceSkeleton />
+                </>
+              }>
+                <OverviewSection userId={userId} userCurrency={userCurrency} />
+              </Suspense>
+            }
+            analyticsTab={
+              <>
+                {/* Card 4: Net Worth Chart */}
+                <Suspense fallback={<NetWorthChartSkeleton />}>
+                  <NetWorthSection userCurrency={userCurrency} />
+                </Suspense>
 
-        {/* Overview Section (Cards 1 to 3.5) */}
-        <Suspense fallback={
-          <>
-            <BalanceSkeleton />
-            <QuickSyncSkeleton />
-            <BudgetTrackerSkeleton />
-            <BudgetTrackerSkeleton />
-            <BalanceSkeleton />
-          </>
-        }>
-          <OverviewSection userId={userId} userCurrency={userCurrency} />
-        </Suspense>
+                {/* Card 5: Expense Bar Chart */}
+                <Suspense fallback={<ExpenseBarChartSkeleton />}>
+                  <ExpenseChartSection userCurrency={userCurrency} />
+                </Suspense>
 
-        {/* Card 4: Net Worth Chart */}
-        <Suspense fallback={<NetWorthChartSkeleton />}>
-          <NetWorthSection userCurrency={userCurrency} />
-        </Suspense>
+                {/* Card 5.1 + 5.2: Donut Charts */}
+                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
+                  <Suspense fallback={<DonutChartSkeleton />}>
+                    <DonutSection type="INCOME" userCurrency={userCurrency} />
+                  </Suspense>
+                  <Suspense fallback={<DonutChartSkeleton />}>
+                    <DonutSection type="EXPENSE" userCurrency={userCurrency} />
+                  </Suspense>
+                </div>
 
-        {/* Card 5: Expense Bar Chart */}
-        <Suspense fallback={<ExpenseBarChartSkeleton />}>
-          <ExpenseChartSection userCurrency={userCurrency} />
-        </Suspense>
+                {/* Card 6: Transaction History */}
+                <Suspense fallback={<GenericListSkeleton />}>
+                  <TransactionListSection userCurrency={userCurrency} />
+                </Suspense>
+              </>
+            }
+            liabilitiesTab={
+              <>
+                {/* Card 7: Subscriptions Monitor */}
+                <Suspense fallback={<GenericListSkeleton />}>
+                  <SubscriptionListSection userCurrency={userCurrency} />
+                </Suspense>
 
-        {/* Card 5.1 + 5.2: Donut Charts */}
-        <div className="col-span-1 sm:col-span-2 lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
-          <Suspense fallback={<DonutChartSkeleton />}>
-            <DonutSection type="INCOME" userCurrency={userCurrency} />
-          </Suspense>
-          <Suspense fallback={<DonutChartSkeleton />}>
-            <DonutSection type="EXPENSE" userCurrency={userCurrency} />
-          </Suspense>
+                {/* Card 7.5: Savings & Debts */}
+                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  <Suspense fallback={<GenericListSkeleton />}>
+                    <SavingsSection userCurrency={userCurrency} />
+                  </Suspense>
+                  <Suspense fallback={<GenericListSkeleton />}>
+                    <DebtSection userCurrency={userCurrency} />
+                  </Suspense>
+                </div>
+              </>
+            }
+          />
         </div>
 
-        {/* Card 6: Transaction History */}
-        <Suspense fallback={<GenericListSkeleton />}>
-          <TransactionListSection userCurrency={userCurrency} />
-        </Suspense>
-
-        {/* Card 7: Subscriptions Monitor */}
-        <Suspense fallback={<GenericListSkeleton />}>
-          <SubscriptionListSection userCurrency={userCurrency} />
-        </Suspense>
-
-        {/* Card 7.5: Savings & Debts */}
-        <div className="col-span-1 sm:col-span-2 lg:col-span-2 grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <Suspense fallback={<GenericListSkeleton />}>
-            <SavingsSection userCurrency={userCurrency} />
-          </Suspense>
-          <Suspense fallback={<GenericListSkeleton />}>
-            <DebtSection userCurrency={userCurrency} />
-          </Suspense>
+        {/* Right Side: Pinned AI Chat (Sticky) */}
+        <div className="w-full xl:w-[400px] shrink-0">
+          <div className="sticky top-6">
+            <AiChat />
+          </div>
         </div>
-
-        {/* Card 8: AI Chat */}
-        <AiChat />
       </div>
     </div>
   );

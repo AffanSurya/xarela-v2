@@ -61,7 +61,7 @@ export function AiChat() {
   };
 
   return (
-    <BentoCard className="sm:col-span-2 lg:col-span-4 flex flex-col h-[550px]">
+    <BentoCard className="flex flex-col h-[600px] xl:h-[calc(100vh-100px)] xl:max-h-[850px] w-full">
       {/* Header */}
       <div className="flex items-center justify-between pb-4 border-b border-white/5 shrink-0">
         <div className="flex items-center gap-2">
