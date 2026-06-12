@@ -76,7 +76,7 @@ export async function registerAction(
     }
 
     return { success: true };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: { code: "INTERNAL_ERROR", message: "An unexpected error occurred." },

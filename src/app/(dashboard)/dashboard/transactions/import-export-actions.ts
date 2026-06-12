@@ -177,7 +177,7 @@ export async function importTransactionsExcel(formData: FormData) {
     console.error("Failed to import excel", error);
     return {
       success: false,
-      error: { code: "INTERNAL_ERROR", message: error.message || "Failed to process excel file" },
+      error: { code: "INTERNAL_ERROR", message: (error instanceof Error ? error.message : String(error)) || "Failed to process excel file" },
     };
   }
 }

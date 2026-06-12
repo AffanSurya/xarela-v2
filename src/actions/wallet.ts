@@ -80,7 +80,7 @@ export async function createWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newWallet };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: {
@@ -122,7 +122,7 @@ export async function getWalletsAction(): Promise<ActionResponse<(typeof wallets
     const allWallets = [...myWallets, ...sharedWallets].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
 
     return { success: true, data: allWallets };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: {
@@ -210,7 +210,7 @@ export async function updateWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: updatedWallet };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: {
@@ -262,7 +262,7 @@ export async function deleteWalletAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: {
@@ -385,7 +385,7 @@ export async function adjustWalletBalanceAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: result };
-  } catch (_err) {
+  } catch (err) {
     return {
       success: false,
       error: {
@@ -417,7 +417,7 @@ export async function generateWalletInviteAction(walletId: string, role: "VIEWER
     });
 
     return { success: true, data: token };
-  } catch (_err) {
+  } catch (err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -448,7 +448,7 @@ export async function acceptWalletInviteAction(token: string): Promise<ActionRes
 
       return { success: true };
     });
-  } catch (_err) {
+  } catch (err) {
     return { success: false, error: { code: "INVITE_ERROR", message: getErrorMessage(err) } };
   }
 }

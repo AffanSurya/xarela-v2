@@ -66,8 +66,8 @@ export function ImportExportTransactions() {
         } else {
           alert(`Export failed: ${res.error?.message}`);
         }
-      } catch (_e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         alert("Failed to export.");
       }
     });
@@ -88,8 +88,8 @@ export function ImportExportTransactions() {
         } else {
           alert(`Import failed: ${res.error?.message}`);
         }
-      } catch (_e) {
-        console.error(e);
+      } catch (err) {
+        console.error(err);
         alert("Failed to import transactions.");
       } finally {
         if (fileInputRef.current) {

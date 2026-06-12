@@ -17,7 +17,7 @@ export async function getExchangeRate(from: string, to: string): Promise<number>
     }
     
     return 1;
-  } catch (_err) {
+  } catch (err) {
     console.error("Forex fetch error:", err);
     return 1;
   }

@@ -40,7 +40,7 @@ export async function addCryptoConnection(formData: FormData) {
     return { success: true };
   } catch (error: unknown) {
     console.error("Failed to add connection", error);
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -54,7 +54,7 @@ export async function removeCryptoConnection(connectionId: string) {
     revalidatePath("/dashboard/crypto");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
 
@@ -71,6 +71,6 @@ export async function triggerCryptoSync() {
     revalidatePath("/dashboard/crypto");
     return { success: true };
   } catch (error: unknown) {
-    return { success: false, error: error.message };
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }

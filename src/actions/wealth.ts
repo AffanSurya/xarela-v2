@@ -140,7 +140,7 @@ export async function ensureDailySnapshotAction(): Promise<void> {
     if (existing.length === 0) {
       await captureSnapshotAction();
     }
-  } catch (_err) {
-    console.error("Failed to ensure daily snapshot:", _err);
+  } catch (err) {
+    console.error("Failed to ensure daily snapshot:", err);
   }
 }

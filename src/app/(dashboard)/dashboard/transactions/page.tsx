@@ -35,7 +35,16 @@ export default async function TransactionsPage() {
     .from(categoriesTable)
     .where(eq(categoriesTable.userId, session.user.id));
 
-  let recentTransactions: unknown[] = [];
+  let recentTransactions: {
+    id: string;
+    amount: string;
+    type: string;
+    description: string | null;
+    date: Date;
+    walletName: string | null;
+    categoryName: string | null;
+    categoryIcon: string | null;
+  }[] = [];
   
   if (walletIds.length > 0) {
     // Left join with wallets and categories

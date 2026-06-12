@@ -308,7 +308,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
             const resStr = aggregated.map(a => `- ${a.categoryName || 'Lainnya'}: Rp ${Math.round(a.totalAmount).toLocaleString("id-ID")}`).join("\n");
             return `Hasil agregasi ${type} dari ${startDate} hingga ${endDate}:\n${resStr}`;
           } catch (err: unknown) {
-            return `Gagal mengambil riwayat: ${err?.message || "Unknown error"}`;
+            return `Gagal mengambil riwayat: ${(err instanceof Error ? err.message : String(err)) || "Unknown error"}`;
           }
         }
       })

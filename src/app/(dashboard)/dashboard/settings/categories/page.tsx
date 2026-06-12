@@ -59,8 +59,8 @@ export default async function CategoriesPage() {
           <div className="divide-y divide-white/5">
             {userCategories.map((category) => {
               const isIncome = category.type === "INCOME";
-              const IconComponent = category.icon && (LucideIcons as Record<string, React.ElementType>)[category.icon]
-                ? (LucideIcons as Record<string, React.ElementType>)[category.icon]
+              const IconComponent = category.icon && (LucideIcons as unknown as Record<string, React.ElementType>)[category.icon]
+                ? (LucideIcons as unknown as Record<string, React.ElementType>)[category.icon]
                 : (isIncome ? ArrowDownRight : ArrowUpRight);
 
               return (

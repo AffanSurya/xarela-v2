@@ -172,7 +172,7 @@ export function CsvImportModal({ wallets, categories }: { wallets: Wallet[], cat
       
       setParsedData(mapped);
       setStep(3);
-    } catch (_err) {
+    } catch (err) {
       setErrorMsg("Error parsing mapped data. Check column selections.");
     }
   };

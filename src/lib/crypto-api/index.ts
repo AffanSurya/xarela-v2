@@ -123,7 +123,7 @@ export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
       let data;
       try {
         data = JSON.parse(text);
-      } catch (_err) {
+      } catch (err) {
         return; // Not JSON
       }
 
