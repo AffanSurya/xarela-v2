@@ -158,13 +158,17 @@
   .dark .dark\:shadow-dark-tremor-dropdown { @apply !shadow-[0_0_15px_rgba(0,0,0,0.5)]; }
 
   /* Tremor Dynamic Color Safelist */
-  .bg-emerald-500 { @apply !bg-emerald-500; }
-  .text-emerald-500 { @apply !text-emerald-500; }
-  .fill-emerald-500 { @apply !fill-emerald-500; }
-  .stroke-emerald-500 { @apply !stroke-emerald-500; }
-  
-  .bg-rose-500 { @apply !bg-rose-500; }
-  .text-rose-500 { @apply !text-rose-500; }
-  .fill-rose-500 { @apply !fill-rose-500; }
-  .stroke-rose-500 { @apply !stroke-rose-500; }
+  .bg-emerald-500 { @apply !bg-emerald-500; } .text-emerald-500 { @apply !text-emerald-500; } .fill-emerald-500 { @apply !fill-emerald-500; } .stroke-emerald-500 { @apply !stroke-emerald-500; }
+  .bg-teal-500 { @apply !bg-teal-500; } .text-teal-500 { @apply !text-teal-500; } .fill-teal-500 { @apply !fill-teal-500; } .stroke-teal-500 { @apply !stroke-teal-500; }
+  .bg-cyan-500 { @apply !bg-cyan-500; } .text-cyan-500 { @apply !text-cyan-500; } .fill-cyan-500 { @apply !fill-cyan-500; } .stroke-cyan-500 { @apply !stroke-cyan-500; }
+  .bg-sky-500 { @apply !bg-sky-500; } .text-sky-500 { @apply !text-sky-500; } .fill-sky-500 { @apply !fill-sky-500; } .stroke-sky-500 { @apply !stroke-sky-500; }
+  .bg-blue-500 { @apply !bg-blue-500; } .text-blue-500 { @apply !text-blue-500; } .fill-blue-500 { @apply !fill-blue-500; } .stroke-blue-500 { @apply !stroke-blue-500; }
+  .bg-indigo-500 { @apply !bg-indigo-500; } .text-indigo-500 { @apply !text-indigo-500; } .fill-indigo-500 { @apply !fill-indigo-500; } .stroke-indigo-500 { @apply !stroke-indigo-500; }
+
+  .bg-rose-500 { @apply !bg-rose-500; } .text-rose-500 { @apply !text-rose-500; } .fill-rose-500 { @apply !fill-rose-500; } .stroke-rose-500 { @apply !stroke-rose-500; }
+  .bg-orange-500 { @apply !bg-orange-500; } .text-orange-500 { @apply !text-orange-500; } .fill-orange-500 { @apply !fill-orange-500; } .stroke-orange-500 { @apply !stroke-orange-500; }
+  .bg-amber-500 { @apply !bg-amber-500; } .text-amber-500 { @apply !text-amber-500; } .fill-amber-500 { @apply !fill-amber-500; } .stroke-amber-500 { @apply !stroke-amber-500; }
+  .bg-yellow-500 { @apply !bg-yellow-500; } .text-yellow-500 { @apply !text-yellow-500; } .fill-yellow-500 { @apply !fill-yellow-500; } .stroke-yellow-500 { @apply !stroke-yellow-500; }
+  .bg-red-500 { @apply !bg-red-500; } .text-red-500 { @apply !text-red-500; } .fill-red-500 { @apply !fill-red-500; } .stroke-red-500 { @apply !stroke-red-500; }
+  .bg-pink-500 { @apply !bg-pink-500; } .text-pink-500 { @apply !text-pink-500; } .fill-pink-500 { @apply !fill-pink-500; } .stroke-pink-500 { @apply !stroke-pink-500; }
 }

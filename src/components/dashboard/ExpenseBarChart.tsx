@@ -103,7 +103,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
                 categories={["Nominal"]}
                 colors={["rose"]}
                 valueFormatter={valueFormatter}
-                yAxisWidth={150}
+                yAxisWidth={80}
                 showGridLines={true}
                 showAnimation={true}
               />
@@ -130,8 +130,8 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
         </div>
       </div>
 
-      <div className="bg-rose-950/20 border border-rose-900/20 rounded-xl p-3 mt-4">
-        <p className="text-[11px] text-rose-400 font-medium leading-normal">
+      <div className="bg-rose-950/40 border border-rose-500/20 rounded-xl p-3 mt-4">
+        <p className="text-[11px] text-rose-300 font-medium leading-normal">
           Warning: Subscriptions charge auto-pay rollovers will increment recurring ledger expenses dynamically.
         </p>
       </div>

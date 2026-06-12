@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { DonutChart } from "@tremor/react";
+import { DonutChart, Legend } from "@tremor/react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { PieChart, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -102,6 +102,11 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
                 className="h-48 sm:h-56 mt-4"
                 variant="donut"
                 showAnimation={true}
+              />
+              <Legend
+                categories={chartData.map((d) => d.name)}
+                colors={colors}
+                className="mt-6 flex justify-center w-full"
               />
               <table className="sr-only" aria-label={isIncome ? "Income by Category Data" : "Expense by Category Data"}>
                 <thead>
