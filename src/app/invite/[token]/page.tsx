@@ -5,7 +5,9 @@ import { walletInvites, wallets, users } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { AcceptInviteButton } from "./AcceptInviteButton";
 
-export default async function InvitePage({ params }: { params: { token: string } }) {
+export default async function InvitePage(props: { params: Promise<{ token: string }> }) {
+  const params = await props.params;
+  
   const session = await auth();
   if (!session?.user?.id) {
     redirect(`/api/auth/signin?callbackUrl=/invite/${params.token}`);
