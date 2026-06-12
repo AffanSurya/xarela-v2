@@ -19,6 +19,12 @@ import {
 } from "lucide-react";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { useEffect, useState } from "react";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "@/components/ui/dropdown-menu";
 
 export default function Home() {
   const { t, locale, setLocale } = useI18n();
@@ -78,26 +84,30 @@ export default function Home() {
           </nav>
 
           <div className="flex items-center gap-4">
-            <div className="relative group flex items-center">
-              <Button variant="ghost" size="sm" className="text-zinc-400 hover:text-white flex items-center gap-1.5 px-2">
-                <Globe className="h-4 w-4" />
-                <span className="uppercase text-[10px] font-bold">{locale}</span>
-              </Button>
-              <div className="absolute top-full right-0 mt-2 w-32 bg-zinc-950 border border-white/10 rounded-xl p-1 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto transition-all shadow-xl z-50">
-                <button 
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button variant="ghost" size="sm" className="text-zinc-400 hover:text-white flex items-center gap-1.5 px-2" aria-label="Select Language">
+                    <Globe className="h-4 w-4" />
+                    <span className="uppercase text-[10px] font-bold">{locale}</span>
+                  </Button>
+                }
+              />
+              <DropdownMenuContent align="end" className="w-32 bg-zinc-950 border border-white/10 rounded-xl p-1 shadow-xl z-50 text-zinc-300">
+                <DropdownMenuItem
                   onClick={() => setLocale("en")}
-                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors ${locale === "en" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
+                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer focus:bg-white/5 focus:text-white ${locale === "en" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
                 >
                   English
-                </button>
-                <button 
+                </DropdownMenuItem>
+                <DropdownMenuItem
                   onClick={() => setLocale("id")}
-                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors ${locale === "id" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
+                  className={`w-full text-left px-3 py-2 text-xs rounded-lg transition-colors cursor-pointer focus:bg-white/5 focus:text-white ${locale === "id" ? "bg-emerald-500/10 text-emerald-400 font-bold" : "text-zinc-400 hover:bg-white/5 hover:text-white"}`}
                 >
                   Indonesia
-                </button>
-              </div>
-            </div>
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <Link href={isLoggedIn ? "/dashboard" : "/api/auth/signin?callbackUrl=/dashboard"}>
               <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-zinc-400 hover:text-white">
@@ -140,12 +150,16 @@ export default function Home() {
             {t("home.description")}
           </p>
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-            <Button size="lg" className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-8 py-6 rounded-full flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
-              {t("home.start_tracking")} <ChevronRight className="size-4" />
-            </Button>
-            <Button size="lg" variant="outline" className="w-full sm:w-auto text-zinc-300 border-white/10 hover:bg-white/5 font-semibold px-8 py-6 rounded-full">
-              {t("home.view_architecture")}
-            </Button>
+            <Link href="/dashboard" className="w-full sm:w-auto flex">
+              <Button size="lg" className="w-full bg-emerald-500 hover:bg-emerald-400 text-black font-bold px-8 py-6 rounded-full flex items-center justify-center gap-2 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+                {t("home.start_tracking")} <ChevronRight className="size-4" />
+              </Button>
+            </Link>
+            <a href="#stack" className="w-full sm:w-auto flex">
+              <Button size="lg" variant="outline" className="w-full text-zinc-300 border-white/10 hover:bg-white/5 font-semibold px-8 py-6 rounded-full">
+                {t("home.view_architecture")}
+              </Button>
+            </a>
           </div>
         </section>
 
