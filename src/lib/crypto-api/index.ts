@@ -23,12 +23,12 @@ export async function getBinanceBalances(apiKey: string, apiSecret: string): Pro
       
       const data = await res.json();
       return data.balances
-        .filter((b: any) => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0)
-        .map((b: any) => ({
+        .filter((b: unknown) => parseFloat(b.free) > 0 || parseFloat(b.locked) > 0)
+        .map((b: unknown) => ({
           symbol: b.asset,
           balance: parseFloat(b.free) + parseFloat(b.locked)
         }));
-    } catch (e: any) {
+    } catch (e: unknown) {
       if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
         console.error(`Binance error on ${baseUrl}:`, e.message || e);
       }
@@ -72,7 +72,7 @@ export async function getBybitBalances(apiKey: string, apiSecret: string): Promi
         });
       }
       return assets;
-    } catch (e: any) {
+    } catch (e: unknown) {
       if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
         console.error(`Bybit error on ${baseUrl}:`, e.message || e);
       }
@@ -119,7 +119,7 @@ export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
       let data;
       try {
         data = JSON.parse(text);
-      } catch (err) {
+      } catch (_err) {
         return; // Not JSON
       }
 
@@ -132,7 +132,7 @@ export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
         const current = symbolMap.get(chain.symbol) || 0;
         symbolMap.set(chain.symbol, current + balance);
       }
-    } catch (e: any) {
+    } catch (e: unknown) {
       if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
         console.error(`EVM error on ${chain.rpc}:`, e.message || e);
       }
@@ -162,7 +162,7 @@ export async function getTonBalances(address: string): Promise<CryptoAsset[]> {
       return [{ symbol: 'TON', balance: balanceTon }];
     }
     return [];
-  } catch (e: any) {
+  } catch (e: unknown) {
     if (e.name !== 'TimeoutError' && e.name !== 'AbortError') {
       console.error("TON error:", e.message || e);
     }
@@ -196,7 +196,7 @@ export async function fetchCryptoPrices(symbols: string[]): Promise<Record<strin
     prices['USDT'] = 1.0;
     prices['USDC'] = 1.0;
     return prices;
-  } catch (e) {
+  } catch (_e) {
     console.error("Price fetch error", e);
     return {};
   }

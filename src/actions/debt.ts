@@ -87,7 +87,7 @@ export async function createDebtAction(rawData: z.infer<typeof CreateDebtSchema>
 
     revalidatePath("/dashboard");
     return { success: true, data: debt };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -99,7 +99,7 @@ export async function getDebtsAction(): Promise<ActionResponse<(typeof debts.$in
 
     const userDebts = await db.select().from(debts).where(eq(debts.userId, session.user.id)).orderBy(debts.createdAt);
     return { success: true, data: userDebts };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -169,7 +169,7 @@ export async function payDebtAction(rawData: z.infer<typeof PayDebtSchema>): Pro
 
     revalidatePath("/dashboard");
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }

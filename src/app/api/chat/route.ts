@@ -273,7 +273,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
           endDate: z.string().describe("Tanggal selesai (format YYYY-MM-DD)"),
           type: z.enum(["EXPENSE", "INCOME"]).describe("Tipe transaksi yang ingin diagregasi")
         }),
-        // @ts-expect-error
+        // @ts-expect-error: SDK mismatch
         execute: async ({ startDate, endDate, type }) => {
           try {
             const start = new Date(startDate);
@@ -307,7 +307,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
 
             const resStr = aggregated.map(a => `- ${a.categoryName || 'Lainnya'}: Rp ${Math.round(a.totalAmount).toLocaleString("id-ID")}`).join("\n");
             return `Hasil agregasi ${type} dari ${startDate} hingga ${endDate}:\n${resStr}`;
-          } catch (err: any) {
+          } catch (err: unknown) {
             return `Gagal mengambil riwayat: ${err?.message || "Unknown error"}`;
           }
         }

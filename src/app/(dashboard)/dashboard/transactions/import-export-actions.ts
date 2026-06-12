@@ -42,7 +42,7 @@ export async function importTransactionsExcel(formData: FormData) {
     const text = await file.text();
     const result = Papa.parse(text, { header: true, skipEmptyLines: true, dynamicTyping: true });
     
-    const rawData = result.data as any[];
+    const rawData = result.data as unknown[];
 
     if (!rawData || rawData.length === 0) {
       return {
@@ -173,7 +173,7 @@ export async function importTransactionsExcel(formData: FormData) {
     revalidatePath("/dashboard");
 
     return { success: true, data: { count: transactionsToInsert.length } };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to import excel", error);
     return {
       success: false,
@@ -232,7 +232,7 @@ export async function exportTransactionsToExcel() {
     }));
 
     return { success: true, data: excelData };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Failed to export excel", error);
     return {
       success: false,

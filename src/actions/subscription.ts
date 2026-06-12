@@ -98,7 +98,7 @@ export async function createSubscriptionAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newSubscription };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -142,7 +142,7 @@ export async function getSubscriptionsAction(): Promise<ActionResponse<Subscript
       .orderBy(subscriptions.nextBillingDate);
 
     return { success: true, data: userSubs };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -194,7 +194,7 @@ export async function deleteSubscriptionAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {

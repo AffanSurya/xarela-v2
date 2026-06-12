@@ -27,23 +27,24 @@ export function IntelligentReportModal() {
 
   const isLoading = status === "submitted" || status === "streaming";
 
-  useEffect(() => {
-    // Only auto-trigger when modal is opened for the first time
-    if (open && !hasTriggered) {
-      setHasTriggered(true);
-      setMessages([]); // Clear previous messages if any
-      sendMessage({
-        text:
-          "Buatkan Laporan Keuangan Bulanan singkat berdasarkan data transaksiku. Fokus pada:\n1. **Ringkasan**: Analisis singkat pemasukan vs pengeluaran.\n2. **Kritik Pengeluaran**: Sebutkan kategori terborosku dan berikan kritik tajam jika aku terlalu konsumtif.\n3. **Saran Finansial**: Berikan 3 saran perbaikan yang sangat praktis dan actionable untuk bulan depan.\n\nGunakan format Markdown (huruf tebal, bullet points, atau tabel) agar mudah dibaca.",
-      });
-    }
-  }, [open, hasTriggered, sendMessage, setMessages]);
+  // AI logic is now triggered directly by the button onClick
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger 
         render={
-          <Button className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl flex items-center gap-2 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_20px_rgba(16,185,129,0.5)]" />
+          <Button 
+            onClick={() => {
+              if (!hasTriggered) {
+                setHasTriggered(true);
+                setMessages([]);
+                sendMessage({
+                  text: "Buatkan Laporan Keuangan Bulanan singkat berdasarkan data transaksiku. Fokus pada:\n1. **Ringkasan**: Analisis singkat pemasukan vs pengeluaran.\n2. **Kritik Pengeluaran**: Sebutkan kategori terborosku dan berikan kritik tajam jika aku terlalu konsumtif.\n3. **Saran Finansial**: Berikan 3 saran perbaikan yang sangat praktis dan actionable untuk bulan depan.\n\nGunakan format Markdown (huruf tebal, bullet points, atau tabel) agar mudah dibaca.",
+                });
+              }
+            }}
+            className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl flex items-center gap-2 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.3)] hover:shadow-[0_0_20px_rgba(16,185,129,0.5)]"
+          />
         }
       >
         <Sparkles className="h-4 w-4" />
@@ -71,8 +72,10 @@ export function IntelligentReportModal() {
           )}
 
           {messages.map((m) => {
-            const textParts = m.parts?.filter((p: any) => p.type === "text") || [];
-            const textContent = textParts.map((p: any) => p.text).join("\n");
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const parts = m.parts as any[];
+            const textParts = parts?.filter((p) => p.type === "text") || [];
+            const textContent = textParts.map((p) => p.text).join("\n");
             
             // We only show the assistant's response to keep it clean (hide the user prompt)
             if (m.role === "user" || !textContent) return null;

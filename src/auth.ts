@@ -18,7 +18,7 @@ const baseAdapter = DrizzleAdapter(db, {
 
 const customAdapter = {
   ...baseAdapter,
-  async createUser(user: any) {
+  async createUser(user: unknown) {
     const createdUser = await baseAdapter.createUser!({
       ...user,
       email: encryptDeterministic(user.email),
@@ -42,11 +42,11 @@ const customAdapter = {
     const user = await baseAdapter.getUser!(id);
     return user ? { ...user, email: decryptDeterministic(user.email) } : null;
   },
-  async getUserByAccount(provider_providerAccountId: any) {
+  async getUserByAccount(provider_providerAccountId: unknown) {
     const user = await baseAdapter.getUserByAccount!(provider_providerAccountId);
     return user ? { ...user, email: decryptDeterministic(user.email) } : null;
   },
-  async updateUser(user: any) {
+  async updateUser(user: unknown) {
     const dataToUpdate = { ...user };
     if (dataToUpdate.email) {
       dataToUpdate.email = encryptDeterministic(dataToUpdate.email);

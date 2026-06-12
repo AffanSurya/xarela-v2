@@ -2,7 +2,7 @@ import { SavingsGoalsClient } from "./SavingsGoalsClient";
 
 interface SavingsGoalsProps {
   userCurrency: string;
-  initialGoals: any[];
+  initialGoals: unknown[];
 }
 
 export function SavingsGoals({ userCurrency, initialGoals }: SavingsGoalsProps) {

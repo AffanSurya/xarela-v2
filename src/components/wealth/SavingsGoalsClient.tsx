@@ -43,11 +43,14 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
   const [windowDimensions, setWindowDimensions] = React.useState({ width: 0, height: 0 });
 
   React.useEffect(() => {
-    setWindowDimensions({ width: window.innerWidth, height: window.innerHeight });
-    const stored = localStorage.getItem("xarela_celebrated_goals");
-    if (stored) {
-      setCelebratedGoals(new Set(JSON.parse(stored)));
-    }
+    const timer = setTimeout(() => {
+      setWindowDimensions({ width: window.innerWidth, height: window.innerHeight });
+      const stored = localStorage.getItem("xarela_celebrated_goals");
+      if (stored) {
+        setCelebratedGoals(new Set(JSON.parse(stored)));
+      }
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   React.useEffect(() => {
@@ -64,10 +67,13 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
     });
 
     if (newCelebrated) {
-      setCelebratedGoals(currentCelebrated);
-      localStorage.setItem("xarela_celebrated_goals", JSON.stringify(Array.from(currentCelebrated)));
-      setShowConfetti(true);
-      setTimeout(() => setShowConfetti(false), 8000); // Run confetti for 8 seconds
+      const timer = setTimeout(() => {
+        setCelebratedGoals(currentCelebrated);
+        localStorage.setItem("xarela_celebrated_goals", JSON.stringify(Array.from(currentCelebrated)));
+        setShowConfetti(true);
+        setTimeout(() => setShowConfetti(false), 8000); // Run confetti for 8 seconds
+      }, 0);
+      return () => clearTimeout(timer);
     }
   }, [optGoals, celebratedGoals]);
 

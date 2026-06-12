@@ -117,7 +117,7 @@ export async function createTransactionAction(
       }
 
       // 3. Update the wallet balance atomatically & Insert transaction(s)
-      let transactionToReturn: any;
+      let transactionToReturn: unknown;
 
       if (type === "EXPENSE") {
         await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
@@ -235,7 +235,7 @@ export async function createTransactionAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newTransaction.transaction, anomalyDetected: newTransaction.anomalyDetected };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -290,7 +290,7 @@ export async function getTransactionsAction(
       .orderBy(desc(transactions.date));
 
     return { success: true, data: userTransactions };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -357,7 +357,7 @@ export async function deleteTransactionAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -433,7 +433,7 @@ export async function bulkImportTransactionsAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: { importedCount: items.length } };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }

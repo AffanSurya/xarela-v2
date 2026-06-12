@@ -17,7 +17,7 @@ export function ImportExportTransactions() {
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const downloadCSV = (data: any[], filename: string) => {
+  const downloadCSV = (data: unknown[], filename: string) => {
     const csv = Papa.unparse(data);
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const link = document.createElement("a");
@@ -66,7 +66,7 @@ export function ImportExportTransactions() {
         } else {
           alert(`Export failed: ${res.error?.message}`);
         }
-      } catch (e) {
+      } catch (_e) {
         console.error(e);
         alert("Failed to export.");
       }
@@ -88,7 +88,7 @@ export function ImportExportTransactions() {
         } else {
           alert(`Import failed: ${res.error?.message}`);
         }
-      } catch (e) {
+      } catch (_e) {
         console.error(e);
         alert("Failed to import transactions.");
       } finally {

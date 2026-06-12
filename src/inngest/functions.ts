@@ -91,7 +91,7 @@ export const processSubscriptions = inngest.createFunction(
 
             return { subId: sub.id, success: true };
           });
-        } catch (err) {
+        } catch (_err) {
           const errMsg = err instanceof Error ? err.message : "Unknown database error";
           return { subId: sub.id, success: false, reason: errMsg };
         }
@@ -116,7 +116,7 @@ export const syncCryptoBalances = inngest.createFunction(
       return db.select().from(cryptoConnections);
     });
 
-    const allAssets: any[] = [];
+    const allAssets: unknown[] = [];
     
     for (const conn of connections) {
       const assets = await step.run(`fetch-balance-${conn.id}`, async () => {
@@ -126,7 +126,7 @@ export const syncCryptoBalances = inngest.createFunction(
         try {
           const balances = await fetchCryptoBalances(conn.provider, apiKey, apiSecret, conn.address);
           return balances.map(b => ({ ...b, connectionId: conn.id }));
-        } catch (e) {
+        } catch (_e) {
           console.error(`Error fetching balance for conn ${conn.id}`, e);
           return [];
         }

@@ -57,7 +57,7 @@ export default async function InvitePage(props: { params: Promise<{ token: strin
           <span className="text-3xl">🤝</span>
         </div>
         <h1 className="text-2xl font-bold text-white">
-          You're Invited!
+          You&apos;re Invited!
         </h1>
         <p className="text-zinc-400 text-sm leading-relaxed">
           <strong className="text-zinc-200">{invite.ownerName}</strong> has invited you to access their wallet: <strong className="text-zinc-200">{invite.walletName}</strong>. 

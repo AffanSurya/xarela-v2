@@ -36,7 +36,7 @@ export function CsvImportModal({ wallets, categories }: { wallets: Wallet[], cat
   
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [rawHeaders, setRawHeaders] = useState<string[]>([]);
-  const [rawRows, setRawRows] = useState<any[]>([]);
+  const [rawRows, setRawRows] = useState<unknown[]>([]);
   
   const [mapping, setMapping] = useState({
     dateCol: "",
@@ -172,7 +172,7 @@ export function CsvImportModal({ wallets, categories }: { wallets: Wallet[], cat
       
       setParsedData(mapped);
       setStep(3);
-    } catch (err) {
+    } catch (_err) {
       setErrorMsg("Error parsing mapped data. Check column selections.");
     }
   };
@@ -301,7 +301,7 @@ export function CsvImportModal({ wallets, categories }: { wallets: Wallet[], cat
             <div className="space-y-6">
               <div className="bg-zinc-900 border border-emerald-500/20 rounded-xl p-4 flex gap-3">
                 <Settings2 className="h-5 w-5 text-emerald-500 shrink-0" />
-                <p className="text-sm text-zinc-300">Match your bank's CSV headers to Xarela's data fields. We've auto-selected the best matches we could find.</p>
+                <p className="text-sm text-zinc-300">Match your bank's CSV headers to Xarela's data fields. We&apos;ve auto-selected the best matches we could find.</p>
               </div>
 
               <div className="space-y-4">

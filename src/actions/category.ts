@@ -67,7 +67,7 @@ export async function createCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: newCategory };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -101,7 +101,7 @@ export async function getCategoriesAction(): Promise<ActionResponse<(typeof cate
       .orderBy(categories.name);
 
     return { success: true, data: userCategories };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -178,7 +178,7 @@ export async function updateCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true, data: updatedCategory };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {
@@ -230,7 +230,7 @@ export async function deleteCategoryAction(
     revalidatePath("/dashboard");
 
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: {

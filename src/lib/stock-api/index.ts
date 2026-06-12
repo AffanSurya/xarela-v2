@@ -28,7 +28,7 @@ export async function fetchStockPrice(ticker: string): Promise<StockAsset | null
       currentPrice: result.regularMarketPrice,
       currency: result.currency || 'IDR',
     };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error(`Error fetching stock price for ${ticker}:`, error);
     return null;
   }

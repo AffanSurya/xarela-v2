@@ -14,11 +14,14 @@ export function PrivacyProvider({ children }: { children: React.ReactNode }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const stored = localStorage.getItem("xarela_privacy_mode");
-    if (stored === "true") {
-      setIsPrivate(true);
-    }
-    setMounted(true);
+    const timer = setTimeout(() => {
+      const stored = localStorage.getItem("xarela_privacy_mode");
+      if (stored === "true") {
+        setIsPrivate(true);
+      }
+      setMounted(true);
+    }, 0);
+    return () => clearTimeout(timer);
   }, []);
 
   const togglePrivacy = () => {

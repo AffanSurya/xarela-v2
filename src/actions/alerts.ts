@@ -38,7 +38,7 @@ export async function createPriceAlertAction(
     revalidatePath(path);
 
     return { success: true, data: record };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }
@@ -59,7 +59,7 @@ export async function deletePriceAlertAction(
     revalidatePath(path);
 
     return { success: true, data: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }

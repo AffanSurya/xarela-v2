@@ -61,7 +61,7 @@ export async function setCategoryBudgetAction(
     revalidatePath("/dashboard/settings/categories");
 
     return { success: true, data: upserted };
-  } catch (err) {
+  } catch (_err) {
     return {
       success: false,
       error: { code: "INTERNAL_ERROR", message: getErrorMessage(err) },
@@ -106,7 +106,7 @@ export async function getCategoryBudgetsAction() {
       .groupBy(categoryBudgets.id, categoryBudgets.categoryId, categories.name, categories.icon, categoryBudgets.budgetLimit);
 
     return { success: true, data: budgets };
-  } catch (err) {
+  } catch (_err) {
     console.error(err);
     return { success: false, data: [] };
   }

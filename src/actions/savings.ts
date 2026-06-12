@@ -36,7 +36,7 @@ export async function getSavingsGoalsAction(): Promise<ActionResponse<typeof sav
       .orderBy(asc(savingsGoals.priority), desc(savingsGoals.createdAt));
 
     return { success: true, data: goals };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -77,7 +77,7 @@ export async function createSavingsGoalAction(
 
     revalidatePath("/dashboard");
     return { success: true, data: goal };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -100,7 +100,7 @@ export async function updateSavingsGoalPriorityAction(
 
     revalidatePath("/dashboard");
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
@@ -116,7 +116,7 @@ export async function deleteSavingsGoalAction(id: string): Promise<ActionRespons
 
     revalidatePath("/dashboard");
     return { success: true };
-  } catch (err) {
+  } catch (_err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }

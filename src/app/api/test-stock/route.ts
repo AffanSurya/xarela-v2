@@ -7,7 +7,7 @@ export async function GET() {
   try {
     const data = await fetchStockPrice("BBCA.JK");
     return NextResponse.json({ success: true, data });
-  } catch (e: any) {
+  } catch (e: unknown) {
     return NextResponse.json({ success: false, error: e.message, stack: e.stack });
   }
 }

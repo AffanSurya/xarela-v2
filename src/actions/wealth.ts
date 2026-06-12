@@ -23,7 +23,7 @@ export async function getHistoricalNetWorthAction(): Promise<ActionResponse<(typ
       .orderBy(asc(historicalNetWorth.date));
 
     return { success: true, data };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }
@@ -40,7 +40,7 @@ export async function getPassiveIncomeAction(): Promise<ActionResponse<(typeof p
       .orderBy(desc(passiveIncome.date));
 
     return { success: true, data };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }
@@ -72,7 +72,7 @@ export async function addPassiveIncomeAction(
 
     revalidatePath("/dashboard/wealth");
     return { success: true, data: record };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }
@@ -109,7 +109,7 @@ export async function captureSnapshotAction(): Promise<ActionResponse<boolean>> 
 
     revalidatePath("/dashboard/wealth");
     return { success: true, data: true };
-  } catch (err: any) {
+  } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err.message } };
   }
 }
@@ -140,7 +140,7 @@ export async function ensureDailySnapshotAction(): Promise<void> {
     if (existing.length === 0) {
       await captureSnapshotAction();
     }
-  } catch (err) {
+  } catch (_err) {
     console.error("Failed to ensure daily snapshot:", err);
   }
 }

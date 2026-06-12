@@ -37,7 +37,7 @@ export function I18nProvider({
 
   const t = (keyPath: string) => {
     const keys = keyPath.split(".");
-    let current: any = dictionary;
+    let current: unknown = dictionary;
     for (const key of keys) {
       if (current && typeof current === "object" && key in current) {
         current = current[key];

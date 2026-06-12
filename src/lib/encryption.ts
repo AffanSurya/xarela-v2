@@ -17,7 +17,7 @@ export function encryptDeterministic(text: string): string {
     let encrypted = cipher.update(text);
     encrypted = Buffer.concat([encrypted, cipher.final()]);
     return iv.toString("hex") + ":" + encrypted.toString("hex");
-  } catch (e) {
+  } catch (_e) {
     return text;
   }
 }
@@ -34,7 +34,7 @@ export function decryptDeterministic(text: string): string {
     let decrypted = decipher.update(encryptedText);
     decrypted = Buffer.concat([decrypted, decipher.final()]);
     return decrypted.toString();
-  } catch (e) {
+  } catch (_e) {
     return text;
   }
 }

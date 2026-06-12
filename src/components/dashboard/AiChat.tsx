@@ -118,9 +118,11 @@ export function AiChat() {
           </div>
         ) : (
           messages.map((m) => {
-            const textParts = m.parts.filter((p: any) => p.type === "text" || p.type === "reasoning");
-            const textContent = textParts.map((p: any) => p.text).join("\n");
-            const toolParts = m.parts.filter((p: any) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-"));
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const parts = m.parts as any[];
+            const textParts = parts?.filter((p) => p.type === "text" || p.type === "reasoning") || [];
+            const textContent = textParts.map((p) => p.text).join("\n");
+            const toolParts = parts?.filter((p) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-")) || [];
 
             if (!textContent && m.role === "assistant" && toolParts.length === 0) return null;
 
@@ -156,9 +158,9 @@ export function AiChat() {
                     </div>
                   </div>
                 )}
-                {toolParts.map((toolPart: any) => (
-                  <div
-                    key={toolPart.toolCallId || Math.random().toString()}
+                {toolParts.map((toolPart) => (
+                <div
+                  key={toolPart.toolCallId || Math.random().toString()}
                     className="flex items-start gap-3 flex-row"
                   >
                     <div className="p-2 rounded-xl shrink-0 bg-yellow-500/10 text-yellow-500">

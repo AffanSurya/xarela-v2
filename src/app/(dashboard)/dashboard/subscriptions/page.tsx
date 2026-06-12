@@ -29,7 +29,7 @@ export default async function SubscriptionsPage() {
 
   const walletIds = userWallets.map((w) => w.id);
 
-  let userSubscriptions: any[] = [];
+  let userSubscriptions: unknown[] = [];
   
   if (walletIds.length > 0) {
     userSubscriptions = await db

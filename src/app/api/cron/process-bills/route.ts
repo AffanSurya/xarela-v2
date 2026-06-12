@@ -115,7 +115,7 @@ export async function GET(req: NextRequest) {
       processedCount 
     });
 
-  } catch (err) {
+  } catch (_err) {
     console.error("Error processing recurring bills:", err);
     return new NextResponse("Internal Server Error", { status: 500 });
   }

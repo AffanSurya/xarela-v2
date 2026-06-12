@@ -43,7 +43,7 @@ export async function addStockAssetAction(formData: FormData) {
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { success: false, error: error.message };
   }
 }
@@ -57,7 +57,7 @@ export async function removeStockAssetAction(id: string) {
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { success: false, error: error.message };
   }
 }
@@ -85,7 +85,7 @@ export async function triggerStockSync() {
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { success: false, error: error.message };
   }
 }
@@ -116,7 +116,7 @@ export async function updateStockAssetAction(formData: FormData) {
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: any) {
+  } catch (error: unknown) {
     return { success: false, error: error.message };
   }
 }

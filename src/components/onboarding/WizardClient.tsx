@@ -75,7 +75,7 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
               <div className="mx-auto w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center mb-4">
                 <Wallet className="h-6 w-6 text-emerald-500" />
               </div>
-              <h1 className="text-2xl font-bold text-white">Let's set up your first wallet</h1>
+              <h1 className="text-2xl font-bold text-white">Let&apos;s set up your first wallet</h1>
               <p className="text-zinc-400 text-sm">You need a primary wallet to start tracking your wealth and expenses.</p>
             </div>
 
