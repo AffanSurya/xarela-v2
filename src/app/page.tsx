@@ -42,7 +42,7 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="relative min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-400 overflow-x-hidden">
+    <div className="relative min-h-screen bg-black text-zinc-100 font-sans selection:bg-emerald-500/20 selection:text-emerald-400 overflow-clip">
       
       {/* Background Neon Glow Effects */}
       <div className="absolute top-[-10%] left-[-10%] w-[50%] h-[50%] bg-emerald-500/5 rounded-full blur-[160px] pointer-events-none" />
