@@ -60,6 +60,7 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
         name: nameInput,
         walletId: finalWalletId,
         amount: parsedAmount,
+        frequency: "MONTHLY",
         nextBillingDate: new Date(dateInput),
       });
 

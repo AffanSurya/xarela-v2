@@ -33,7 +33,7 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
   const handleSetPrimary = () => {
     if (isDefault) return;
     startTransition(async () => {
-      await updateWalletAction(walletId, { isDefault: true });
+      await updateWalletAction({ id: walletId, name: walletName, isDefault: true });
     });
   };
 
@@ -45,7 +45,7 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
     }
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await updateWalletAction(walletId, { name: newName });
+      const res = await updateWalletAction({ id: walletId, name: newName, isDefault });
       if (res.success) {
         setIsRenameOpen(false);
       } else {

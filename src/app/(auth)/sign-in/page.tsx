@@ -26,7 +26,7 @@ export default function SignInPage() {
     setErrorMsg(null);
     startTransition(async () => {
       const res = await credentialsSignInAction({ email, password });
-      if (res?.error) {
+      if (!res.success) {
         setErrorMsg(res.error.message);
       } else {
         // Success relies on NextAuth redirecting or reloading
