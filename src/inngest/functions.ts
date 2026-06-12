@@ -1,9 +1,10 @@
 import { inngest } from "./client";
 import { db } from "@/db";
-import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets, users, historicalNetWorth } from "@/db/schema";
+import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets, users, historicalNetWorth, priceAlerts } from "@/db/schema";
 import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
 import { fetchStockPrice } from "@/lib/stock-api";
 import { decryptDeterministic } from "@/lib/encryption";
+import { sendBudgetAlertEmail, sendPriceAlertEmail } from "@/lib/email";
 import { lte, eq, and, or, isNull, inArray } from "drizzle-orm";
 import { sql } from "drizzle-orm";
 
@@ -107,7 +108,7 @@ export const syncCryptoBalances = inngest.createFunction(
     id: "sync-crypto-balances", 
     triggers: [
       { event: "crypto/sync.requested" }, 
-      { cron: "0 * * * *" } // Run every hour
+      { cron: "*/15 * * * *" } // Run every 15 minutes
     ] 
   },
   async ({ step }) => {
@@ -133,7 +134,12 @@ export const syncCryptoBalances = inngest.createFunction(
       allAssets.push(...assets);
     }
 
-    const symbols = Array.from(new Set(allAssets.map(a => a.symbol)));
+    const activeAlerts = await step.run("fetch-active-crypto-alerts", async () => {
+      return db.select().from(priceAlerts).where(and(eq(priceAlerts.isActive, true), eq(priceAlerts.assetType, "CRYPTO")));
+    });
+
+    const alertSymbols = activeAlerts.map(a => a.symbol);
+    const symbols = Array.from(new Set([...allAssets.map(a => a.symbol), ...alertSymbols]));
     
     const prices = await step.run("fetch-prices", async () => {
       if (symbols.length === 0) return {};
@@ -164,6 +170,50 @@ export const syncCryptoBalances = inngest.createFunction(
       });
     });
 
+    await step.run("evaluate-crypto-alerts", async () => {
+      if (activeAlerts.length === 0) return { checked: 0, triggered: 0 };
+      
+      let triggeredCount = 0;
+      const userIds = Array.from(new Set(activeAlerts.map(a => a.userId)));
+      
+      if (userIds.length === 0) return { checked: 0, triggered: 0 };
+
+      const alertUsers = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, userIds));
+      const userMap = alertUsers.reduce((acc, u) => {
+        acc[u.id] = { name: u.name || "User", email: decryptDeterministic(u.email) };
+        return acc;
+      }, {} as Record<string, { name: string, email: string }>);
+
+      for (const alert of activeAlerts) {
+        const currentPrice = prices[alert.symbol];
+        if (currentPrice === undefined) continue;
+
+        const targetPrice = Number(alert.targetPrice);
+        let triggered = false;
+
+        if (alert.condition === "ABOVE" && currentPrice >= targetPrice) {
+          triggered = true;
+        } else if (alert.condition === "BELOW" && currentPrice <= targetPrice) {
+          triggered = true;
+        }
+
+        if (triggered) {
+          const user = userMap[alert.userId];
+          if (user) {
+            await sendPriceAlertEmail(user.email, user.name, "CRYPTO", alert.symbol, targetPrice, currentPrice, alert.condition);
+          }
+
+          await db.update(priceAlerts)
+            .set({ isActive: false, triggeredAt: new Date() })
+            .where(eq(priceAlerts.id, alert.id));
+            
+          triggeredCount++;
+        }
+      }
+
+      return { checked: activeAlerts.length, triggered: triggeredCount };
+    });
+
     return { processed: allAssets.length };
   }
 );
@@ -178,13 +228,18 @@ export const syncStockPrices = inngest.createFunction(
   },
   async ({ step }) => {
     // 1. Fetch all distinct tickers
+    const activeAlerts = await step.run("fetch-active-stock-alerts", async () => {
+      return db.select().from(priceAlerts).where(and(eq(priceAlerts.isActive, true), eq(priceAlerts.assetType, "STOCK")));
+    });
+
     const stocks = await step.run("fetch-stocks", async () => {
       return db.select().from(stockAssets);
     });
 
-    if (stocks.length === 0) return { processed: 0 };
+    const alertTickers = activeAlerts.map(a => a.symbol);
+    const tickers = Array.from(new Set([...stocks.map(s => s.ticker), ...alertTickers]));
 
-    const tickers = Array.from(new Set(stocks.map(s => s.ticker)));
+    if (tickers.length === 0) return { processed: 0 };
 
     // 2. Fetch current prices
     const prices = await step.run("fetch-prices", async () => {
@@ -202,6 +257,8 @@ export const syncStockPrices = inngest.createFunction(
 
     // 3. Update DB
     await step.run("update-stock-prices", async () => {
+      if (stocks.length === 0) return { success: true };
+      
       await db.transaction(async (tx) => {
         for (const stock of stocks) {
           const currentPrice = prices[stock.ticker];
@@ -213,6 +270,50 @@ export const syncStockPrices = inngest.createFunction(
           }
         }
       });
+    });
+
+    await step.run("evaluate-stock-alerts", async () => {
+      if (activeAlerts.length === 0) return { checked: 0, triggered: 0 };
+      
+      let triggeredCount = 0;
+      const userIds = Array.from(new Set(activeAlerts.map(a => a.userId)));
+      
+      if (userIds.length === 0) return { checked: 0, triggered: 0 };
+
+      const alertUsers = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, userIds));
+      const userMap = alertUsers.reduce((acc, u) => {
+        acc[u.id] = { name: u.name || "User", email: decryptDeterministic(u.email) };
+        return acc;
+      }, {} as Record<string, { name: string, email: string }>);
+
+      for (const alert of activeAlerts) {
+        const currentPrice = prices[alert.symbol];
+        if (currentPrice === undefined) continue;
+
+        const targetPrice = Number(alert.targetPrice);
+        let triggered = false;
+
+        if (alert.condition === "ABOVE" && currentPrice >= targetPrice) {
+          triggered = true;
+        } else if (alert.condition === "BELOW" && currentPrice <= targetPrice) {
+          triggered = true;
+        }
+
+        if (triggered) {
+          const user = userMap[alert.userId];
+          if (user) {
+            await sendPriceAlertEmail(user.email, user.name, "STOCK", alert.symbol, targetPrice, currentPrice, alert.condition);
+          }
+
+          await db.update(priceAlerts)
+            .set({ isActive: false, triggeredAt: new Date() })
+            .where(eq(priceAlerts.id, alert.id));
+            
+          triggeredCount++;
+        }
+      }
+
+      return { checked: activeAlerts.length, triggered: triggeredCount };
     });
 
     return { processed: stocks.length };
@@ -272,7 +373,6 @@ export const captureHistoricalNetWorth = inngest.createFunction(
   }
 );
 
-import { sendBudgetAlertEmail } from "@/lib/email";
 import { categoryBudgets } from "@/db/schema";
 import { gte } from "drizzle-orm";
 

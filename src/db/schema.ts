@@ -280,3 +280,18 @@ export const debts = pgTable("debts", {
   dueDate: timestamp("due_date", { mode: "date" }),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
+
+export const assetTypeEnum = pgEnum("asset_type", ["CRYPTO", "STOCK"]);
+export const alertConditionEnum = pgEnum("alert_condition", ["ABOVE", "BELOW"]);
+
+export const priceAlerts = pgTable("price_alerts", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  assetType: assetTypeEnum("asset_type").notNull(),
+  symbol: text("symbol").notNull(),
+  targetPrice: numeric("target_price", { precision: 20, scale: 8 }).notNull(),
+  condition: alertConditionEnum("condition").notNull(),
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  triggeredAt: timestamp("triggered_at"),
+});

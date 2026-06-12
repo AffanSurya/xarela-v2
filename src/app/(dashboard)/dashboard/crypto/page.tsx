@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { cryptoConnections, cryptoAssets } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { cryptoConnections, cryptoAssets, priceAlerts } from "@/db/schema";
+import { eq, inArray, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { ConnectModal } from "@/components/crypto/ConnectModal";
 import { ConnectionRow } from "@/components/crypto/ConnectionRow";
@@ -10,6 +10,7 @@ import { CryptoChart } from "@/components/crypto/CryptoChart";
 import { formatCurrency } from "@/lib/format";
 import { Wallet, Network } from "lucide-react";
 import { SyncButton } from "@/components/crypto/SyncButton";
+import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 
 export const dynamic = "force-dynamic";
 
@@ -48,6 +49,12 @@ export default async function CryptoPage() {
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value);
 
+  const userAlerts = await db
+    .select()
+    .from(priceAlerts)
+    .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "CRYPTO")))
+    .orderBy(desc(priceAlerts.createdAt));
+
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -85,38 +92,44 @@ export default async function CryptoPage() {
         </BentoCard>
       </div>
 
-      <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5">
-        <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
-          <Network className="h-5 w-5 text-zinc-400" />
-          <h2 className="text-lg font-bold text-zinc-100">Connected Accounts</h2>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5 lg:col-span-2">
+          <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
+            <Network className="h-5 w-5 text-zinc-400" />
+            <h2 className="text-lg font-bold text-zinc-100">Connected Accounts</h2>
+          </div>
 
-        <div className="divide-y divide-white/5">
-          {connections.map((conn) => {
-            const connAssets = assets.filter((a) => a.connectionId === conn.id);
-            return (
-              <ConnectionRow
-                key={conn.id}
-                connection={conn}
-                assets={connAssets}
-                userCurrency={userCurrency}
-              />
-            );
-          })}
+          <div className="divide-y divide-white/5">
+            {connections.map((conn) => {
+              const connAssets = assets.filter((a) => a.connectionId === conn.id);
+              return (
+                <ConnectionRow
+                  key={conn.id}
+                  connection={conn}
+                  assets={connAssets}
+                  userCurrency={userCurrency}
+                />
+              );
+            })}
 
-          {connections.length === 0 && (
-            <div className="p-12 text-center flex flex-col items-center justify-center">
-              <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
-                <Wallet className="h-8 w-8 text-zinc-600" />
+            {connections.length === 0 && (
+              <div className="p-12 text-center flex flex-col items-center justify-center">
+                <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
+                  <Wallet className="h-8 w-8 text-zinc-600" />
+                </div>
+                <h3 className="text-lg font-bold text-zinc-300">No Connections</h3>
+                <p className="text-sm text-zinc-500 mt-1 max-w-md">
+                  Connect your first crypto wallet or exchange API to start tracking your portfolio.
+                </p>
               </div>
-              <h3 className="text-lg font-bold text-zinc-300">No Connections</h3>
-              <p className="text-sm text-zinc-500 mt-1 max-w-md">
-                Connect your first crypto wallet or exchange API to start tracking your portfolio.
-              </p>
-            </div>
-          )}
+            )}
+          </div>
+        </BentoCard>
+
+        <div className="lg:col-span-1">
+          <PriceAlertList alerts={userAlerts as any} assetType="CRYPTO" />
         </div>
-      </BentoCard>
+      </div>
     </div>
   );
 }

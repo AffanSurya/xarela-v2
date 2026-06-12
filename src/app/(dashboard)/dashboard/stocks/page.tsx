@@ -1,11 +1,12 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { stockAssets } from "@/db/schema";
-import { eq } from "drizzle-orm";
+import { stockAssets, priceAlerts } from "@/db/schema";
+import { eq, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AddStockModal } from "@/components/stocks/AddStockModal";
 import { SyncStockButton } from "@/components/stocks/SyncStockButton";
 import { RemoveStockButton } from "@/components/stocks/RemoveStockButton";
+import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase } from "lucide-react";
@@ -38,6 +39,12 @@ export default async function StocksPage() {
   const totalPnL = totalMarketValue - totalInvestment;
   const totalPnLPercentage = totalInvestment > 0 ? (totalPnL / totalInvestment) * 100 : 0;
   const isProfit = totalPnL >= 0;
+
+  const userAlerts = await db
+    .select()
+    .from(priceAlerts)
+    .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "STOCK")))
+    .orderBy(desc(priceAlerts.createdAt));
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
@@ -84,73 +91,79 @@ export default async function StocksPage() {
         </BentoCard>
       </div>
 
-      <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5">
-        <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
-          <Briefcase className="h-5 w-5 text-zinc-400" />
-          <h2 className="text-lg font-bold text-zinc-100">Holdings</h2>
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5 lg:col-span-2">
+          <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
+            <Briefcase className="h-5 w-5 text-zinc-400" />
+            <h2 className="text-lg font-bold text-zinc-100">Holdings</h2>
+          </div>
 
-        <div className="divide-y divide-white/5">
-          {assets.map((asset) => {
-            const shares = Number(asset.shares);
-            const lots = shares / 100;
-            const avg = Number(asset.averageBuyPrice);
-            const cur = Number(asset.currentPrice);
-            const invest = shares * avg;
-            const market = shares * cur;
-            const pnl = market - invest;
-            const pnlPct = invest > 0 ? (pnl / invest) * 100 : 0;
-            const assetProfit = pnl >= 0;
+          <div className="divide-y divide-white/5">
+            {assets.map((asset) => {
+              const shares = Number(asset.shares);
+              const lots = shares / 100;
+              const avg = Number(asset.averageBuyPrice);
+              const cur = Number(asset.currentPrice);
+              const invest = shares * avg;
+              const market = shares * cur;
+              const pnl = market - invest;
+              const pnlPct = invest > 0 ? (pnl / invest) * 100 : 0;
+              const assetProfit = pnl >= 0;
 
-            return (
-              <div key={asset.id} className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
-                <div className="flex items-center gap-4">
-                  <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-black">
-                    {asset.ticker.slice(0, 2)}
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-                      {asset.ticker}
-                      <span className="text-[10px] uppercase px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
-                        {asset.brokerName || "Stockbit"}
-                      </span>
-                    </h3>
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
-                      <span>{lots} Lots ({shares} Shares)</span>
-                      <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                      <span>Avg: {formatCurrency(avg.toString(), asset.currency)}</span>
+              return (
+                <div key={asset.id} className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
+                  <div className="flex items-center gap-4">
+                    <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-black">
+                      {asset.ticker.slice(0, 2)}
                     </div>
+                    <div>
+                      <h3 className="font-bold text-zinc-100 flex items-center gap-2">
+                        {asset.ticker}
+                        <span className="text-[10px] uppercase px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
+                          {asset.brokerName || "Stockbit"}
+                        </span>
+                      </h3>
+                      <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
+                        <span>{lots} Lots ({shares} Shares)</span>
+                        <span className="w-1 h-1 rounded-full bg-zinc-700" />
+                        <span>Avg: {formatCurrency(avg.toString(), asset.currency)}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <div className="flex flex-col items-end gap-1 text-right">
+                      <div className="font-mono font-bold tracking-tight text-zinc-100">
+                        {formatCurrency(market.toString(), asset.currency)}
+                      </div>
+                      <div className={`flex items-center gap-1 text-xs font-bold ${assetProfit ? 'text-emerald-500' : 'text-rose-500'}`}>
+                        {assetProfit ? '+' : '-'}{formatCurrency(Math.abs(pnl).toString(), asset.currency)} ({Math.abs(pnlPct).toFixed(2)}%)
+                      </div>
+                    </div>
+                    <RemoveStockButton id={asset.id} />
                   </div>
                 </div>
+              );
+            })}
 
-                <div className="flex items-center gap-4">
-                  <div className="flex flex-col items-end gap-1 text-right">
-                    <div className="font-mono font-bold tracking-tight text-zinc-100">
-                      {formatCurrency(market.toString(), asset.currency)}
-                    </div>
-                    <div className={`flex items-center gap-1 text-xs font-bold ${assetProfit ? 'text-emerald-500' : 'text-rose-500'}`}>
-                      {assetProfit ? '+' : '-'}{formatCurrency(Math.abs(pnl).toString(), asset.currency)} ({Math.abs(pnlPct).toFixed(2)}%)
-                    </div>
-                  </div>
-                  <RemoveStockButton id={asset.id} />
+            {assets.length === 0 && (
+              <div className="p-12 text-center flex flex-col items-center justify-center">
+                <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
+                  <Briefcase className="h-8 w-8 text-zinc-600" />
                 </div>
+                <h3 className="text-lg font-bold text-zinc-300">No Stock Holdings</h3>
+                <p className="text-sm text-zinc-500 mt-1 max-w-md">
+                  Add your first stock to start tracking your portfolio's performance.
+                </p>
               </div>
-            );
-          })}
+            )}
+          </div>
+        </BentoCard>
 
-          {assets.length === 0 && (
-            <div className="p-12 text-center flex flex-col items-center justify-center">
-              <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
-                <Briefcase className="h-8 w-8 text-zinc-600" />
-              </div>
-              <h3 className="text-lg font-bold text-zinc-300">No Stock Holdings</h3>
-              <p className="text-sm text-zinc-500 mt-1 max-w-md">
-                Add your first stock to start tracking your portfolio's performance.
-              </p>
-            </div>
-          )}
+        <div className="lg:col-span-1">
+          <PriceAlertList alerts={userAlerts as any} assetType="STOCK" />
         </div>
-      </BentoCard>
+      </div>
     </div>
   );
 }
