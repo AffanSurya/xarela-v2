@@ -6,6 +6,7 @@ import { formatCurrency } from "@/lib/format";
 import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
 import Link from "next/link";
 import { usePrivacy } from "@/providers/PrivacyProvider";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 interface StockSummary {
   totalMarketValue: number;
@@ -90,7 +91,7 @@ export function WealthOverviewCard({
         <div className="text-right">
           <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Grand Total</span>
           <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
-            {isPrivate ? "Rp ***" : formatCurrency(grandTotal, userCurrency)}
+            <PrivacyMask value={formatCurrency(grandTotal, userCurrency)} />
           </div>
         </div>
       </div>
@@ -118,7 +119,7 @@ export function WealthOverviewCard({
 
             {/* Value */}
             <div className={`text-lg sm:text-xl font-black font-mono tracking-tight ${pillar.color}`}>
-              {isPrivate ? "***" : formatCurrency(pillar.value, userCurrency)}
+              <PrivacyMask value={formatCurrency(pillar.value, userCurrency)} />
             </div>
 
             {/* Badge & PnL */}

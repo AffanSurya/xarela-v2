@@ -2,6 +2,7 @@
 
 import { DonutChart } from "@tremor/react";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 
 interface CryptoChartProps {
   data: { name: string; value: number }[];
@@ -12,7 +13,7 @@ export function CryptoChart({ data, userCurrency }: CryptoChartProps) {
   const valueFormatter = (val: number) => formatCurrency(val.toString(), userCurrency);
 
   return (
-    <div className="relative w-full">
+    <PrivacyBlur className="relative w-full">
       <DonutChart
         data={data}
         category="value"
@@ -38,6 +39,6 @@ export function CryptoChart({ data, userCurrency }: CryptoChartProps) {
           ))}
         </tbody>
       </table>
-    </div>
+    </PrivacyBlur>
   );
 }

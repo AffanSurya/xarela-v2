@@ -20,6 +20,7 @@ import { ShareWalletModal } from "./ShareWalletModal";
 import { ReconcileWalletModal } from "./ReconcileWalletModal";
 
 import { usePrivacy } from "@/providers/PrivacyProvider";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 interface Wallet {
   id: string;
@@ -333,13 +334,13 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           </div>
 
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
-            Net Worth: {isPrivate ? "***" : formatCurrency(totalNetWorth, userCurrency)}
+            Net Worth: <PrivacyMask value={formatCurrency(totalNetWorth, userCurrency)} />
           </span>
         </div>
         
         <div className="pt-2">
           <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
-            {isPrivate ? "Rp ***" : formatCurrency(optDefaultBalance, userCurrency)}
+            <PrivacyMask value={formatCurrency(optDefaultBalance, userCurrency)} />
           </span>
           <p className="text-xs text-zinc-400 font-medium mt-1">
             Across {wallets.length} connected wallet{wallets.length > 1 ? "s" : ""}
@@ -371,7 +372,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
               <div className="bg-zinc-950 border border-white/5 rounded-xl p-3 flex justify-between text-xs text-zinc-400">
                 <span>Recorded Balance:</span>
-                <span className="font-bold text-zinc-200 font-mono">{formatCurrency(optDefaultBalance, userCurrency)}</span>
+                <span className="font-bold text-zinc-200 font-mono"><PrivacyMask value={formatCurrency(optDefaultBalance, userCurrency)} /></span>
               </div>
 
               <div className="space-y-1.5">

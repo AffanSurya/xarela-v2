@@ -2,6 +2,7 @@
 
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Coins, RefreshCw, HandCoins, Building2 } from "lucide-react";
 import { AddPassiveIncomeModal } from "./AddPassiveIncomeModal";
 
@@ -66,7 +67,7 @@ export function PassiveIncomeList({ data, userCurrency }: { data: IncomeData[], 
                 </div>
                 <div className="text-right">
                   <p className="text-sm font-bold text-emerald-400">
-                    +{formatCurrency(Number(item.amount), item.currency)}
+                    <PrivacyMask value={`+${formatCurrency(Number(item.amount), item.currency)}`} />
                   </p>
                   <span className={`inline-block mt-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase border ${status.color}`}>
                     {status.label}

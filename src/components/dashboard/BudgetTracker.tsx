@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { updateUserPreferencesAction } from "@/actions/user";
 
@@ -187,17 +188,17 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
         <div className="space-y-2 pt-1">
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-black tracking-tight text-white font-sans">
-              {formatCurrency(monthlyExpense, userCurrency)}
+              <PrivacyMask value={formatCurrency(monthlyExpense, userCurrency)} />
             </span>
             <span className="text-xs text-zinc-500">
-              / {formatCurrency(budgetLimit, userCurrency)}
+              / <PrivacyMask value={formatCurrency(budgetLimit, userCurrency)} />
             </span>
           </div>
 
           {lockedSavings > 0 && (
             <div className="flex justify-between items-center text-[11px] p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
               <span className="text-indigo-400 font-medium">Locked Savings</span>
-              <span className="text-indigo-400 font-bold">{formatCurrency(lockedSavings, userCurrency)}</span>
+              <span className="text-indigo-400 font-bold"><PrivacyMask value={formatCurrency(lockedSavings, userCurrency)} /></span>
             </div>
           )}
 
@@ -219,8 +220,8 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
           <span className="text-zinc-500 font-medium">Remaining Budget:</span>
           <span className={`font-bold font-mono ${remainingBudget < 0 ? "text-rose-400" : "text-emerald-400"}`}>
             {remainingBudget < 0
-              ? `-${formatCurrency(Math.abs(remainingBudget), userCurrency)} (Over)`
-              : formatCurrency(remainingBudget, userCurrency)}
+              ? <PrivacyMask value={`-${formatCurrency(Math.abs(remainingBudget), userCurrency)} (Over)`} />
+              : <PrivacyMask value={formatCurrency(remainingBudget, userCurrency)} />}
           </span>
         </div>
       </div>

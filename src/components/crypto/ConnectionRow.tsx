@@ -4,6 +4,7 @@ import React, { useTransition } from "react";
 import { formatCurrency } from "@/lib/format";
 import { Wallet, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { removeCryptoConnection } from "@/app/(dashboard)/dashboard/crypto/actions";
 
 interface CryptoAsset {
@@ -61,11 +62,11 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
       <div className="flex items-center gap-4">
         <div className="text-right">
           <div className="font-mono font-bold tracking-tight text-zinc-100">
-            {formatCurrency(connTotal.toString(), userCurrency)}
+            <PrivacyMask value={formatCurrency(connTotal.toString(), userCurrency)} />
           </div>
           <div className="text-xs text-zinc-500">
             {assets.length > 0
-              ? assets.map(a => `${Number(a.balance).toFixed(4)} ${a.symbol}`).join(", ")
+              ? <PrivacyMask value={assets.map(a => `${Number(a.balance).toFixed(4)} ${a.symbol}`).join(", ")} />
               : "No assets synced yet"}
           </div>
         </div>
