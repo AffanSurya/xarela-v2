@@ -6,6 +6,7 @@ import { transactions as transactionsTable, wallets as walletsTable, categories 
 import { eq, desc, inArray } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { History, ArrowUpRight, ArrowDownRight, Search } from "lucide-react";
+import * as LucideIcons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
 import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
@@ -107,13 +108,17 @@ export default async function TransactionsPage() {
         <div className="divide-y divide-white/5">
           {recentTransactions.map((tx) => {
             const isIncome = tx.type === "INCOME";
+            const IconComponent = tx.categoryIcon 
+              ? (LucideIcons as unknown as Record<string, React.ElementType>)[tx.categoryIcon] || LucideIcons.HelpCircle
+              : (isIncome ? ArrowDownRight : ArrowUpRight);
+
             return (
               <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors">
                 <div className="flex items-center gap-4">
                   <div className={`p-3 rounded-xl flex items-center justify-center ${
                     isIncome ? "bg-emerald-500/10 text-emerald-400" : "bg-rose-500/10 text-rose-400"
                   }`}>
-                    {tx.categoryIcon ? tx.categoryIcon : (isIncome ? <ArrowDownRight className="h-5 w-5" /> : <ArrowUpRight className="h-5 w-5" />)}
+                    <IconComponent className="h-5 w-5" />
                   </div>
                   <div>
                     <h3 className="font-bold text-zinc-100 text-sm md:text-base">
@@ -129,7 +134,7 @@ export default async function TransactionsPage() {
 
                 <div className="flex items-center">
                   <div className={`font-mono font-bold tracking-tight text-right ${
-                    isIncome ? "text-emerald-400" : "text-zinc-100"
+                    isIncome ? "text-emerald-500" : "text-rose-500"
                   }`}>
                     {isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}
                   </div>
