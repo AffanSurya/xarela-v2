@@ -33,6 +33,7 @@ import {
   Plus
 } from "lucide-react";
 import { CsvImportModal } from "./CsvImportModal";
+import { EmptyState } from "@/components/shared/EmptyState";
 
 interface Transaction {
   id: string;
@@ -354,13 +355,17 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
 
         {transactions.length === 0 ? (
           <div className="flex-1 flex flex-col items-center justify-center p-6 min-h-[250px] space-y-3">
-            <div className="p-4 bg-zinc-950 rounded-2xl border border-white/5 text-zinc-600">
-              <PiggyBank className="h-10 w-10 stroke-[1.5]" />
-            </div>
-            <span className="text-sm font-bold text-zinc-400">No Transactions Found</span>
-            <p className="text-xs text-zinc-500 text-center max-w-xs leading-relaxed">
-              Record cash inflows or expense deductions to instantly populate your financial wealth ledger.
-            </p>
+            <EmptyState 
+              icon={PiggyBank}
+              title="No Transactions Found"
+              description="Record cash inflows or expense deductions to instantly populate your financial wealth ledger."
+              action={
+                <Button variant="outline" size="sm" className="rounded-xl border-white/10 text-zinc-300 hover:bg-white/5 cursor-pointer" onClick={() => setIsOpen(true)}>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Add Transaction
+                </Button>
+              }
+            />
           </div>
         ) : (
           <div className="overflow-x-auto max-h-[380px] overflow-y-auto pr-1 flex-1">

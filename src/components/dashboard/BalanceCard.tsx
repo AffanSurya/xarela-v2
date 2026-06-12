@@ -15,8 +15,9 @@ import {
   createWalletAction 
 } from "@/actions/wallet";
 import { formatCurrency } from "@/lib/format";
-import { Zap, Plus, AlertCircle, Loader2, Users } from "lucide-react";
+import { Zap, Plus, AlertCircle, Loader2, Users, RefreshCw } from "lucide-react";
 import { ShareWalletModal } from "./ShareWalletModal";
+import { ReconcileWalletModal } from "./ReconcileWalletModal";
 
 import { usePrivacy } from "@/providers/PrivacyProvider";
 
@@ -255,6 +256,12 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
             </span>
             
             <ShareWalletModal walletId={defaultWallet.id} walletName={defaultWallet.name} />
+            
+            <ReconcileWalletModal wallets={wallets}>
+              <button className="p-0.5 rounded-md hover:bg-white/5 border border-transparent hover:border-white/10 text-zinc-500 hover:text-zinc-300 transition-all" title="Reconcile Wallets">
+                <RefreshCw className="h-3.5 w-3.5" />
+              </button>
+            </ReconcileWalletModal>
 
             {/* Quick Wallet Creator button */}
             <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>

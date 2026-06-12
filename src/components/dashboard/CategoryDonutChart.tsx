@@ -3,7 +3,10 @@
 import React from "react";
 import { DonutChart } from "@tremor/react";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { PieChart } from "lucide-react";
+import { PieChart, Plus } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 interface Transaction {
   id: string;
@@ -71,7 +74,22 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
 
         <div className="relative pt-6 min-h-[220px] flex items-center justify-center">
           {Object.keys(categoryTotals).length === 0 ? (
-            <div className="text-center text-zinc-500 text-sm font-medium">No transactions yet</div>
+            <div className="w-full h-full flex flex-col items-center justify-center p-4">
+              <EmptyState 
+                icon={PieChart}
+                title="No Data Yet"
+                description={`You haven't logged any ${isIncome ? 'income' : 'expenses'} yet. Track your first transaction to see the chart.`}
+                action={
+                  <Link 
+                    href="/dashboard/transactions" 
+                    className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-xl border-white/10 text-zinc-300 hover:bg-white/5" })}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Transaction
+                  </Link>
+                }
+              />
+            </div>
           ) : (
             <>
               <DonutChart

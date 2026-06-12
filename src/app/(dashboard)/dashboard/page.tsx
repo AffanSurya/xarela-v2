@@ -13,7 +13,7 @@ import { BudgetTracker } from "@/components/dashboard/BudgetTracker";
 import { CategoryBudgetList } from "@/components/dashboard/CategoryBudgetList";
 import { AiChat } from "@/components/dashboard/AiChat";
 import { IntelligentReportModal } from "@/components/dashboard/IntelligentReportModal";
-import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
+import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
 import { SavingsGoals } from "@/components/wealth/SavingsGoals";
 import { DebtTracker } from "@/components/wealth/DebtTracker";
 import { WealthOverviewCard } from "@/components/dashboard/WealthOverviewCard";
@@ -155,7 +155,7 @@ async function getConvertedBalance(userCurrency: string) {
 }
 
 async function OverviewSection({ userId, userCurrency }: { userId: string, userCurrency: string }) {
-  const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary] = await Promise.all([
+  const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary, categoriesRes] = await Promise.all([
     getConvertedBalance(userCurrency),
     getCachedDebts(),
     getCachedTransactions(),
@@ -163,12 +163,15 @@ async function OverviewSection({ userId, userCurrency }: { userId: string, userC
     getCachedSavingsGoals(),
     getCachedCryptoSummary(userId),
     getCachedStockSummary(userId),
+    getCachedCategories(),
   ]);
 
   const debts = debtsRes.success ? (debtsRes.data || []) : [];
   const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
   const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
+
+  const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
 
   return (
     <>
@@ -177,19 +180,19 @@ async function OverviewSection({ userId, userCurrency }: { userId: string, userC
       <BentoCard className="flex flex-col justify-between min-h-[200px]">
         <div className="space-y-2">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-blue-400" />
-            <h3 className="font-bold text-zinc-100">Quick Sync</h3>
+            <Sparkles className="h-4 w-4 text-emerald-400" />
+            <h3 className="font-bold text-zinc-100">Quick Actions</h3>
           </div>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            Sync physical cash or bank balance. Xarela will auto-generate an adjustment ledger.
+            Quickly log your daily transactions to keep your automated cash flow and bento-grid analysis accurate.
           </p>
         </div>
         <div className="pt-4">
-          <ReconcileWalletModal wallets={wallets}>
-            <Button size="sm" className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-200 border border-white/10 rounded-xl transition-all duration-200 text-xs">
-              Reconcile Saldo
+          <CreateTransactionModal wallets={wallets} categories={categories}>
+            <Button size="sm" className="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl transition-all duration-200 text-sm py-5">
+              Add Transaction
             </Button>
-          </ReconcileWalletModal>
+          </CreateTransactionModal>
         </div>
       </BentoCard>
 

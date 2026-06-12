@@ -6,6 +6,7 @@ import { TrendingUp, Info, Camera } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { captureSnapshotAction } from "@/actions/wealth";
 import { useTransition } from "react";
+import { EmptyState } from "@/components/shared/EmptyState";
 
 interface HistoryData {
   id: string;
@@ -39,22 +40,24 @@ export function HistoricalChart({ data, userCurrency }: { data: HistoryData[], u
       </div>
 
       {chartData.length === 0 ? (
-        <div className="flex-1 flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-xl bg-white/5">
-          <Info className="h-8 w-8 text-zinc-500 mb-2" />
-          <p className="text-sm font-semibold text-zinc-300">No Historical Data Yet</p>
-          <p className="text-xs text-zinc-500 mt-1 max-w-[250px] mb-4">
-            Your net worth snapshot is captured automatically every midnight.
-          </p>
-          <Button 
-            variant="outline" 
-            size="sm" 
-            disabled={isPending}
-            onClick={() => startTransition(async () => { await captureSnapshotAction(); })}
-            className="rounded-xl border-white/10 text-zinc-300 hover:bg-white/5"
-          >
-            <Camera className="h-4 w-4 mr-2" />
-            {isPending ? "Capturing..." : "Capture Snapshot Now"}
-          </Button>
+        <div className="flex-1 flex flex-col items-center justify-center h-full min-h-[250px]">
+          <EmptyState 
+            icon={Info}
+            title="No Historical Data Yet"
+            description="Your net worth snapshot is captured automatically every midnight."
+            action={
+              <Button 
+                variant="outline" 
+                size="sm" 
+                disabled={isPending}
+                onClick={() => startTransition(async () => { await captureSnapshotAction(); })}
+                className="rounded-xl border-white/10 text-zinc-300 hover:bg-white/5 cursor-pointer"
+              >
+                <Camera className="h-4 w-4 mr-2" />
+                {isPending ? "Capturing..." : "Capture Snapshot Now"}
+              </Button>
+            }
+          />
         </div>
       ) : (
         <div className="flex-1 mt-4">

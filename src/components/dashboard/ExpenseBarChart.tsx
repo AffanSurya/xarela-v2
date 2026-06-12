@@ -3,7 +3,10 @@
 import React from "react";
 import { BarChart } from "@tremor/react";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { Percent } from "lucide-react";
+import { Percent, Plus, Receipt } from "lucide-react";
+import { EmptyState } from "@/components/shared/EmptyState";
+import Link from "next/link";
+import { Button, buttonVariants } from "@/components/ui/button";
 
 interface Transaction {
   id: string;
@@ -73,35 +76,56 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
         </div>
 
         <div className="relative pt-2 min-h-[260px] flex items-center justify-center">
-          <BarChart
-            className="h-72 mt-4 w-full"
-            data={chartData}
-            index="Kategori"
-            categories={["Nominal"]}
-            colors={["rose"]}
-            valueFormatter={valueFormatter}
-            yAxisWidth={150}
-            showGridLines={true}
-            showAnimation={true}
-          />
-          <table className="sr-only" aria-label="Monthly Expenses Data">
-            <thead>
-              <tr>
-                <th scope="col">Category</th>
-                <th scope="col">Amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {chartData
-                .filter((item) => item.Kategori.trim() !== "" && item.Nominal > 0)
-                .map((item, idx) => (
-                  <tr key={idx}>
-                    <td>{item.Kategori}</td>
-                    <td>{valueFormatter(item.Nominal)}</td>
+          {expenses.length === 0 ? (
+            <div className="w-full h-full flex flex-col items-center justify-center p-4">
+              <EmptyState 
+                icon={Receipt}
+                title="No Expenses Logged"
+                description="Your expense trend will appear here once you log your first expense transaction."
+                action={
+                  <Link 
+                    href="/dashboard/transactions" 
+                    className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-xl border-white/10 text-zinc-300 hover:bg-white/5" })}
+                  >
+                    <Plus className="h-4 w-4 mr-2" />
+                    Add Expense
+                  </Link>
+                }
+              />
+            </div>
+          ) : (
+            <>
+              <BarChart
+                className="h-72 mt-4 w-full"
+                data={chartData}
+                index="Kategori"
+                categories={["Nominal"]}
+                colors={["rose"]}
+                valueFormatter={valueFormatter}
+                yAxisWidth={150}
+                showGridLines={true}
+                showAnimation={true}
+              />
+              <table className="sr-only" aria-label="Monthly Expenses Data">
+                <thead>
+                  <tr>
+                    <th scope="col">Category</th>
+                    <th scope="col">Amount</th>
                   </tr>
-                ))}
-            </tbody>
-          </table>
+                </thead>
+                <tbody>
+                  {chartData
+                    .filter((item) => item.Kategori.trim() !== "" && item.Nominal > 0)
+                    .map((item, idx) => (
+                      <tr key={idx}>
+                        <td>{item.Kategori}</td>
+                        <td>{valueFormatter(item.Nominal)}</td>
+                      </tr>
+                    ))}
+                </tbody>
+              </table>
+            </>
+          )}
         </div>
       </div>
 
