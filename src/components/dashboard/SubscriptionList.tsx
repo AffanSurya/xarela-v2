@@ -48,6 +48,26 @@ export function SubscriptionList({
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
+  const calculateMonthlyBleed = (subs: SubscriptionWithWallet[]) => {
+    return subs.reduce((total, sub) => {
+      const amount = Number(sub.amount);
+      switch (sub.frequency) {
+        case "DAILY":
+          return total + amount * 30;
+        case "WEEKLY":
+          return total + amount * 4.33;
+        case "MONTHLY":
+          return total + amount;
+        case "YEARLY":
+          return total + amount / 12;
+        default:
+          return total + amount;
+      }
+    }, 0);
+  };
+
+  const monthlyBleed = calculateMonthlyBleed(initialSubscriptions);
+
   const handleCreateSubscription = (e: React.FormEvent) => {
     e.preventDefault();
 
@@ -118,10 +138,21 @@ export function SubscriptionList({
         {/* Header */}
         <div className="flex items-center justify-between pb-4 border-b border-white/5">
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-blue-400" />
-            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              Subscriptions due
-            </span>
+            {initialSubscriptions.length > 0 ? (
+              <>
+                <Calendar className="h-4 w-4 text-rose-500" />
+                <span className="text-xs uppercase font-bold tracking-widest text-rose-500 animate-pulse">
+                  You are bleeding {formatCurrency(monthlyBleed, userCurrency)}/mo on subs
+                </span>
+              </>
+            ) : (
+              <>
+                <Calendar className="h-4 w-4 text-blue-400" />
+                <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+                  Subscriptions due
+                </span>
+              </>
+            )}
           </div>
 
           <Dialog
@@ -276,9 +307,9 @@ export function SubscriptionList({
               <Calendar className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-zinc-300">No subscriptions tracked</h4>
-              <p className="text-[10px] text-zinc-500 max-w-[200px] leading-relaxed">
-                Add services like Netflix or Spotify to monitor recurring bills.
+              <h4 className="text-xs font-bold text-zinc-300">Stop bleeding money on unused subs.</h4>
+              <p className="text-[10px] text-zinc-500 max-w-[220px] leading-relaxed">
+                Track Netflix, Spotify, or other recurring bills to identify where you're wasting cash.
               </p>
             </div>
           </div>

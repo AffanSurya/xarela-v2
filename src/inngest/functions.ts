@@ -300,7 +300,7 @@ export const checkCategoryBudget = inngest.createFunction(
       return { skipped: true, reason: "Missing user, budget, or category data" };
     }
 
-    const threshold = Number(budget.budgetLimit) * 0.9;
+    const threshold = Number(budget.budgetLimit) * 0.8;
 
     const totalSpent = await step.run("calculate-total-spent", async () => {
       const now = new Date();
@@ -324,7 +324,7 @@ export const checkCategoryBudget = inngest.createFunction(
 
     const previousSpent = totalSpent - Number(amount);
 
-    // Only send if it JUST crossed the 90% threshold
+    // Only send if it JUST crossed the 80% threshold
     if (previousSpent < threshold && totalSpent >= threshold) {
       await step.run("send-alert-email", async () => {
         const decryptedEmail = user.email; // Note: In auth.ts we saw email is decrypted before returning to client, but in DB it's encrypted.
