@@ -61,13 +61,13 @@ export function DashboardTabs({ overviewTab, analyticsTab, liabilitiesTab }: Das
       </div>
 
       <div className="mt-4 animate-in fade-in slide-in-from-bottom-2 duration-500">
-        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8", activeTab === "overview" ? "block" : "hidden")}>
+        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12", activeTab === "overview" ? "block" : "hidden")}>
           {overviewTab}
         </div>
-        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8", activeTab === "analytics" ? "block" : "hidden")}>
+        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12", activeTab === "analytics" ? "block" : "hidden")}>
           {analyticsTab}
         </div>
-        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-8", activeTab === "liabilities" ? "block" : "hidden")}>
+        <div className={cn("grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8 md:gap-12", activeTab === "liabilities" ? "block" : "hidden")}>
           {liabilitiesTab}
         </div>
       </div>
