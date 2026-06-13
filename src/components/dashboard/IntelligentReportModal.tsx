@@ -6,6 +6,7 @@ import { DefaultChatTransport } from "ai";
 import { Sparkles, Bot, Loader2, FileText, ChevronRight } from "lucide-react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { REPORT_PROMPTS } from "@/lib/prompts";
 
 import {
   Dialog,
@@ -39,7 +40,7 @@ export function IntelligentReportModal() {
                 setHasTriggered(true);
                 setMessages([]);
                 sendMessage({
-                  text: "Buatkan Laporan Keuangan Bulanan singkat berdasarkan data transaksiku. Fokus pada:\n1. **Ringkasan**: Analisis singkat pemasukan vs pengeluaran.\n2. **Kritik Pengeluaran**: Sebutkan kategori terborosku dan berikan kritik tajam jika aku terlalu konsumtif.\n3. **Saran Finansial**: Berikan 3 saran perbaikan yang sangat praktis dan actionable untuk bulan depan.\n\nGunakan format Markdown (huruf tebal, bullet points, atau tabel) agar mudah dibaca.",
+                  text: REPORT_PROMPTS.quickInsight,
                 });
               }
             }}

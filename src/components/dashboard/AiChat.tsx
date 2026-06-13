@@ -14,13 +14,7 @@ import {
   Bot,
   Loader2,
 } from "lucide-react";
-
-const SUGGESTIONS = [
-  "Apakah pengeluaran saya bulan ini wajar?",
-  "Berikan tips menabung berdasarkan pola saya",
-  "Ringkasan keuangan bulan ini",
-  "Kategori mana yang paling boros?",
-];
+import { SUGGESTION_PROMPTS } from "@/lib/prompts";
 
 export function AiChat() {
   const {
@@ -106,13 +100,13 @@ export function AiChat() {
 
             {/* Suggestion Chips */}
             <div className="flex flex-wrap justify-center gap-2 max-w-md">
-              {SUGGESTIONS.map((s) => (
+              {SUGGESTION_PROMPTS.dashboard.map((s) => (
                 <button
-                  key={s}
-                  onClick={() => handleSuggestionClick(s)}
+                  key={s.label}
+                  onClick={() => handleSuggestionClick(s.prompt)}
                   className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
                 >
-                  {s}
+                  {s.label}
                 </button>
               ))}
             </div>

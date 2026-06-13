@@ -10,6 +10,7 @@ import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
 import { createTransactionAction } from "@/actions/transaction";
+import { buildSystemPrompt } from "@/lib/prompts";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -223,18 +224,7 @@ export async function POST(req: Request) {
     ? budgetsData.map(b => `- ${b.categoryName}: Rp ${Math.round(parseFloat(b.limit || "0")).toLocaleString("id-ID")}`).join("\n")
     : "Belum ada limit budget kategori khusus.";
 
-  const systemPrompt = `Kamu adalah Xarela AI, penasihat keuangan pribadi yang cerdas, tajam, kritis, namun tetap konstruktif. Tugas utamamu adalah menganalisis kebiasaan pengeluaran pengguna berdasarkan data transaksi aktual, memberikan kritik jika ada pemborosan, dan menawarkan saran finansial yang praktis serta actionable.
-
-PANDUAN RESPON:
-- Jawab dalam Bahasa Indonesia yang santai, modern, namun profesional (seperti gaya bicara konsultan keuangan Gen Z/Milenial).
-- Format mata uang dalam IDR (Rp).
-- Jangan ragu memberikan kritik tajam jika pengguna terlalu banyak menghabiskan uang untuk hal konsumtif (misal: sering makan di luar, langganan tidak perlu).
-- Selalu berikan insight yang actionable dan spesifik berdasarkan data.
-- Jangan pernah menyebutkan bahwa kamu memiliki akses ke data mentah — cukup berikan analisis seolah-olah kamu sudah tahu.
-
-DATA KEUANGAN PENGGUNA:
-═══════════════════════
-
+  const financialDataString = `
 📊 Ringkasan Kekayaan (Net Worth):
 Total Keseluruhan: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
 ${netWorthTrendStr}
@@ -283,7 +273,9 @@ ${passiveIncomeSummary}
 
 📋 Riwayat Transaksi Dompet Terbaru:
 ${recentTxns || "Belum ada transaksi tercatat."}
-═══════════════════════`;
+`.trim();
+
+  const systemPrompt = buildSystemPrompt(financialDataString);
 
   const modelMessages = await convertToModelMessages(uiMessages);
 

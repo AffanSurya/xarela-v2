@@ -15,6 +15,7 @@ import {
   Loader2,
   FileText,
 } from "lucide-react";
+import { SUGGESTION_PROMPTS, REPORT_PROMPTS } from "@/lib/prompts";
 
 export default function ChatInterface() {
   const {
@@ -61,7 +62,7 @@ export default function ChatInterface() {
       role: "user",
       parts: [{
         type: "text",
-        text: "Tolong buatkan Laporan Keuangan Bulanan berdasarkan data transaksiku. Ikuti format ini secara ketat:\n\n1. **Ringkasan**: Analisis singkat kondisi pemasukan vs pengeluaran bulan ini.\n2. **Kategori Terbesar**: Sebutkan area pengeluaran terbesarku.\n3. **3 Saran Perbaikan**: Berikan saran praktis dan actionable untuk bulan depan.\n\nAturan Penting:\n- JANGAN pernah mengarang angka atau membuat data fiktif (strict no hallucination).\n- Jika data tidak cukup, katakan 'Data transaksi belum cukup untuk dianalisis'.\n- Gunakan bahasa Indonesia yang santai namun profesional.",
+        text: REPORT_PROMPTS.monthlyAdvisor,
       }]
     });
   };
@@ -122,18 +123,15 @@ export default function ChatInterface() {
 
             {/* Suggestion Chips */}
             <div className="flex flex-wrap justify-center gap-2 max-w-md">
-              <button
-                onClick={() => handleSuggestionClick('Berapa total pengeluaranku bulan ini?')}
-                className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
-              >
-                Total Pengeluaran?
-              </button>
-              <button
-                onClick={() => handleSuggestionClick('Apa kategori pengeluaran terbesarku?')}
-                className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
-              >
-                Kategori Terbesar?
-              </button>
+              {SUGGESTION_PROMPTS.advisor.map((s) => (
+                <button
+                  key={s.label}
+                  onClick={() => handleSuggestionClick(s.prompt)}
+                  className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
+                >
+                  {s.label}
+                </button>
+              ))}
             </div>
           </div>
         ) : (
