@@ -5,6 +5,7 @@ import { updateUserPreferencesAction } from "@/actions/user";
 import { Button } from "@/components/ui/button";
 import { Loader2, Save, User, Globe, DollarSign, AlertCircle } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useSession } from "next-auth/react";
 
 interface ProfileSettingsFormProps {
   initialName?: string | null;
@@ -26,6 +27,7 @@ export function ProfileSettingsForm({
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const router = useRouter();
+  const { update } = useSession();
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,10 +38,7 @@ export function ProfileSettingsForm({
       const res = await updateUserPreferencesAction({ name, currency, language });
       if (res.success) {
         setSuccessMsg("Preferences saved successfully!");
-        // Force full refresh to ensure NextAuth session is completely updated across all pages
-        setTimeout(() => {
-          window.location.reload();
-        }, 1000);
+        await update({ name, currency, language });
       } else {
         setErrorMsg(res.error?.message || "Failed to update preferences.");
       }
