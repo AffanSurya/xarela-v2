@@ -37,6 +37,7 @@
     "react-confetti": "^6.4.0",
     "react-dom": "19.2.4",
     "react-markdown": "^10.1.0",
+    "react-number-format": "^5.4.5",
     "remark-gfm": "^4.0.1",
     "resend": "^6.12.4",
     "shadcn": "^4.8.2",

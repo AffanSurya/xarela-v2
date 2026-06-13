@@ -102,6 +102,7 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
                 className="h-48 sm:h-56 mt-4"
                 variant="donut"
                 showAnimation={true}
+                
               />
               <Legend
                 categories={chartData.map((d) => d.name)}

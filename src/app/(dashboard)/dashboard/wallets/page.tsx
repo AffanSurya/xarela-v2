@@ -83,7 +83,7 @@ export default async function WalletsPage() {
               <div className="absolute top-0 right-0 p-4">
                 <span className="flex items-center gap-1 text-[10px] uppercase font-bold tracking-wider text-emerald-400 bg-emerald-500/10 px-2 py-1 rounded-md border border-emerald-500/20">
                   <Star className="h-3 w-3 fill-emerald-400" />
-                  Primary
+                  
                 </span>
               </div>
             )}

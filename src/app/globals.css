@@ -150,6 +150,9 @@
   
   .text-tremor-content-emphasis { @apply text-zinc-900; }
   .dark .dark\:text-dark-tremor-content-emphasis { @apply !text-zinc-100; }
+
+  .fill-tremor-content-emphasis { @apply fill-zinc-900; }
+  .dark .dark\:fill-dark-tremor-content-emphasis { @apply !fill-zinc-100; }
   
   .ring-tremor-ring { @apply ring-zinc-200; }
   .dark .dark\:ring-dark-tremor-ring { @apply !ring-white/10; }
