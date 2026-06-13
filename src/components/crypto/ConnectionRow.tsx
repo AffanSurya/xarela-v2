@@ -35,7 +35,7 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
   const connTotal = assets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
 
   const handleRemove = () => {
-    if (!confirm(t("dashboard.wealth.confirm_remove_connection", { name: connection.providerName }) || `Remove connection "${connection.providerName}"? All associated assets will also be deleted.`)) return;
+    if (!confirm(t("dashboard.wealth.confirm_remove_connection") || `Remove connection "${connection.providerName}"? All associated assets will also be deleted.`)) return;
     startTransition(async () => {
       await removeCryptoConnection(connection.id);
     });

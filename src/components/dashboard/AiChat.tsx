@@ -7,7 +7,6 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Button } from "@/components/ui/button";
 import {
-import {
   Sparkles,
   Send,
   Trash2,
