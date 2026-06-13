@@ -7,6 +7,7 @@ import { SidebarNav } from "@/components/dashboard/SidebarNav";
 import { PrivacyProvider } from "@/providers/PrivacyProvider";
 import { PrivacyToggle } from "@/components/shared/PrivacyToggle";
 import { OnboardingGuard } from "@/components/onboarding/OnboardingGuard";
+import { MobileMenu } from "@/components/dashboard/MobileMenu";
 
 export default async function DashboardLayout({
   children,
@@ -28,6 +29,7 @@ export default async function DashboardLayout({
         {/* Mobile Top Navbar */}
         <header className="h-16 bg-zinc-950 border-b border-white/10 flex items-center justify-between px-6 md:hidden sticky top-0 z-50">
           <div className="flex items-center gap-3">
+            <MobileMenu />
             <Image
               src="/assets/logo.png"
               alt="Xarela"
