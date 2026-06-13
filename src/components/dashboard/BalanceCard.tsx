@@ -339,9 +339,14 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
             <PrivacyMask value={formatCurrency(optDefaultBalance, userCurrency)} />
           </span>
-          <p className="text-xs text-zinc-400 font-medium mt-1">
-            Across {wallets.length} connected wallet{wallets.length > 1 ? "s" : ""}
-          </p>
+          <div className="flex items-center gap-1.5 mt-1.5">
+            <span className="text-xs text-zinc-400 font-medium">
+              Total across {wallets.length} wallet{wallets.length > 1 ? "s" : ""}:
+            </span>
+            <span className="text-xs font-bold text-emerald-400 font-mono tracking-wide">
+              <PrivacyMask value={formatCurrency(optTotalWalletBalance, userCurrency)} />
+            </span>
+          </div>
         </div>
       </div>
 
