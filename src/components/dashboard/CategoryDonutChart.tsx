@@ -62,8 +62,8 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
 
   const isIncome = type === "INCOME";
   const colors = isIncome 
-    ? ["emerald", "teal", "cyan", "sky", "blue", "indigo"] 
-    : ["rose", "orange", "amber", "yellow", "red", "pink"];
+    ? ["emerald", "teal", "cyan", "sky", "blue", "indigo", "lime", "green"] 
+    : ["rose", "orange", "amber", "yellow", "red", "pink", "fuchsia", "purple"];
 
   return (
     <BentoCard className={`flex flex-col justify-between min-h-[350px] md:min-h-[300px] ${className || ""}`}>
