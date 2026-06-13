@@ -143,7 +143,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
           <Confetti width={windowDimensions.width} height={windowDimensions.height} recycle={false} numberOfPieces={500} />
         </div>
       )}
-      <BentoCard className="flex flex-col min-h-[300px] col-span-1 md:col-span-2 lg:col-span-2 relative">
+      <BentoCard className="flex flex-col min-h-[300px] col-span-1 md:col-span-3 lg:col-span-3 relative">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Target className="h-5 w-5 text-indigo-400" />

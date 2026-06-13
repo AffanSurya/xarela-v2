@@ -104,7 +104,7 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
   const totalReceivable = receivables.reduce((sum, d) => sum + Number(d.remainingAmount), 0);
 
   return (
-    <BentoCard className="flex flex-col min-h-[350px]">
+    <BentoCard className="md:col-span-3 flex flex-col min-h-[350px]">
       <div className="flex items-center justify-between pb-4 border-b border-white/5">
         <div className="flex items-center gap-2">
           <Briefcase className="h-4 w-4 text-indigo-400" />
