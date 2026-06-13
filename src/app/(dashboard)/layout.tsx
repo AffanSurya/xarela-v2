@@ -120,8 +120,8 @@ export default async function DashboardLayout({
                   <span className="text-sm font-semibold text-zinc-100 truncate">
                     {user.name}
                   </span>
-                  <span className="text-xs text-zinc-500 truncate">
-                    {user.email}
+                  <span className="text-xs text-zinc-500 truncate" title={user.email || ""}>
+                    {user.email ? `${user.email.split('@')[0].substring(0, 2)}***@${user.email.split('@')[1] || ''}` : ""}
                   </span>
                 </div>
               </div>

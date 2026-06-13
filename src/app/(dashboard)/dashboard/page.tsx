@@ -73,7 +73,7 @@ export default async function DashboardPage() {
         <IntelligentReportModal />
       </div>
 
-      <div className="flex flex-col xl:flex-row gap-6">
+      <div className="flex flex-col xl:flex-row gap-4">
         {/* Left Side: Tabbed Bento Grid */}
         <div className="flex-1 min-w-0">
           <DashboardTabs 
@@ -103,7 +103,7 @@ export default async function DashboardPage() {
                 </Suspense>
 
                 {/* Card 5.1 + 5.2: Donut Charts */}
-                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-6 sm:gap-8">
+                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Suspense fallback={<DonutChartSkeleton />}>
                     <DonutSection type="INCOME" userCurrency={userCurrency} />
                   </Suspense>
@@ -126,7 +126,7 @@ export default async function DashboardPage() {
                 </Suspense>
 
                 {/* Card 7.5: Savings & Debts */}
-                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 gap-6 sm:gap-8">
+                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 gap-4">
                   <Suspense fallback={<GenericListSkeleton />}>
                     <SavingsSection userCurrency={userCurrency} />
                   </Suspense>
@@ -194,7 +194,7 @@ async function OverviewSection({ userId, userCurrency }: { userId: string, userC
       
       <BentoCard className="flex flex-col justify-between min-h-[200px]">
         <div className="space-y-2">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-4">
             <Sparkles className="h-4 w-4 text-emerald-400" />
             <h3 className="font-bold text-zinc-100">Quick Actions</h3>
           </div>

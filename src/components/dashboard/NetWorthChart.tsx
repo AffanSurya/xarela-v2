@@ -122,8 +122,9 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
     return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
       style: "currency",
       currency: userCurrency,
+      notation: "compact",
       minimumFractionDigits: 0,
-      maximumFractionDigits: 0,
+      maximumFractionDigits: 1,
     }).format(number);
   };
 
@@ -166,7 +167,7 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
           categories={["Net Worth"]}
           colors={["emerald"]}
           valueFormatter={valueFormatter}
-          yAxisWidth={100}
+          yAxisWidth={80}
           showGridLines={true}
           showAnimation={true}
           curveType="monotone"
