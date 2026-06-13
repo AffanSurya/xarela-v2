@@ -67,7 +67,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
   };
 
   return (
-    <BentoCard className="sm:col-span-2 lg:col-span-4 flex flex-col justify-between min-h-[300px]">
+    <BentoCard className="sm:col-span-2 lg:col-span-3 flex flex-col justify-between min-h-[300px]">
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
