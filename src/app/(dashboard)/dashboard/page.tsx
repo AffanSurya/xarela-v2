@@ -103,7 +103,7 @@ export default async function DashboardPage() {
                 </Suspense>
 
                 {/* Card 5.1 + 5.2: Donut Charts */}
-                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-8 md:gap-12">
+                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6">
                   <Suspense fallback={<DonutChartSkeleton />}>
                     <DonutSection type="INCOME" userCurrency={userCurrency} />
                   </Suspense>
@@ -126,7 +126,7 @@ export default async function DashboardPage() {
                 </Suspense>
 
                 {/* Card 7.5: Savings & Debts */}
-                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 lg:grid-cols-2 gap-8 md:gap-12">
+                <div className="col-span-1 sm:col-span-2 lg:col-span-4 grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
                   <Suspense fallback={<GenericListSkeleton />}>
                     <SavingsSection userCurrency={userCurrency} />
                   </Suspense>
