@@ -4,6 +4,7 @@ import React, { useRef, useEffect, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
 import { BentoCard } from "@/components/shared/BentoCard";
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Button } from "@/components/ui/button";
 import {
   Sparkles,
@@ -148,13 +149,17 @@ export function AiChat() {
                       )}
                     </div>
                     <div
-                      className={`text-sm py-2 px-3 rounded-2xl max-w-[85%] leading-relaxed ${
+                      className={`text-sm py-2 px-3 rounded-2xl max-w-[85%] ${
                         m.role === "user"
                           ? "bg-zinc-800 text-zinc-100 rounded-tr-sm"
-                          : "bg-white/5 border border-white/5 text-zinc-300 rounded-tl-sm whitespace-pre-wrap"
+                          : "bg-white/5 border border-white/5 text-zinc-300 rounded-tl-sm w-full"
                       }`}
                     >
-                      {textContent}
+                      {m.role === "user" ? (
+                        <div className="whitespace-pre-wrap leading-relaxed">{textContent}</div>
+                      ) : (
+                        <MarkdownRenderer content={textContent} />
+                      )}
                     </div>
                   </div>
                 )}

@@ -1,189 +1,263 @@
 "use client";
 
+import React, { useRef, useEffect, useState } from "react";
 import { useChat } from "@ai-sdk/react";
 import { DefaultChatTransport } from "ai";
-import { useEffect, useRef, useState } from "react";
-import { Send, Bot, User, FileText } from "lucide-react";
+import { BentoCard } from "@/components/shared/BentoCard";
+import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import {
+  Sparkles,
+  Send,
+  Trash2,
+  User,
+  Bot,
+  Loader2,
+  FileText,
+} from "lucide-react";
 
 export default function ChatInterface() {
-  const { messages, sendMessage, status } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" })
+  const {
+    messages,
+    sendMessage,
+    status,
+    setMessages,
+  } = useChat({
+    transport: new DefaultChatTransport({ api: "/api/chat" }),
   });
+
   const [input, setInput] = useState("");
+  const scrollRef = useRef<HTMLDivElement>(null);
+
   const isLoading = status === "submitted" || status === "streaming";
-  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
-  };
-
+  // Auto-scroll to bottom on new messages
   useEffect(() => {
-    scrollToBottom();
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
   }, [messages]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setInput(e.target.value);
-  };
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading) return;
     const text = input;
     setInput("");
-    sendMessage({ text });
+    sendMessage({ role: "user", parts: [{ type: "text", text }] });
+  };
+
+  const handleSuggestionClick = (text: string) => {
+    if (isLoading) return;
+    sendMessage({ role: "user", parts: [{ type: "text", text }] });
+  };
+
+  const clearChat = () => {
+    setMessages([]);
   };
 
   const generateReport = () => {
+    if (isLoading) return;
     sendMessage({
-      text: "Tolong buatkan Laporan Keuangan Bulanan berdasarkan data transaksiku. Ikuti format ini secara ketat:\n\n1. **Ringkasan**: Analisis singkat kondisi pemasukan vs pengeluaran bulan ini.\n2. **Kategori Terbesar**: Sebutkan area pengeluaran terbesarku.\n3. **3 Saran Perbaikan**: Berikan saran praktis dan actionable untuk bulan depan.\n\nAturan Penting:\n- JANGAN pernah mengarang angka atau membuat data fiktif (strict no hallucination).\n- Jika data tidak cukup, katakan 'Data transaksi belum cukup untuk dianalisis'.\n- Gunakan bahasa Indonesia yang santai namun profesional.",
+      role: "user",
+      parts: [{
+        type: "text",
+        text: "Tolong buatkan Laporan Keuangan Bulanan berdasarkan data transaksiku. Ikuti format ini secara ketat:\n\n1. **Ringkasan**: Analisis singkat kondisi pemasukan vs pengeluaran bulan ini.\n2. **Kategori Terbesar**: Sebutkan area pengeluaran terbesarku.\n3. **3 Saran Perbaikan**: Berikan saran praktis dan actionable untuk bulan depan.\n\nAturan Penting:\n- JANGAN pernah mengarang angka atau membuat data fiktif (strict no hallucination).\n- Jika data tidak cukup, katakan 'Data transaksi belum cukup untuk dianalisis'.\n- Gunakan bahasa Indonesia yang santai namun profesional.",
+      }]
     });
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-12rem)] max-h-[800px] border border-white/10 rounded-xl bg-zinc-900/50 backdrop-blur-sm overflow-hidden">
+    <BentoCard className="flex flex-col h-[calc(100vh-12rem)] max-h-[850px] w-full">
       {/* Header */}
-      <div className="p-4 border-b border-white/10 bg-zinc-950/50 flex justify-between items-center">
-        <div>
-          <h2 className="text-lg font-semibold flex items-center gap-2">
-            <Bot className="w-5 h-5 text-emerald-500" />
+      <div className="flex items-center justify-between pb-4 border-b border-white/5 shrink-0">
+        <div className="flex items-center gap-2">
+          <Sparkles className="h-4 w-4 text-violet-400" />
+          <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
             AI Financial Advisor
-          </h2>
-          <p className="text-sm text-zinc-400">Tanya tentang kondisi keuangan atau minta saran.</p>
+          </span>
         </div>
-        <Button 
-          variant="outline" 
-          size="sm" 
-          onClick={generateReport}
-          disabled={isLoading}
-          className="border-white/10 hover:bg-white/5"
-        >
-          <FileText className="w-4 h-4 mr-2" />
-          Generate Report
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={generateReport}
+            disabled={isLoading}
+            className="h-7 text-[10px] text-zinc-400 hover:text-violet-300 hover:bg-violet-500/10 transition-colors rounded-lg flex items-center gap-1.5 border border-white/5"
+          >
+            <FileText className="h-3 w-3" />
+            Generate Report
+          </Button>
+          {messages.length > 0 && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearChat}
+              className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
+            >
+              <Trash2 className="h-3 w-3" />
+              Clear
+            </Button>
+          )}
+        </div>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6">
-        {messages.length === 0 && (
-          <div className="h-full flex flex-col items-center justify-center text-zinc-500 space-y-4">
-            <Bot className="w-12 h-12 text-zinc-700" />
-            <p>Ketik sesuatu untuk mulai berkonsultasi.</p>
-            <div className="flex gap-2 mt-4">
-              <Button variant="secondary" size="sm" onClick={() => sendMessage({text: 'Berapa total pengeluaranku bulan ini?'})}>
+      {/* Chat Messages Area */}
+      <div
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto py-4 space-y-4 pr-2 custom-scrollbar"
+      >
+        {messages.length === 0 ? (
+          <div className="h-full flex flex-col items-center justify-center text-center space-y-4">
+            <div className="h-16 w-16 bg-violet-500/10 rounded-2xl flex items-center justify-center border border-violet-500/20">
+              <Bot className="h-8 w-8 text-violet-400" />
+            </div>
+            <div className="space-y-1.5">
+              <h4 className="text-sm font-bold text-zinc-200">
+                Konsultasi Keuangan AI
+              </h4>
+              <p className="text-[11px] text-zinc-500 max-w-[280px] leading-relaxed">
+                Tanyakan kondisi keuanganmu atau minta saran spesifik.
+              </p>
+            </div>
+
+            {/* Suggestion Chips */}
+            <div className="flex flex-wrap justify-center gap-2 max-w-md">
+              <button
+                onClick={() => handleSuggestionClick('Berapa total pengeluaranku bulan ini?')}
+                className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
+              >
                 Total Pengeluaran?
-              </Button>
-              <Button variant="secondary" size="sm" onClick={() => sendMessage({text: 'Apa kategori pengeluaran terbesarku?'})}>
+              </button>
+              <button
+                onClick={() => handleSuggestionClick('Apa kategori pengeluaran terbesarku?')}
+                className="text-[10px] font-medium text-zinc-400 bg-zinc-950/50 hover:bg-zinc-800 border border-white/5 hover:border-white/15 rounded-full px-3 py-1.5 transition-all duration-200 hover:text-zinc-200"
+              >
                 Kategori Terbesar?
-              </Button>
+              </button>
             </div>
           </div>
-        )}
+        ) : (
+          messages.map((m) => {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const parts = m.parts as any[];
+            const textParts = parts?.filter((p) => p.type === "text" || p.type === "reasoning") || [];
+            const textContent = textParts.map((p) => p.text).join("\n");
+            const toolParts = parts?.filter((p) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-")) || [];
 
-        {messages.map((m) => {
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          const parts = m.parts as any[];
-          const textParts = parts?.filter((p) => p.type === "text" || p.type === "reasoning") || [];
-          const textContent = textParts.map((p) => p.text).join("\n");
-          const toolParts = parts?.filter((p) => p.type === "dynamic-tool" || String(p.type).startsWith("tool-")) || [];
+            if (!textContent && m.role === "assistant" && toolParts.length === 0) return null;
 
-          if (!textContent && m.role === "assistant" && toolParts.length === 0) return null;
-
-          return (
-            <div key={m.id} className="flex flex-col gap-3">
-              {textContent && (
-                <div
-                  className={`flex gap-3 ${
-                    m.role === "user" ? "flex-row-reverse" : "flex-row"
-                  }`}
-                >
+            return (
+              <div key={m.id} className="space-y-2">
+                {textContent && (
                   <div
-                    className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${
-                      m.role === "user"
-                        ? "bg-emerald-500 text-black"
-                        : "bg-zinc-800 border border-white/10 text-emerald-500"
+                    className={`flex items-start gap-3 ${
+                      m.role === "user" ? "flex-row-reverse" : "flex-row"
                     }`}
                   >
-                    {m.role === "user" ? <User className="w-5 h-5" /> : <Bot className="w-5 h-5" />}
-                  </div>
-                  <div
-                    className={`max-w-[80%] rounded-2xl p-4 ${
-                      m.role === "user"
-                        ? "bg-emerald-500 text-zinc-950 rounded-tr-sm"
-                        : "bg-zinc-800/80 border border-white/5 text-zinc-200 rounded-tl-sm"
-                    }`}
-                  >
-                    <div className="whitespace-pre-wrap leading-relaxed">
-                      {textContent}
+                    <div
+                      className={`p-2 rounded-xl shrink-0 ${
+                        m.role === "user"
+                          ? "bg-emerald-500/10 text-emerald-500"
+                          : "bg-indigo-500/10 text-indigo-400"
+                      }`}
+                    >
+                      {m.role === "user" ? (
+                        <User className="h-4 w-4" />
+                      ) : (
+                        <Bot className="h-4 w-4" />
+                      )}
+                    </div>
+                    <div
+                      className={`text-sm py-2 px-3 rounded-2xl max-w-[85%] ${
+                        m.role === "user"
+                          ? "bg-zinc-800 text-zinc-100 rounded-tr-sm"
+                          : "bg-white/5 border border-white/5 text-zinc-300 rounded-tl-sm w-full"
+                      }`}
+                    >
+                      {m.role === "user" ? (
+                        <div className="whitespace-pre-wrap leading-relaxed">{textContent}</div>
+                      ) : (
+                        <MarkdownRenderer content={textContent} />
+                      )}
                     </div>
                   </div>
-                </div>
-              )}
-
-              {toolParts.map((toolPart) => (
+                )}
+                {toolParts.map((toolPart) => (
                 <div
                   key={toolPart.toolCallId || Math.random().toString()}
-                  className="flex items-start gap-3 flex-row pl-11"
-                >
-                  <div className="text-sm py-2 px-4 rounded-xl bg-zinc-900 border border-emerald-500/20 text-emerald-400/90 rounded-tl-sm flex items-center gap-2">
-                    {(toolPart.state === "output-available" || toolPart.state === "result") ? (
-                      <>
-                        <Bot className="h-4 w-4" />
-                        <span>Transaksi berhasil diproses ke database!</span>
-                      </>
-                    ) : toolPart.state === "output-error" ? (
-                      <>
-                        <span>Gagal memproses transaksi.</span>
-                      </>
-                    ) : (
-                      <>
-                        <span className="w-3 h-3 rounded-full border-2 border-emerald-500 border-t-transparent animate-spin" />
-                        <span>Memproses instruksi ke database...</span>
-                      </>
-                    )}
+                    className="flex items-start gap-3 flex-row"
+                  >
+                    <div className="p-2 rounded-xl shrink-0 bg-yellow-500/10 text-yellow-500">
+                      <Bot className="h-4 w-4" />
+                    </div>
+                    <div className="text-sm py-2 px-3 rounded-2xl bg-zinc-900 border border-yellow-500/20 text-yellow-400/90 rounded-tl-sm flex items-center gap-2">
+                      {(toolPart.state === "output-available" || toolPart.state === "result") ? (
+                        <>
+                          <Sparkles className="h-4 w-4" />
+                          <span>Instruksi berhasil diproses!</span>
+                        </>
+                      ) : toolPart.state === "output-error" ? (
+                         <>
+                          <span>Gagal memproses instruksi.</span>
+                        </>
+                      ) : (
+                        <>
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                          <span>Memproses perintah...</span>
+                        </>
+                      )}
+                    </div>
                   </div>
-                </div>
-              ))}
-            </div>
-          );
-        })}
-        {isLoading && (
-          <div className="flex gap-3">
-            <div className="w-8 h-8 rounded-full bg-zinc-800 border border-white/10 flex items-center justify-center shrink-0">
-              <Bot className="w-5 h-5 text-emerald-500" />
-            </div>
-            <div className="bg-zinc-800/80 border border-white/5 text-zinc-400 rounded-2xl rounded-tl-sm p-4">
-              <div className="flex gap-1">
-                <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce"></span>
-                <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: "0.2s" }}></span>
-                <span className="w-2 h-2 rounded-full bg-zinc-500 animate-bounce" style={{ animationDelay: "0.4s" }}></span>
+                ))}
               </div>
+            );
+          })
+        )}
+
+        {/* Typing indicator */}
+        {status === "submitted" && (
+          <div className="flex gap-2.5 justify-start">
+            <div className="shrink-0 mt-0.5">
+              <div className="h-6 w-6 rounded-lg bg-violet-500/15 border border-violet-500/20 flex items-center justify-center">
+                <Bot className="h-3.5 w-3.5 text-violet-400" />
+              </div>
+            </div>
+            <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-2.5 flex items-center gap-1.5">
+              <Loader2 className="h-3.5 w-3.5 text-emerald-400 animate-spin" />
+              <span className="text-[11px] text-zinc-500">
+                Menganalisis permintaanmu...
+              </span>
             </div>
           </div>
         )}
-        <div ref={messagesEndRef} />
       </div>
 
-      {/* Input */}
-      <div className="p-4 bg-zinc-950/50 border-t border-white/10">
-        <form onSubmit={handleSubmit} className="flex gap-2">
-          <Input
-            value={input}
-            onChange={handleInputChange}
-            placeholder="Tanyakan tentang keuanganmu..."
-            className="flex-1 bg-zinc-900 border-white/10 focus-visible:ring-emerald-500"
-            disabled={isLoading}
-          />
-          <Button 
-            type="submit" 
-            disabled={isLoading || !input.trim()}
-            className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold"
-          >
-            <Send className="w-4 h-4" />
-          </Button>
-        </form>
-      </div>
-    </div>
+      {/* Input Area */}
+      <form
+        onSubmit={handleSubmit}
+        className="shrink-0 flex items-center gap-2 pt-4 border-t border-white/5"
+      >
+        <input
+          type="text"
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Tanya soal keuanganmu..."
+          disabled={isLoading}
+          className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors"
+        />
+        <Button
+          type="submit"
+          disabled={isLoading || !input.trim()}
+          className="bg-violet-500 hover:bg-violet-600 text-white font-semibold rounded-xl px-4 py-2.5 flex items-center gap-1.5 transition-all duration-200 shadow-[0_0_12px_rgba(139,92,246,0.25)] hover:shadow-[0_0_18px_rgba(139,92,246,0.4)] disabled:opacity-40 disabled:shadow-none"
+        >
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Send className="h-4 w-4" />
+          )}
+          Kirim
+        </Button>
+      </form>
+    </BentoCard>
   );
 }

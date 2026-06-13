@@ -71,7 +71,7 @@ export async function POST(req: Request) {
     
     db.select().from(passiveIncome).where(eq(passiveIncome.userId, userId)).orderBy(desc(passiveIncome.date)).limit(10),
     
-    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(1),
+    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(2),
     
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
     
@@ -94,10 +94,27 @@ export async function POST(req: Request) {
   const stockNetWorth = stockAssetsData.reduce((sum, a) => sum + (parseFloat(a.shares || "0") * parseFloat(a.currentPrice || "0")), 0);
   
   const totalNetWorth = fiatNetWorth + cryptoNetWorth + stockNetWorth;
+  const fiatPct = totalNetWorth > 0 ? ((fiatNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
+  const cryptoPct = totalNetWorth > 0 ? ((cryptoNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
+  const stockPct = totalNetWorth > 0 ? ((stockNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
+
+  // Compute Net Worth Trend
+  let netWorthTrendStr = "Tidak ada data historis yang cukup.";
+  if (historicalData.length >= 2) {
+    const current = parseFloat(historicalData[0].grandTotal || "0");
+    const previous = parseFloat(historicalData[1].grandTotal || "0");
+    if (previous > 0) {
+      const pctChange = (((current - previous) / previous) * 100).toFixed(1);
+      const direction = current >= previous ? "Naik" : "Turun";
+      netWorthTrendStr = `Tren: ${direction} ${Math.abs(Number(pctChange))}% dari pencatatan historis sebelumnya.`;
+    }
+  }
 
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
+  const sevenDaysFromNow = new Date();
+  sevenDaysFromNow.setDate(now.getDate() + 7);
 
   const currentMonthTxns = userTransactions.filter((t) => {
     const d = new Date(t.date);
@@ -126,6 +143,42 @@ export async function POST(req: Request) {
     .slice(0, 5)
     .map(([name, total]) => `${name}: Rp ${Math.round(total).toLocaleString("id-ID")}`)
     .join("\n");
+
+  // Aggregate incomes by category
+  const incomeCategoryTotals: Record<string, number> = {};
+  currentMonthTxns
+    .filter((t) => t.type === "INCOME")
+    .forEach((t) => {
+      const cat = t.categoryName || "Lainnya";
+      incomeCategoryTotals[cat] = (incomeCategoryTotals[cat] || 0) + parseFloat(t.amount || "0");
+    });
+
+  const topIncomeCategories = Object.entries(incomeCategoryTotals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, total]) => `${name}: Rp ${Math.round(total).toLocaleString("id-ID")}`)
+    .join("\n");
+
+  // Upcoming Alerts
+  const upcomingAlerts: string[] = [];
+  
+  subscriptionsData.forEach(s => {
+    const nextDate = new Date(s.nextBillingDate);
+    if (nextDate >= now && nextDate <= sevenDaysFromNow) {
+      upcomingAlerts.push(`- [Langganan] ${s.name}: Tagihan Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} jatuh tempo pada ${nextDate.toLocaleDateString("id-ID")}`);
+    }
+  });
+
+  debtsData.forEach(d => {
+    if (d.dueDate) {
+      const dueDate = new Date(d.dueDate);
+      if (dueDate >= now && dueDate <= sevenDaysFromNow) {
+        upcomingAlerts.push(`- [${d.type === "PAYABLE" ? "Hutang" : "Piutang"}] ${d.name}: Jatuh tempo sejumlah Rp ${Math.round(parseFloat(d.remainingAmount || "0")).toLocaleString("id-ID")} pada ${dueDate.toLocaleDateString("id-ID")}`);
+      }
+    }
+  });
+
+  const upcomingAlertsSummary = upcomingAlerts.length > 0 ? upcomingAlerts.join("\n") : "Tidak ada tagihan atau jatuh tempo penting dalam 7 hari ke depan.";
 
   // Format strings for prompt
   const recentTxns = userTransactions.slice(0, 20).map((t) => {
@@ -184,9 +237,13 @@ DATA KEUANGAN PENGGUNA:
 
 📊 Ringkasan Kekayaan (Net Worth):
 Total Keseluruhan: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
-- Fiat (Uang Tunai/Bank): Rp ${Math.round(fiatNetWorth).toLocaleString("id-ID")}
-- Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")}
-- Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")}
+${netWorthTrendStr}
+- Fiat (Uang Tunai/Bank): Rp ${Math.round(fiatNetWorth).toLocaleString("id-ID")} (${fiatPct}%)
+- Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")} (${cryptoPct}%)
+- Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")} (${stockPct}%)
+
+⚠️ Perhatian Minggu Ini (Jatuh Tempo <= 7 Hari):
+${upcomingAlertsSummary}
 
 💼 Daftar Wallet Fiat:
 ${walletSummary || "Belum ada wallet terdaftar."}
@@ -203,6 +260,12 @@ Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")}
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
 Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")}` : "Belum diatur"}
 
+📂 Top Kategori Pengeluaran Bulan Ini:
+${topCategories || "Belum ada data pengeluaran bulan ini."}
+
+💰 Top Sumber Pemasukan Bulan Ini:
+${topIncomeCategories || "Belum ada data pemasukan bulan ini."}
+
 🎯 Target Tabungan (Savings):
 ${savingsSummary}
 
@@ -217,9 +280,6 @@ ${subscriptionsSummary}
 
 💸 Riwayat Pendapatan Pasif (Dividen/Yield) Terakhir:
 ${passiveIncomeSummary}
-
-📂 Top Kategori Pengeluaran Bulan Ini:
-${topCategories || "Belum ada data pengeluaran bulan ini."}
 
 📋 Riwayat Transaksi Dompet Terbaru:
 ${recentTxns || "Belum ada transaksi tercatat."}
