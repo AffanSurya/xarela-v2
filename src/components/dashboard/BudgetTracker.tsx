@@ -98,7 +98,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
   };
 
   return (
-    <BentoCard className="md:col-span-3 flex flex-col justify-between min-h-[300px]">
+    <BentoCard className="md:col-span-2 flex flex-col justify-between min-h-[300px]">
       <div className="space-y-4 flex-1">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-white/5">

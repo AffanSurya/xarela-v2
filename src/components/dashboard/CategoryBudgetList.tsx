@@ -52,7 +52,22 @@ export function CategoryBudgetList() {
     );
   }
 
-  if (budgets.length === 0) return null;
+  if (budgets.length === 0) {
+    return (
+      <BentoCard className="col-span-1 p-6 border-white/5 flex flex-col justify-center items-center text-center min-h-[200px]">
+        <div className="p-3 rounded-full bg-zinc-900 border border-white/5 mb-3">
+          <Target className="h-6 w-6 text-zinc-500" />
+        </div>
+        <h3 className="text-sm font-bold text-zinc-200">No Category Budgets</h3>
+        <p className="text-xs text-zinc-500 mt-1 max-w-[200px]">
+          Set up budget limits for specific categories to track them here.
+        </p>
+        <Link href="/dashboard/settings/categories" className="mt-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold rounded-lg transition-colors">
+          Manage Categories
+        </Link>
+      </BentoCard>
+    );
+  }
 
   const topBudgets = budgets.slice(0, 4);
 
