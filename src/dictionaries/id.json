@@ -1,4 +1,19 @@
 {
+  "common": {
+    "save": "Simpan Perubahan",
+    "cancel": "Batal",
+    "delete": "Hapus",
+    "edit": "Ubah",
+    "add": "Tambah",
+    "view_all": "Lihat Semua",
+    "loading": "Memuat...",
+    "success": "Berhasil",
+    "error": "Galat",
+    "clear": "Bersihkan",
+    "send": "Kirim",
+    "close": "Tutup",
+    "save_preferences": "Simpan Preferensi"
+  },
   "navigation": {
     "dashboard": "Dasbor",
     "wealth": "Analitik Kekayaan",
@@ -9,21 +24,205 @@
     "subscriptions": "Langganan",
     "categories": "Kategori",
     "settings": "Pengaturan",
-    "advisor": "AI Advisor",
+    "advisor": "Penasihat AI",
     "features": "FITUR",
     "architecture": "ARSITEKTUR",
-    "stack": "STACK",
+    "stack": "TEKNOLOGI",
     "roadmap": "PETA JALAN",
     "free_tier": "100% GRATIS",
     "sign_in": "Masuk",
     "launch_app": "Buka Aplikasi"
   },
   "home": {
-    "subtitle": "Manajer Kekayaan Pribadi yang Cerdas",
+    "subtitle": "Manajer Kekayaan Pribadi Cerdas",
     "title_part1": "Arus Kas Otomatis.",
-    "title_part2": "Tanpa Usaha Manual.",
-    "description": "Membawa pelacakan keuangan ke generasi berikutnya. Rasakan rekonsiliasi multi-dompet yang dinamis, pemantauan langganan pintar, dan perlindungan anggaran otomatis. Semua dibangun pada arsitektur bebas biaya (100% gratis).",
+    "title_part2": "Tanpa Input Manual.",
+    "description": "Beralih ke pelacakan finansial generasi berikutnya. Rasakan kemudahan sinkronisasi antar-dompet, pantauan langganan pintar, dan batas anggaran otomatis. Sepenuhnya menggunakan arsitektur gratis.",
     "start_tracking": "Mulai Lacak Gratis",
     "view_architecture": "Lihat Arsitektur"
+  },
+  "layout": {
+    "wealth_engine": "Mesin Kekayaan",
+    "sign_out": "Keluar"
+  },
+  "dashboard": {
+    "title": "Dasbor Finansial",
+    "welcome": "Selamat datang kembali. Berikut ringkasan kekayaan otomatis Anda.",
+    "tabs": {
+      "overview": "Ringkasan",
+      "analytics": "Analitik",
+      "liabilities": "Kewajiban & Rencana"
+    },
+    "balance": {
+      "cash_default": "UANG TUNAI (UTAMA)",
+      "total_across": "Total dari {count} dompet:",
+      "automated_tracker": "Pelacak Arus Kas Otomatis",
+      "adjust_balance": "Sesuaikan Saldo",
+      "net_worth": "Kekayaan Bersih: "
+    },
+    "quick_actions": {
+      "title": "Aksi Cepat",
+      "desc": "Catat transaksi harian Anda dengan cepat untuk menjaga akurasi arus kas otomatis dan analisis bento-grid.",
+      "add_transaction": "Tambah Transaksi"
+    },
+    "budget": {
+      "title": "PELACAK ANGGARAN",
+      "progress": "Progres: ",
+      "safe": "Aman",
+      "warning": "Awas",
+      "danger": "Bahaya",
+      "remaining": "Sisa Anggaran:",
+      "msg_safe": "Pengeluaran bulanan Anda aman dan berada di bawah batas. Terus pantau dengan bijak!",
+      "msg_warning": "Anda mendekati batas anggaran! Mulai kendalikan pengeluaran Anda.",
+      "msg_danger": "Anda telah melampaui batas anggaran bulanan! Harap tinjau kembali pengeluaran Anda."
+    },
+    "category_budget": {
+      "title": "Anggaran Kategori",
+      "empty_title": "Belum Ada Anggaran Kategori",
+      "empty_desc": "Atur batas anggaran untuk kategori tertentu untuk melacaknya di sini.",
+      "manage": "Atur Kategori"
+    },
+    "wealth_overview": {
+      "title": "RINGKASAN KEKAYAAN",
+      "subtitle": "Kekayaan bersih konsolidasi dari seluruh aset",
+      "grand_total": "TOTAL KESELURUHAN",
+      "fiat": "DOMPET FIAT",
+      "crypto": "ASET KRIPTO",
+      "stocks": "PORTOFOLIO SAHAM"
+    },
+    "charts": {
+      "net_worth": "Evolusi Kekayaan Bersih",
+      "monthly_expenses": "Pengeluaran Bulanan",
+      "income_dist": "Distribusi Pemasukan",
+      "expense_dist": "Distribusi Pengeluaran",
+      "portfolio_trend": "Tren Aset Portofolio",
+      "real_time": "Kalkulasi Waktu-Nyata",
+      "warning_sub": "Peringatan: Tagihan langganan otomatis akan membebani pengeluaran buku besar secara dinamis.",
+      "no_expenses_title": "Belum Ada Pengeluaran",
+      "no_expenses_desc": "Tren pengeluaran Anda akan muncul di sini setelah Anda mencatat transaksi pengeluaran pertama."
+    },
+    "transactions": {
+      "latest": "Transaksi Terbaru",
+      "empty_title": "Tidak ada transaksi terbaru",
+      "empty_desc": "Aktivitas finansial terbaru Anda akan muncul di sini.",
+      "amount": "Nominal",
+      "date": "Tanggal"
+    },
+    "subscriptions": {
+      "active": "LANGGANAN AKTIF",
+      "smart_bills": "Tagihan Rutin Pintar",
+      "total_outflow": "TOTAL KELUAR BULANAN",
+      "empty_title": "Tidak ada langganan aktif",
+      "empty_desc": "Anda belum melacak pembayaran rutin apa pun.",
+      "bleeding": "Bocor Halus: "
+    },
+    "ai": {
+      "title": "Tanya Xarela AI",
+      "placeholder": "Tanya Xarela apa saja...",
+      "processing": "Memproses perintah ke database...",
+      "report_title": "Laporan Kekayaan Cerdas",
+      "generate_report": "Buat Laporan",
+      "assistant_title": "Asisten AI Xarela",
+      "ask_title": "Tanya AI Xarela",
+      "ask_desc": "Asisten AI pribadi yang menganalisis keuanganmu secara real-time. Coba tanyakan sesuatu di bawah ini.",
+      "tx_success": "Transaksi berhasil diproses!",
+      "tx_failed": "Gagal memproses transaksi.",
+      "analyzing": "Menganalisis data keuanganmu...",
+      "analyze_spending": "Analisis Pengeluaran Saya",
+      "insights_title": "Wawasan Finansial AI",
+      "insights_desc": "Menganalisis pola pengeluaran Anda untuk memberikan saran finansial personal.",
+      "preparing": "Menyiapkan asisten AI...",
+      "generating_report": "AI sedang meracik kritik & saran...",
+      "report_footer": "Laporan dibuat oleh Xarela AI"
+    },
+    "wealth": {
+      "crypto_portfolio": "Portofolio Kripto",
+      "crypto_desc": "Lacak aset kripto desentralisasi dan sentralisasi di satu tempat.",
+      "total_market_value": "Total Nilai Pasar",
+      "total_investment": "Total Investasi",
+      "total_assets": "Total Aset",
+      "tracked_companies": "Perusahaan Dilacak",
+      "tracked_coins": "Koin Dilacak",
+      "holdings": "Kepemilikan",
+      "lots": "Lot",
+      "shares": "Lembar",
+      "qty": "Kuantitas",
+      "avg_price": "Rata-rata:",
+      "no_stocks": "Belum Ada Saham",
+      "no_stocks_desc": "Tambahkan saham pertama Anda untuk melacak performa portofolio.",
+      "confirm_remove_stock": "Apakah Anda yakin ingin menghapus saham ini?",
+      "remove_stock": "Hapus Saham",
+      "sync_market_prices": "Sinkronkan Harga Pasar",
+      "no_crypto": "Belum Ada Aset Kripto",
+      "no_crypto_desc": "Hubungkan dompet atau tambahkan aset secara manual.",
+      "crypto_distribution": "Distribusi Aset Kripto",
+      "crypto_asset": "Aset Kripto",
+      "value": "Nilai",
+      "passive_income": "Pendapatan Pasif",
+      "passive_desc": "Lacak pendapatan berulang seperti dividen, bunga, atau sewa.",
+      "monthly_cashflow": "Arus Kas Bulanan",
+      "total_streams": "Total Aliran Dana",
+      "no_income": "Belum Ada Pendapatan Pasif",
+      "no_income_desc": "Mulai lacak aliran pendapatan pasif Anda di sini.",
+      "stock_portfolio": "Portofolio Saham",
+      "stock_desc": "Lacak aset saham Anda secara manual dengan pembaruan harga sinkron.",
+      "total_crypto": "Total Saldo Kripto",
+      "asset_distribution": "Distribusi Aset",
+      "no_assets_found": "Tidak ada aset",
+      "connected_accounts": "Akun Terhubung",
+      "no_connections": "Belum Ada Koneksi",
+      "no_connections_desc": "Hubungkan dompet kripto pertama Anda atau API bursa untuk mulai melacak portofolio."
+    }
+  },
+  "wealth": {
+    "savings": {
+      "title": "TARGET TABUNGAN",
+      "total_locked": "Total Terkunci",
+      "create": "Buat Target",
+      "empty_title": "Tidak ada target tabungan",
+      "empty_desc": "Mulai sisihkan uang untuk pencapaian masa depan Anda."
+    },
+    "debt": {
+      "title": "PELACAK UTANG & PIUTANG",
+      "total_debt": "Total Utang",
+      "total_receivables": "Total Piutang",
+      "record": "Catat Utang",
+      "empty_title": "Bersih Sekali!",
+      "empty_desc": "Anda saat ini tidak memiliki utang atau piutang aktif untuk dilacak."
+    }
+  },
+  "onboarding": {
+    "setup_wallet_title": "Mari siapkan dompet pertama Anda",
+    "setup_wallet_desc": "Anda memerlukan satu dompet utama untuk mulai melacak kekayaan dan pengeluaran.",
+    "wallet_name": "Nama Dompet",
+    "initial_balance": "Saldo Awal",
+    "create_wallet": "Buat Dompet",
+    "import_tx_title": "Impor Transaksi Anda",
+    "import_tx_desc": "Lelah mencatat manual? Anda bisa mengimpor mutasi rekening via CSV dengan mulus. Cobalah dari dasbor!",
+    "smart_csv": "Pemetaan CSV Pintar",
+    "smart_csv_desc": "Xarela otomatis memetakan kolom bank Anda ke format standar.",
+    "go_to_dashboard": "Pergi ke Dasbor"
+  },
+  "settings": {
+    "profile_title": "Profil & Preferensi",
+    "profile_desc": "Kelola informasi personal dan preferensi aplikasi Anda.",
+    "general_settings": "Pengaturan Umum",
+    "account_details": "Detail Akun",
+    "email_address": "Alamat Email",
+    "not_provided": "Belum Diberikan",
+    "account_id": "ID Akun",
+    "account_note": "Email dan ID inti Anda dikelola dengan aman oleh Xarela Auth. Jika ingin mengubah email, silakan kontak bantuan.",
+    "display_name": "Nama Tampilan",
+    "base_currency": "Mata Uang Dasar",
+    "currency_note": "Catatan: Ini tidak akan mengkonversi nominal di buku besar Anda, hanya memperbarui simbol yang ditampilkan.",
+    "display_language": "Bahasa Tampilan",
+    "save_success": "Preferensi berhasil disimpan!",
+    "save_error": "Gagal memperbarui preferensi.",
+    "category_management": "Manajemen Kategori",
+    "category_desc": "Atur kategori pendapatan dan pengeluaran Anda agar arus kas lebih rapi.",
+    "your_categories": "Kategori Anda",
+    "limit": "Batas:",
+    "no_categories": "Belum Ada Kategori Kustom",
+    "no_categories_desc": "Buat kategori pertama Anda untuk mengorganisir buku besar finansial secara sistematis."
   }
 }

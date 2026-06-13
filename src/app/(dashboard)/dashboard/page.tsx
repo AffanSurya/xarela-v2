@@ -47,6 +47,7 @@ export const dynamic = "force-dynamic";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { convertCurrency } from "@/lib/forex";
+import { getDictionary } from "@/lib/i18n";
 
 export default async function DashboardPage() {
   const session = await auth();
@@ -56,6 +57,8 @@ export default async function DashboardPage() {
 
   const userCurrency = session.user.currency || "IDR";
   const userId = session.user.id;
+  const locale = (session.user.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   return (
     <div className="space-y-6 animate-in fade-in duration-500">
@@ -63,10 +66,10 @@ export default async function DashboardPage() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-extrabold tracking-tight bg-gradient-to-r from-white via-zinc-200 to-zinc-500 bg-clip-text text-transparent">
-            Financial Dashboard
+            {dict.dashboard?.title || "Financial Dashboard"}
           </h1>
           <p className="text-sm text-zinc-500 font-medium">
-            Welcome back, {session.user.name || "User"}. Here is your automated wealth overview.
+            {(dict.dashboard?.welcome || "Welcome back, {name}. Here is your automated wealth overview.").replace("{name}", session.user.name || "User")}
           </p>
         </div>
 
@@ -187,6 +190,9 @@ async function OverviewSection({ userId, userCurrency }: { userId: string, userC
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
   const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
+  
+  const locale = (userRecord?.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   return (
     <>
@@ -196,16 +202,16 @@ async function OverviewSection({ userId, userCurrency }: { userId: string, userC
         <div className="space-y-2">
           <div className="flex items-center gap-4">
             <Sparkles className="h-4 w-4 text-emerald-400" />
-            <h3 className="font-bold text-zinc-100">Quick Actions</h3>
+            <h3 className="font-bold text-zinc-100">{dict.dashboard?.quick_actions?.title || "Quick Actions"}</h3>
           </div>
           <p className="text-xs text-zinc-400 leading-relaxed">
-            Quickly log your daily transactions to keep your automated cash flow and bento-grid analysis accurate.
+            {dict.dashboard?.quick_actions?.desc || "Quickly log your daily transactions to keep your automated cash flow and bento-grid analysis accurate."}
           </p>
         </div>
         <div className="pt-4">
           <CreateTransactionModal wallets={wallets} categories={categories}>
             <Button size="sm" className="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl transition-all duration-200 text-sm py-5">
-              Add Transaction
+              {dict.dashboard?.quick_actions?.add_transaction || "Add Transaction"}
             </Button>
           </CreateTransactionModal>
         </div>

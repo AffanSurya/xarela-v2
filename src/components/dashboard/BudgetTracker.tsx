@@ -15,6 +15,7 @@ import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { updateUserPreferencesAction } from "@/actions/user";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Transaction {
   id: string;
@@ -33,6 +34,7 @@ interface BudgetTrackerProps {
 }
 
 export function BudgetTracker({ transactions, userCurrency, initialBudget, lockedSavings = 0 }: BudgetTrackerProps) {
+  const { t } = useI18n();
   const [budgetLimit, setBudgetLimit] = useState(initialBudget);
   const [isOpen, setIsOpen] = useState(false);
   const [limitInput, setLimitInput] = useState("");
@@ -61,18 +63,18 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
   let colorClass = "bg-emerald-500 text-emerald-400";
   let textClass = "text-emerald-400";
   let borderClass = "border-emerald-500/20 bg-emerald-950/20";
-  let statusText = "Safe / Aman";
+  let statusText = t("dashboard.budget.safe") || "Safe / Aman";
 
   if (progress > 70 && progress <= 100) {
     colorClass = "bg-amber-500 text-amber-400";
     textClass = "text-amber-400";
     borderClass = "border-amber-500/20 bg-amber-950/20";
-    statusText = "Waspada / Warning";
+    statusText = t("dashboard.budget.warning") || "Waspada / Warning";
   } else if (progress > 100) {
     colorClass = "bg-rose-500 text-rose-400";
     textClass = "text-rose-400";
     borderClass = "border-rose-500/20 bg-rose-950/20";
-    statusText = "Bahaya / Over-Budget";
+    statusText = t("dashboard.budget.danger") || "Bahaya / Over-Budget";
   }
 
   const handleUpdateLimit = async (e: React.FormEvent) => {
@@ -105,7 +107,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
           <div className="flex items-center gap-2">
             <Scale className={`h-4 w-4 ${textClass}`} />
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              Budget Tracker
+              {t("dashboard.budget.title") || "Budget Tracker"}
             </span>
           </div>
 
@@ -131,7 +133,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
             <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
               <DialogHeader>
                 <DialogTitle className="text-lg font-bold text-zinc-100">
-                  Configure Budget Limit
+                  {t("common.edit")} {t("dashboard.budget.title")}
                 </DialogTitle>
               </DialogHeader>
 
@@ -143,7 +145,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-400">
-                    Monthly Budget Limit
+                    {t("dashboard.budget.title")}
                   </label>
                   <CurrencyInput
                     required
@@ -169,14 +171,14 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
                     onClick={() => setIsOpen(false)}
                     className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="submit"
                     disabled={loading}
                     className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm"
                   >
-                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : "Save Changes"}
+                    {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : t("common.save")}
                   </Button>
                 </div>
               </form>
@@ -203,7 +205,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
           )}
 
           <div className="flex justify-between items-center text-[10px] font-bold text-zinc-400 pt-1">
-            <span>Progress: {Math.round(progress)}%</span>
+            <span>{t("dashboard.budget.progress") || "Progress: "} {Math.round(progress)}%</span>
             <span className={textClass}>{statusText}</span>
           </div>
 
@@ -217,7 +219,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
 
         {/* Remaining Metrics */}
         <div className="flex justify-between items-center text-xs pt-2">
-          <span className="text-zinc-500 font-medium">Remaining Budget:</span>
+          <span className="text-zinc-500 font-medium">{t("dashboard.budget.remaining") || "Remaining Budget:"}</span>
           <span className={`font-bold font-mono ${remainingBudget < 0 ? "text-rose-400" : "text-emerald-400"}`}>
             {remainingBudget < 0
               ? <PrivacyMask value={`-${formatCurrency(Math.abs(remainingBudget), userCurrency)} (Over)`} />
@@ -231,13 +233,9 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
         <p className="text-[11px] font-medium leading-normal flex items-start gap-1.5">
           <Sparkles className="h-3.5 w-3.5 shrink-0 mt-0.5" />
           <span>
-            {progress <= 70 &&
-              "Your monthly expenditure is safe and well within limits. Keep tracking wisely!"}
-            {progress > 70 &&
-              progress <= 100 &&
-              "Warning: Monthly spending has exceeded 70% threshold. Minimize optional charges."}
-            {progress > 100 &&
-              "Over Budget! Total expenditure has exceeded limit allocation. Review recent ledger transactions."}
+            {progress <= 70 && (t("dashboard.budget.msg_safe") || "Your monthly expenditure is safe and well within limits. Keep tracking wisely!")}
+            {progress > 70 && progress <= 100 && (t("dashboard.budget.msg_warning") || "Warning: Monthly spending has exceeded 70% threshold. Minimize optional charges.")}
+            {progress > 100 && (t("dashboard.budget.msg_danger") || "Over Budget! Total expenditure has exceeded limit allocation. Review recent ledger transactions.")}
           </span>
         </p>
       </div>

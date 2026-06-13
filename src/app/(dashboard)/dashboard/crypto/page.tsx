@@ -11,6 +11,7 @@ import { formatCurrency } from "@/lib/format";
 import { Wallet, Network } from "lucide-react";
 import { SyncButton } from "@/components/crypto/SyncButton";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
+import { getDictionary } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +20,8 @@ export default async function CryptoPage() {
   if (!session?.user?.id) redirect("/api/auth/signin");
 
   const userCurrency = session.user.currency || "IDR";
+  const locale = (session.user.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   const connections = await db
     .select()
@@ -60,10 +63,10 @@ export default async function CryptoPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-zinc-100">
-            Crypto Portfolio
+            {dict.dashboard?.wealth?.crypto_portfolio || "Crypto Portfolio"}
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
-            Track your decentralized and centralized crypto assets in one place.
+            {dict.dashboard?.wealth?.crypto_desc || "Track your decentralized and centralized crypto assets in one place."}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -74,19 +77,19 @@ export default async function CryptoPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <BentoCard className="p-6 col-span-1 lg:col-span-2 flex flex-col justify-center border-white/5 bg-zinc-950/50">
-          <h2 className="text-sm font-medium text-zinc-400 mb-2">Total Crypto Balance</h2>
+          <h2 className="text-sm font-medium text-zinc-400 mb-2">{dict.dashboard?.wealth?.total_crypto || "Total Crypto Balance"}</h2>
           <div className="text-4xl md:text-5xl font-black text-white tracking-tight">
             {formatCurrency(totalFiat.toString(), userCurrency)}
           </div>
         </BentoCard>
 
         <BentoCard className="p-6 border-white/5 bg-zinc-950/50">
-          <h3 className="text-sm font-medium text-zinc-400 mb-4">Asset Distribution</h3>
+          <h3 className="text-sm font-medium text-zinc-400 mb-4">{dict.dashboard?.wealth?.asset_distribution || "Asset Distribution"}</h3>
           {chartData.length > 0 ? (
             <CryptoChart data={chartData} userCurrency={userCurrency} />
           ) : (
             <div className="h-40 flex items-center justify-center text-zinc-600 text-sm">
-              No assets found
+              {dict.dashboard?.wealth?.no_assets_found || "No assets found"}
             </div>
           )}
         </BentoCard>
@@ -96,7 +99,7 @@ export default async function CryptoPage() {
         <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5 lg:col-span-2">
           <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
             <Network className="h-5 w-5 text-zinc-400" />
-            <h2 className="text-lg font-bold text-zinc-100">Connected Accounts</h2>
+            <h2 className="text-lg font-bold text-zinc-100">{dict.dashboard?.wealth?.connected_accounts || "Connected Accounts"}</h2>
           </div>
 
           <div className="divide-y divide-white/5">
@@ -117,9 +120,9 @@ export default async function CryptoPage() {
                 <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
                   <Wallet className="h-8 w-8 text-zinc-600" />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-300">No Connections</h3>
+                <h3 className="text-lg font-bold text-zinc-300">{dict.dashboard?.wealth?.no_connections || "No Connections"}</h3>
                 <p className="text-sm text-zinc-500 mt-1 max-w-md">
-                  Connect your first crypto wallet or exchange API to start tracking your portfolio.
+                  {dict.dashboard?.wealth?.no_connections_desc || "Connect your first crypto wallet or exchange API to start tracking your portfolio."}
                 </p>
               </div>
             )}

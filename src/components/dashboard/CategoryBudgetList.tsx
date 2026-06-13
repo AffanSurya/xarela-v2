@@ -6,6 +6,7 @@ import { getCategoryBudgetsAction } from "@/actions/category-budget";
 import { Target, ArrowRight, AlertTriangle } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import Link from "next/link";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 type BudgetData = {
   id: string;
@@ -17,6 +18,7 @@ type BudgetData = {
 };
 
 export function CategoryBudgetList() {
+  const { t } = useI18n();
   const [budgets, setBudgets] = useState<BudgetData[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -58,12 +60,12 @@ export function CategoryBudgetList() {
         <div className="p-3 rounded-full bg-zinc-900 border border-white/5 mb-3">
           <Target className="h-6 w-6 text-zinc-500" />
         </div>
-        <h3 className="text-sm font-bold text-zinc-200">No Category Budgets</h3>
+        <h3 className="text-sm font-bold text-zinc-200">{t("dashboard.category_budget.empty_title") || "No Category Budgets"}</h3>
         <p className="text-xs text-zinc-500 mt-1 max-w-[200px]">
-          Set up budget limits for specific categories to track them here.
+          {t("dashboard.category_budget.empty_desc") || "Set up budget limits for specific categories to track them here."}
         </p>
         <Link href="/dashboard/settings/categories" className="mt-4 px-4 py-2 bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold rounded-lg transition-colors">
-          Manage Categories
+          {t("dashboard.category_budget.manage") || "Manage Categories"}
         </Link>
       </BentoCard>
     );
@@ -79,10 +81,10 @@ export function CategoryBudgetList() {
             <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
               <Target className="h-5 w-5 text-blue-400" />
             </div>
-            <h2 className="text-lg font-bold text-zinc-100">Category Budgets</h2>
+            <h2 className="text-lg font-bold text-zinc-100">{t("dashboard.category_budget.title") || "Category Budgets"}</h2>
           </div>
           <Link href="/dashboard/settings/categories" className="text-xs font-semibold text-zinc-400 hover:text-zinc-100 flex items-center gap-1 transition-colors">
-            View All
+            {t("common.view_all") || "View All"}
             <ArrowRight className="h-3 w-3" />
           </Link>
         </div>

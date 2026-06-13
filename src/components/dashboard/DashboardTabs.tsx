@@ -4,6 +4,8 @@ import React, { useState } from "react";
 import { LayoutDashboard, PieChart, Landmark } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { useI18n } from "@/components/providers/I18nProvider";
+
 interface DashboardTabsProps {
   overviewTab: React.ReactNode;
   analyticsTab: React.ReactNode;
@@ -14,6 +16,7 @@ type TabType = "overview" | "analytics" | "liabilities";
 
 export function DashboardTabs({ overviewTab, analyticsTab, liabilitiesTab }: DashboardTabsProps) {
   const [activeTab, setActiveTab] = useState<TabType>("overview");
+  const { t } = useI18n();
 
   return (
     <div className="space-y-6">
@@ -29,7 +32,7 @@ export function DashboardTabs({ overviewTab, analyticsTab, liabilitiesTab }: Das
             )}
           >
             <LayoutDashboard className="h-4 w-4" />
-            Overview
+            {t("dashboard.tabs.overview")}
           </button>
           
           <button
@@ -42,7 +45,7 @@ export function DashboardTabs({ overviewTab, analyticsTab, liabilitiesTab }: Das
             )}
           >
             <PieChart className="h-4 w-4" />
-            Analytics
+            {t("dashboard.tabs.analytics")}
           </button>
 
           <button
@@ -55,7 +58,7 @@ export function DashboardTabs({ overviewTab, analyticsTab, liabilitiesTab }: Das
             )}
           >
             <Landmark className="h-4 w-4" />
-            Liabilities & Planning
+            {t("dashboard.tabs.liabilities")}
           </button>
         </div>
       </div>

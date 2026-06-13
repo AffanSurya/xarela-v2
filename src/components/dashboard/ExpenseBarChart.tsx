@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Transaction {
   id: string;
@@ -23,6 +24,7 @@ interface ExpenseBarChartProps {
 }
 
 export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseBarChartProps) {
+  const { t } = useI18n();
   // Filter and group expenses by category name
   const expenses = transactions.filter((tx) => tx.type === "EXPENSE");
   
@@ -72,7 +74,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            Monthly Expenses
+            {t("dashboard.charts.monthly_expenses") || "Monthly Expenses"}
           </span>
           <Percent className="h-4 w-4 text-rose-500" />
         </div>
@@ -82,15 +84,15 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
             <div className="w-full h-full flex flex-col items-center justify-center p-4">
               <EmptyState 
                 icon={Receipt}
-                title="No Expenses Logged"
-                description="Your expense trend will appear here once you log your first expense transaction."
+                title={t("dashboard.charts.no_expenses_title") || "No Expenses Logged"}
+                description={t("dashboard.charts.no_expenses_desc") || "Your expense trend will appear here once you log your first expense transaction."}
                 action={
                   <Link 
                     href="/dashboard/transactions" 
                     className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-xl border-white/10 text-zinc-300 hover:bg-white/5" })}
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Expense
+                    {t("dashboard.quick_actions.add_transaction") || "Add Expense"}
                   </Link>
                 }
               />
@@ -133,7 +135,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
 
       <div className="bg-rose-950/40 border border-rose-500/20 rounded-xl p-3 mt-4">
         <p className="text-[11px] text-rose-300 font-medium leading-normal">
-          Warning: Subscriptions charge auto-pay rollovers will increment recurring ledger expenses dynamically.
+          {t("dashboard.charts.warning_sub") || "Warning: Subscriptions charge auto-pay rollovers will increment recurring ledger expenses dynamically."}
         </p>
       </div>
     </BentoCard>

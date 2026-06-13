@@ -22,6 +22,7 @@ import { ReconcileWalletModal } from "./ReconcileWalletModal";
 import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Wallet {
   id: string;
@@ -46,6 +47,7 @@ interface BalanceCardProps {
 }
 
 export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convertedTotalBalance = 0 }: BalanceCardProps) {
+  const { t } = useI18n();
   const { isPrivate } = usePrivacy();
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
@@ -147,17 +149,17 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
         <div className="space-y-4">
           <div className="flex items-center justify-between">
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              Primary Wealth
+              {t("dashboard.balance.primary_wealth") || "Primary Wealth"}
             </span>
             <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-950/40 text-amber-400 border border-amber-500/20">
-              No Connected Wallets
+              {t("dashboard.wallets.empty_title") || "No Connected Wallets"}
             </span>
           </div>
 
           <div className="space-y-1">
-            <h3 className="text-lg font-bold text-zinc-200">Connect a Financial Wallet</h3>
+            <h3 className="text-lg font-bold text-zinc-200">{t("dashboard.wallets.connect") || "Connect a Financial Wallet"}</h3>
             <p className="text-xs text-zinc-400 max-w-md leading-relaxed">
-              To begin logging transactions, automated cash flow tracking, and intelligent bento-grid analysis, please connect your first wallet.
+              {t("dashboard.wallets.connect_desc") || "To begin logging transactions, automated cash flow tracking, and intelligent bento-grid analysis, please connect your first wallet."}
             </p>
           </div>
         </div>
@@ -166,12 +168,12 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           <Dialog open={isCreateOpen} onOpenChange={(open) => { setIsCreateOpen(open); setErrorMsg(null); }}>
             <DialogTrigger render={<Button id="empty-create-wallet-btn" size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-colors" />}>
               <Plus className="h-4.5 w-4.5" />
-              Create Wallet
+              {t("dashboard.wallets.create") || "Create Wallet"}
             </DialogTrigger>
             
             <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
               <DialogHeader>
-                <DialogTitle className="text-lg font-bold text-zinc-100">Create New Wallet</DialogTitle>
+                <DialogTitle className="text-lg font-bold text-zinc-100">{t("common.add")} {t("navigation.wallets")}</DialogTitle>
               </DialogHeader>
 
               <form onSubmit={handleCreateWallet} className="space-y-4 pt-2">
@@ -217,7 +219,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                     disabled={isPending}
                     className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     id="wallet-submit-btn"
@@ -226,7 +228,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                     className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
                   >
                     {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Create
+                    {t("common.add") || "Create"}
                   </Button>
                 </div>
               </form>
@@ -270,7 +272,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
               </DialogTrigger>
               <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
                 <DialogHeader>
-                  <DialogTitle className="text-lg font-bold text-zinc-100">Create New Wallet</DialogTitle>
+                  <DialogTitle className="text-lg font-bold text-zinc-100">{t("common.add")} {t("navigation.wallets")}</DialogTitle>
                 </DialogHeader>
 
                 <form onSubmit={handleCreateWallet} className="space-y-4 pt-2">
@@ -314,7 +316,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                       disabled={isPending}
                       className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                     >
-                      Cancel
+                      {t("common.cancel")}
                     </Button>
                     <Button
                       type="submit"
@@ -322,7 +324,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                       className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
                     >
                       {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                      Create
+                      {t("common.add") || "Create"}
                     </Button>
                   </div>
                 </form>
@@ -331,7 +333,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           </div>
 
           <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
-            Net Worth: <PrivacyMask value={formatCurrency(totalNetWorth, userCurrency)} />
+            {t("dashboard.balance.net_worth")} <PrivacyMask value={formatCurrency(totalNetWorth, userCurrency)} />
           </span>
         </div>
         
@@ -341,7 +343,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
           </span>
           <div className="flex items-center gap-1.5 mt-1.5">
             <span className="text-xs text-zinc-400 font-medium">
-              Total across {wallets.length} wallet{wallets.length > 1 ? "s" : ""}:
+              {t("dashboard.balance.total_across").replace("{count}", wallets.length.toString())}
             </span>
             <span className="text-xs font-bold text-emerald-400 font-mono tracking-wide">
               <PrivacyMask value={formatCurrency(optTotalWalletBalance, userCurrency)} />
@@ -352,33 +354,33 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
       <div className="relative z-10 flex items-center justify-between pt-6 border-t border-white/5 mt-4">
         <span className="text-xs text-zinc-500 font-medium">
-          Automated Cash Flow Tracker
+          {t("dashboard.balance.automated_tracker")}
         </span>
 
         {/* Adjust Balance Dialog Trigger */}
         <Dialog open={isAdjustOpen} onOpenChange={(open) => { setIsAdjustOpen(open); setErrorMsg(null); }}>
           <DialogTrigger render={<Button size="sm" className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-xs flex items-center gap-1.5 transition-all duration-300" />}>
             <Zap className="h-3 w-3" />
-            Adjust Balance
+            {t("dashboard.balance.adjust_balance")}
           </DialogTrigger>
           
           <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
             <DialogHeader>
-              <DialogTitle className="text-lg font-bold text-zinc-100">Adjust Wallet Balance</DialogTitle>
+              <DialogTitle className="text-lg font-bold text-zinc-100">{t("dashboard.balance.adjust_balance") || "Adjust Wallet Balance"}</DialogTitle>
             </DialogHeader>
 
             <form onSubmit={handleAdjustBalance} className="space-y-4 pt-2">
               <p className="text-xs text-zinc-400 leading-relaxed">
-                Provide the actual cash amount currently in your physical wallet or bank account. The engine will automatically log a <strong className="text-zinc-200">&quot;Penyesuaian&quot;</strong> transaction for the discrepancy.
+                {t("dashboard.balance.adjust_desc") || 'Provide the actual cash amount currently in your physical wallet or bank account. The engine will automatically log a "Penyesuaian" transaction for the discrepancy.'}
               </p>
 
               <div className="bg-zinc-950 border border-white/5 rounded-xl p-3 flex justify-between text-xs text-zinc-400">
-                <span>Recorded Balance:</span>
+                <span>{t("dashboard.balance.recorded_balance") || "Recorded Balance:"}</span>
                 <span className="font-bold text-zinc-200 font-mono"><PrivacyMask value={formatCurrency(optDefaultBalance, userCurrency)} /></span>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-semibold text-zinc-400">Actual Physical Balance (IDR)</label>
+                <label className="text-xs font-semibold text-zinc-400">{t("dashboard.balance.actual_balance") || "Actual Physical Balance (IDR)"}</label>
                 <CurrencyInput
                   required
                   min="0"
@@ -405,7 +407,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                   disabled={isPending}
                   className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -413,7 +415,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
                   className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm flex items-center gap-1.5"
                 >
                   {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Adjust
+                  {t("common.save") || "Adjust"}
                 </Button>
               </div>
             </form>

@@ -10,6 +10,7 @@ import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase } from "lucide-react";
+import { getDictionary } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -18,6 +19,8 @@ export default async function StocksPage() {
   if (!session?.user?.id) redirect("/api/auth/signin");
 
   const userCurrency = session.user.currency || "IDR";
+  const locale = (session.user.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   const assets = await db
     .select()
@@ -51,10 +54,10 @@ export default async function StocksPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-zinc-100">
-            Stock Portfolio
+            {dict.dashboard?.wealth?.stock_portfolio || "Stock Portfolio"}
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
-            Track your manual stock assets with auto-sync market prices.
+            {dict.dashboard?.wealth?.stock_desc || "Track your manual stock assets with auto-sync market prices."}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -65,7 +68,7 @@ export default async function StocksPage() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <BentoCard className="p-6 col-span-1 lg:col-span-2 flex flex-col justify-center border-white/5 bg-zinc-950/50">
-          <h2 className="text-sm font-medium text-zinc-400 mb-2">Total Market Value</h2>
+          <h2 className="text-sm font-medium text-zinc-400 mb-2">{dict.dashboard?.wealth?.total_market_value || "Total Market Value"}</h2>
           <div className="flex items-end gap-4">
             <div className="text-4xl md:text-5xl font-black text-white tracking-tight">
               {formatCurrency(totalMarketValue.toString(), userCurrency)}
@@ -78,16 +81,16 @@ export default async function StocksPage() {
             )}
           </div>
           <p className="text-sm text-zinc-500 mt-2">
-            Total Investment: {formatCurrency(totalInvestment.toString(), userCurrency)}
+            {dict.dashboard?.wealth?.total_investment || "Total Investment:"} {formatCurrency(totalInvestment.toString(), userCurrency)}
           </p>
         </BentoCard>
 
         <BentoCard className="p-6 border-white/5 bg-zinc-950/50 flex flex-col justify-center items-center">
-          <h3 className="text-sm font-medium text-zinc-400 mb-4">Total Assets</h3>
+          <h3 className="text-sm font-medium text-zinc-400 mb-4">{dict.dashboard?.wealth?.total_assets || "Total Assets"}</h3>
           <div className="text-4xl font-black text-blue-500">
             {assets.length}
           </div>
-          <p className="text-sm text-zinc-500 mt-2">Tracked Companies</p>
+          <p className="text-sm text-zinc-500 mt-2">{dict.dashboard?.wealth?.tracked_companies || "Tracked Companies"}</p>
         </BentoCard>
       </div>
 
@@ -95,7 +98,7 @@ export default async function StocksPage() {
         <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5 lg:col-span-2">
           <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
             <Briefcase className="h-5 w-5 text-zinc-400" />
-            <h2 className="text-lg font-bold text-zinc-100">Holdings</h2>
+            <h2 className="text-lg font-bold text-zinc-100">{dict.dashboard?.wealth?.holdings || "Holdings"}</h2>
           </div>
 
           <div className="divide-y divide-white/5">
@@ -124,9 +127,9 @@ export default async function StocksPage() {
                         </span>
                       </h3>
                       <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
-                        <span>{lots} Lots ({shares} Shares)</span>
+                        <span>{lots} {dict.dashboard?.wealth?.lots || "Lots"} ({shares} {dict.dashboard?.wealth?.shares || "Shares"})</span>
                         <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                        <span>Avg: {formatCurrency(avg.toString(), asset.currency)}</span>
+                        <span>{dict.dashboard?.wealth?.avg_price || "Avg:"} {formatCurrency(avg.toString(), asset.currency)}</span>
                       </div>
                     </div>
                   </div>
@@ -151,9 +154,9 @@ export default async function StocksPage() {
                 <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
                   <Briefcase className="h-8 w-8 text-zinc-600" />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-300">No Stock Holdings</h3>
+                <h3 className="text-lg font-bold text-zinc-300">{dict.dashboard?.wealth?.no_stocks || "No Stock Holdings"}</h3>
                 <p className="text-sm text-zinc-500 mt-1 max-w-md">
-                  Add your first stock to start tracking your portfolio&apos;s performance.
+                  {dict.dashboard?.wealth?.no_stocks_desc || "Add your first stock to start tracking your portfolio's performance."}
                 </p>
               </div>
             )}

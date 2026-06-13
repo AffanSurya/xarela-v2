@@ -36,6 +36,7 @@ import {
 import { CsvImportModal } from "./CsvImportModal";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Transaction {
   id: string;
@@ -72,6 +73,7 @@ interface TransactionListProps {
 }
 
 export function TransactionList({ transactions, wallets, categories, userCurrency = "IDR" }: TransactionListProps) {
+  const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -182,10 +184,10 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
         <div className="flex items-center justify-between pb-4 border-b border-white/5">
           <div className="flex flex-col">
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              Recent Ledger
+              {t("dashboard.transactions.latest") || "Recent Ledger"}
             </span>
             <span className="text-[10px] text-zinc-600 font-semibold mt-0.5">
-              Real-time synchronization active
+              {t("dashboard.charts.real_time") || "Real-time synchronization active"}
             </span>
           </div>
 
@@ -202,12 +204,12 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
             >
               <DialogTrigger render={<Button id="add-transaction-btn" size="sm" className="bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center gap-1.5 transition-all duration-300 shadow-[0_0_15px_rgba(16,185,129,0.25)]" />}>
                 <Plus className="h-4 w-4" />
-                Add Transaction
+                {t("dashboard.quick_actions.add_transaction") || "Add Transaction"}
               </DialogTrigger>
 
             <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
               <DialogHeader>
-                <DialogTitle className="text-lg font-bold text-zinc-100">Add New Transaction</DialogTitle>
+                <DialogTitle className="text-lg font-bold text-zinc-100">{t("common.add")} {t("navigation.transactions")}</DialogTitle>
               </DialogHeader>
 
               <form onSubmit={handleAddTransaction} className="space-y-4 pt-2">
@@ -328,7 +330,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                     disabled={isPending}
                     className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     id="tx-submit-btn"
@@ -337,7 +339,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                     className="bg-emerald-500 hover:bg-emerald-600 text-black font-semibold rounded-xl text-sm flex items-center gap-1.5"
                   >
                     {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Add Transaction
+                    {t("dashboard.quick_actions.add_transaction") || "Add Transaction"}
                   </Button>
                 </div>
               </form>
@@ -357,12 +359,12 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
           <div className="flex-1 flex flex-col items-center justify-center p-6 min-h-[250px] space-y-3">
             <EmptyState 
               icon={PiggyBank}
-              title="No Transactions Found"
-              description="Record cash inflows or expense deductions to instantly populate your financial wealth ledger."
+              title={t("dashboard.transactions.empty_title") || "No Transactions Found"}
+              description={t("dashboard.transactions.empty_desc") || "Record cash inflows or expense deductions to instantly populate your financial wealth ledger."}
               action={
                 <Button variant="outline" size="sm" className="rounded-xl border-white/10 text-zinc-300 hover:bg-white/5 cursor-pointer" onClick={() => setIsOpen(true)}>
                   <Plus className="h-4 w-4 mr-2" />
-                  Add Transaction
+                  {t("dashboard.quick_actions.add_transaction") || "Add Transaction"}
                 </Button>
               }
             />
@@ -374,7 +376,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                 <TableRow className="border-b border-white/5 hover:bg-transparent">
                   <TableHead className="text-[10px] uppercase font-bold text-zinc-500 px-3 py-2">Transaction</TableHead>
                   <TableHead className="text-[10px] uppercase font-bold text-zinc-500 px-3 py-2 hidden sm:table-cell">Wallet</TableHead>
-                  <TableHead className="text-[10px] uppercase font-bold text-zinc-500 px-3 py-2 text-right">Amount</TableHead>
+                  <TableHead className="text-[10px] uppercase font-bold text-zinc-500 px-3 py-2 text-right">{t("dashboard.transactions.amount") || "Amount"}</TableHead>
                   <TableHead className="w-10 px-3 py-2"></TableHead>
                 </TableRow>
               </TableHeader>

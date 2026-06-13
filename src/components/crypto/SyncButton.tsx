@@ -4,8 +4,10 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw, Loader2 } from "lucide-react";
 import { triggerCryptoSync } from "@/app/(dashboard)/dashboard/crypto/actions";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export function SyncButton() {
+  const { t } = useI18n();
   const [isSyncing, setIsSyncing] = useState(false);
 
   const handleSync = async () => {
@@ -26,7 +28,7 @@ export function SyncButton() {
       ) : (
         <RefreshCcw className="h-4 w-4 mr-2" />
       )}
-      {isSyncing ? "Syncing..." : "Sync Now"}
+      {isSyncing ? (t("dashboard.wealth.syncing") || "Syncing...") : (t("dashboard.wealth.sync_now") || "Sync Now")}
     </Button>
   );
 }

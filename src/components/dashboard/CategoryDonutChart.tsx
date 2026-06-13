@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/shared/EmptyState";
 import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Transaction {
   id: string;
@@ -25,6 +26,7 @@ interface CategoryDonutChartProps {
 }
 
 export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", className }: CategoryDonutChartProps) {
+  const { t } = useI18n();
   // Filter transactions by type
   const filteredTx = transactions.filter((tx) => tx.type === type);
   
@@ -68,7 +70,7 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            {isIncome ? "Income by Category" : "Expense by Category"}
+            {isIncome ? (t("dashboard.charts.income_dist") || "Income Distribution") : (t("dashboard.charts.expense_dist") || "Expense Distribution")}
           </span>
           <PieChart className={`h-4 w-4 ${isIncome ? "text-emerald-500" : "text-rose-500"}`} />
         </div>
@@ -78,15 +80,15 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
             <div className="w-full h-full flex flex-col items-center justify-center p-4">
               <EmptyState 
                 icon={PieChart}
-                title="No Data Yet"
-                description={`You haven't logged any ${isIncome ? 'income' : 'expenses'} yet. Track your first transaction to see the chart.`}
+                title={t("dashboard.charts.no_expenses_title") || "No Data Yet"}
+                description={t("dashboard.charts.no_expenses_desc") || `You haven't logged any ${isIncome ? 'income' : 'expenses'} yet. Track your first transaction to see the chart.`}
                 action={
                   <Link 
                     href="/dashboard/transactions" 
                     className={buttonVariants({ variant: "outline", size: "sm", className: "rounded-xl border-white/10 text-zinc-300 hover:bg-white/5" })}
                   >
                     <Plus className="h-4 w-4 mr-2" />
-                    Add Transaction
+                    {t("dashboard.quick_actions.add_transaction") || "Add Transaction"}
                   </Link>
                 }
               />

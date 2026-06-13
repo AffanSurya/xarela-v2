@@ -6,12 +6,14 @@ import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { createSavingsGoalAction } from "@/actions/savings";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface CreateGoalModalProps {
   userCurrency: string;
 }
 
 export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -60,19 +62,19 @@ export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
       <DialogTrigger render={
         <Button size="sm" className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-lg flex items-center gap-1 text-xs">
           <Plus className="h-3 w-3" />
-          Add Goal
+          {t("dashboard.wealth.add_goal") || "Add Goal"}
         </Button>
       } />
       <DialogContent className="bg-zinc-950 border border-white/10 text-white sm:max-w-[425px] rounded-2xl">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold bg-gradient-to-r from-white to-zinc-400 bg-clip-text text-transparent">
-            New Savings Goal
+            {t("dashboard.wealth.new_goal") || "New Savings Goal"}
           </DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-zinc-300">Goal Name</label>
+            <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.goal_name") || "Goal Name"}</label>
             <input
               type="text"
               required
@@ -84,7 +86,7 @@ export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-zinc-300">Target Amount</label>
+            <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.target_amount") || "Target Amount"}</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">
                 {userCurrency === "IDR" ? "Rp" : userCurrency}
@@ -113,14 +115,14 @@ export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
               onClick={() => setIsOpen(false)}
               className="text-zinc-400 hover:text-white hover:bg-white/5 rounded-xl"
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
             <Button 
               type="submit" 
               disabled={isPending}
               className="bg-indigo-500 hover:bg-indigo-600 text-white rounded-xl px-6"
             >
-              {isPending ? "Saving..." : "Create Goal"}
+              {isPending ? t("common.save") : (t("dashboard.wealth.add_goal") || "Create Goal")}
             </Button>
           </div>
         </form>

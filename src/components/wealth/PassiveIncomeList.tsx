@@ -5,6 +5,7 @@ import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Coins, RefreshCw, HandCoins, Building2 } from "lucide-react";
 import { AddPassiveIncomeModal } from "./AddPassiveIncomeModal";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface IncomeData {
   id: string;
@@ -30,23 +31,24 @@ const typeIconMap: Record<string, React.ElementType> = {
 };
 
 export function PassiveIncomeList({ data, userCurrency }: { data: IncomeData[], userCurrency: string }) {
+  const { t } = useI18n();
   return (
     <BentoCard className="flex flex-col h-full min-h-[400px]">
       <div className="flex items-start justify-between mb-4">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <Coins className="h-4 w-4 text-amber-400" />
-            <h3 className="font-bold text-zinc-100">Passive Income</h3>
+            <h3 className="font-bold text-zinc-100">{t("dashboard.wealth.passive_income") || "Passive Income"}</h3>
           </div>
-          <p className="text-xs text-zinc-400">Dividends, Staking, & Interest.</p>
+          <p className="text-xs text-zinc-400">{t("dashboard.wealth.passive_desc") || "Dividends, Staking, & Interest."}</p>
         </div>
         <AddPassiveIncomeModal />
       </div>
 
       {data.length === 0 ? (
         <div className="flex-1 flex flex-col items-center justify-center text-center p-6 border border-dashed border-white/10 rounded-xl bg-white/5">
-          <p className="text-sm font-semibold text-zinc-300">No Income Logged</p>
-          <p className="text-xs text-zinc-500 mt-1">Start tracking your passive cashflow.</p>
+          <p className="text-sm font-semibold text-zinc-300">{t("dashboard.wealth.no_income") || "No Income Logged"}</p>
+          <p className="text-xs text-zinc-500 mt-1">{t("dashboard.wealth.no_income_desc") || "Start tracking your passive cashflow."}</p>
         </div>
       ) : (
         <div className="flex-1 space-y-3 mt-2 overflow-y-auto pr-1">

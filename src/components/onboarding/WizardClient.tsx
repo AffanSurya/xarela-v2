@@ -8,8 +8,10 @@ import { Loader2, Wallet, FileSpreadsheet, CheckCircle2 } from "lucide-react";
 import { createWalletAction } from "@/actions/wallet";
 import { completeOnboardingAction } from "@/actions/user";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export function WizardClient({ userCurrency }: { userCurrency: string }) {
+  const { t } = useI18n();
   const router = useRouter();
   const { update } = useSession();
   const [step, setStep] = useState(1);
@@ -76,13 +78,13 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
               <div className="mx-auto w-12 h-12 bg-emerald-500/10 rounded-2xl flex items-center justify-center mb-4">
                 <Wallet className="h-6 w-6 text-emerald-500" />
               </div>
-              <h1 className="text-2xl font-bold text-white">Let&apos;s set up your first wallet</h1>
-              <p className="text-zinc-400 text-sm">You need a primary wallet to start tracking your wealth and expenses.</p>
+              <h1 className="text-2xl font-bold text-white">{t("onboarding.setup_wallet_title") || "Let's set up your first wallet"}</h1>
+              <p className="text-zinc-400 text-sm">{t("onboarding.setup_wallet_desc") || "You need a primary wallet to start tracking your wealth and expenses."}</p>
             </div>
 
             <form onSubmit={handleCreateWallet} className="space-y-4 relative z-10">
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Wallet Name</label>
+                <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{t("onboarding.wallet_name") || "Wallet Name"}</label>
                 <input
                   type="text"
                   required
@@ -95,7 +97,7 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
               </div>
 
               <div className="space-y-2">
-                <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Initial Balance ({userCurrency})</label>
+                <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">{t("onboarding.initial_balance") || "Initial Balance"} ({userCurrency})</label>
                 <CurrencyInput
                   min="0"
                   placeholder="0"
@@ -117,7 +119,7 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
                 disabled={isPending || !walletName}
                 className="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl py-6 mt-4"
               >
-                {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Create Wallet"}
+                {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : (t("onboarding.create_wallet") || "Create Wallet")}
               </Button>
             </form>
           </div>
@@ -130,17 +132,17 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
               <div className="mx-auto w-12 h-12 bg-blue-500/10 rounded-2xl flex items-center justify-center mb-4">
                 <FileSpreadsheet className="h-6 w-6 text-blue-500" />
               </div>
-              <h1 className="text-2xl font-bold text-white">Import Your Transactions</h1>
+              <h1 className="text-2xl font-bold text-white">{t("onboarding.import_tx_title") || "Import Your Transactions"}</h1>
               <p className="text-zinc-400 text-sm">
-                Tired of manual entry? You can import your bank statements via CSV format seamlessly. Try it out from your dashboard!
+                {t("onboarding.import_tx_desc") || "Tired of manual entry? You can import your bank statements via CSV format seamlessly. Try it out from your dashboard!"}
               </p>
             </div>
 
             <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-4 flex items-start gap-3 relative z-10">
               <CheckCircle2 className="h-5 w-5 text-emerald-500 shrink-0 mt-0.5" />
               <div className="text-sm">
-                <span className="text-zinc-200 font-semibold block mb-1">Smart CSV Mapping</span>
-                <span className="text-zinc-500">Xarela automatically maps your bank columns to standard formats.</span>
+                <span className="text-zinc-200 font-semibold block mb-1">{t("onboarding.smart_csv") || "Smart CSV Mapping"}</span>
+                <span className="text-zinc-500">{t("onboarding.smart_csv_desc") || "Xarela automatically maps your bank columns to standard formats."}</span>
               </div>
             </div>
 
@@ -155,7 +157,7 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
               disabled={isPending}
               className="w-full bg-white hover:bg-zinc-200 text-black font-bold rounded-xl py-6 mt-4 relative z-10"
             >
-              {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : "Go to Dashboard"}
+              {isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : (t("onboarding.go_to_dashboard") || "Go to Dashboard")}
             </Button>
           </div>
         )}

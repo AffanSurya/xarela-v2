@@ -6,6 +6,7 @@ import { Wallet, Trash2, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { removeCryptoConnection } from "@/app/(dashboard)/dashboard/crypto/actions";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface CryptoAsset {
   id: string;
@@ -29,11 +30,12 @@ interface ConnectionRowProps {
 }
 
 export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRowProps) {
+  const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const connTotal = assets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
 
   const handleRemove = () => {
-    if (!confirm(`Remove connection "${connection.providerName}"? All associated assets will also be deleted.`)) return;
+    if (!confirm(t("dashboard.wealth.confirm_remove_connection", { name: connection.providerName }) || `Remove connection "${connection.providerName}"? All associated assets will also be deleted.`)) return;
     startTransition(async () => {
       await removeCryptoConnection(connection.id);
     });
@@ -67,7 +69,7 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
           <div className="text-xs text-zinc-500">
             {assets.length > 0
               ? <PrivacyMask value={assets.map(a => `${Number(a.balance).toFixed(4)} ${a.symbol}`).join(", ")} />
-              : "No assets synced yet"}
+              : (t("dashboard.wealth.no_assets_synced") || "No assets synced yet")}
           </div>
         </div>
         <Button

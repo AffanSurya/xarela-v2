@@ -8,6 +8,7 @@ import { PrivacyProvider } from "@/providers/PrivacyProvider";
 import { PrivacyToggle } from "@/components/shared/PrivacyToggle";
 import { OnboardingGuard } from "@/components/onboarding/OnboardingGuard";
 import { MobileMenu } from "@/components/dashboard/MobileMenu";
+import { getDictionary } from "@/lib/i18n";
 
 export default async function DashboardLayout({
   children,
@@ -21,6 +22,8 @@ export default async function DashboardLayout({
   }
 
   const user = session.user;
+  const locale = (user.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   return (
     <PrivacyProvider>
@@ -91,7 +94,7 @@ export default async function DashboardLayout({
                   Xarela
                 </span>
                 <span className="text-[10px] text-zinc-500 tracking-widest uppercase font-semibold">
-                  Wealth Engine
+                  {dict.layout?.wealth_engine || "Wealth Engine"}
                 </span>
               </div>
             </div>
@@ -100,7 +103,7 @@ export default async function DashboardLayout({
             <SidebarNav />
           </div>
 
-          {/* Footer Profile & Sign Out */}
+            {/* Footer Profile & Sign Out */}
           <div className="flex flex-col gap-4 border-t border-white/10 pt-4 px-2">
             {/* User Details */}
             <div className="flex items-center justify-between gap-2">
@@ -143,7 +146,7 @@ export default async function DashboardLayout({
                 className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-white/10 text-zinc-400 hover:text-zinc-100 hover:bg-rose-950/20 hover:border-rose-900/30 transition-all duration-200 text-sm font-medium"
               >
                 <LogOut className="h-4 w-4" />
-                Sign Out
+                {dict.layout?.sign_out || "Sign Out"}
               </button>
             </form>
           </div>

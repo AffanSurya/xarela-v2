@@ -7,6 +7,7 @@ import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown } from
 import Link from "next/link";
 import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface StockSummary {
   totalMarketValue: number;
@@ -32,6 +33,7 @@ export function WealthOverviewCard({
   stocks,
   userCurrency = "IDR",
 }: WealthOverviewCardProps) {
+  const { t } = useI18n();
   const { isPrivate } = usePrivacy();
   const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue;
   const stockPnL = stocks.totalMarketValue - stocks.totalInvestment;
@@ -40,7 +42,7 @@ export function WealthOverviewCard({
 
   const pillars = [
     {
-      label: "Fiat Wallets",
+      label: t("dashboard.wealth_overview.fiat") || "Fiat Wallets",
       icon: <Wallet className="h-4 w-4" />,
       value: fiatTotal,
       color: "text-blue-400",
@@ -49,7 +51,7 @@ export function WealthOverviewCard({
       href: "/dashboard/wallets",
     },
     {
-      label: "Crypto Assets",
+      label: t("dashboard.wealth_overview.crypto") || "Crypto Assets",
       icon: <Bitcoin className="h-4 w-4" />,
       value: crypto.totalFiatValue,
       color: "text-amber-400",
@@ -59,7 +61,7 @@ export function WealthOverviewCard({
       badge: crypto.count > 0 ? `${crypto.count} coins` : null,
     },
     {
-      label: "Stock Portfolio",
+      label: t("dashboard.wealth_overview.stocks") || "Stock Portfolio",
       icon: <BarChart3 className="h-4 w-4" />,
       value: stocks.totalMarketValue,
       color: "text-violet-400",
@@ -81,15 +83,15 @@ export function WealthOverviewCard({
           </div>
           <div>
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              Wealth Overview
+              {t("dashboard.wealth_overview.title") || "Wealth Overview"}
             </span>
             <p className="text-[10px] text-zinc-600 font-medium">
-              Consolidated net worth across all asset classes
+              {t("dashboard.wealth_overview.subtitle") || "Consolidated net worth across all asset classes"}
             </p>
           </div>
         </div>
         <div className="text-right">
-          <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">Grand Total</span>
+          <span className="text-[10px] uppercase tracking-wider text-zinc-500 font-bold">{t("dashboard.wealth_overview.grand_total") || "Grand Total"}</span>
           <div className="text-xl sm:text-2xl font-black text-white font-mono tracking-tight">
             <PrivacyMask value={formatCurrency(grandTotal, userCurrency)} />
           </div>

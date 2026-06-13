@@ -9,6 +9,7 @@ import { Tags, ArrowDownRight, ArrowUpRight } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import { CreateCategoryModal } from "@/components/dashboard/CreateCategoryModal";
 import { CategoryRowActions } from "@/components/dashboard/CategoryRowActions";
+import { getDictionary } from "@/lib/i18n";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +18,9 @@ export default async function CategoriesPage() {
   if (!session?.user?.id) {
     redirect("/api/auth/signin?callbackUrl=/dashboard/settings/categories");
   }
+
+  const locale = (session.user.language as "en" | "id") || "en";
+  const dict = await getDictionary(locale);
 
   const userCategories = await db
     .select()
@@ -40,10 +44,10 @@ export default async function CategoriesPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-zinc-100">
-            Category Management
+            {dict.settings?.category_management || "Category Management"}
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
-            Organize your income and expense categories for better cash flow tracking.
+            {dict.settings?.category_desc || "Organize your income and expense categories for better cash flow tracking."}
           </p>
         </div>
         <CreateCategoryModal />
@@ -53,7 +57,7 @@ export default async function CategoriesPage() {
         <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5">
           <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center gap-3">
             <Tags className="h-5 w-5 text-zinc-400" />
-            <h2 className="text-lg font-bold text-zinc-100">Your Categories</h2>
+            <h2 className="text-lg font-bold text-zinc-100">{dict.settings?.your_categories || "Your Categories"}</h2>
           </div>
 
           <div className="divide-y divide-white/5">
@@ -78,7 +82,7 @@ export default async function CategoriesPage() {
                         {category.name}
                         {budgetMap[category.id] && (
                           <span className="text-[10px] bg-blue-500/10 text-blue-400 border border-blue-500/20 px-2 py-0.5 rounded-md font-medium tracking-wide">
-                            Limit: {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(budgetMap[category.id]))}
+                            {dict.settings?.limit || "Limit: "} {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(Number(budgetMap[category.id]))}
                           </span>
                         )}
                       </h3>
@@ -107,9 +111,9 @@ export default async function CategoriesPage() {
                 <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
                   <Tags className="h-8 w-8 text-zinc-600" />
                 </div>
-                <h3 className="text-lg font-bold text-zinc-300">No Custom Categories</h3>
+                <h3 className="text-lg font-bold text-zinc-300">{dict.settings?.no_categories || "No Custom Categories"}</h3>
                 <p className="text-sm text-zinc-500 mt-1 max-w-sm mx-auto">
-                  Create your first category to start organizing your financial ledgers systematically.
+                  {dict.settings?.no_categories_desc || "Create your first category to start organizing your financial ledgers systematically."}
                 </p>
                 <div className="mt-6">
                   <CreateCategoryModal />

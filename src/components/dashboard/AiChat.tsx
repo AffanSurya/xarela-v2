@@ -7,6 +7,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { MarkdownRenderer } from "@/components/ui/markdown-renderer";
 import { Button } from "@/components/ui/button";
 import {
+import {
   Sparkles,
   Send,
   Trash2,
@@ -15,8 +16,10 @@ import {
   Loader2,
 } from "lucide-react";
 import { SUGGESTION_PROMPTS } from "@/lib/prompts";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export function AiChat() {
+  const { t } = useI18n();
   const {
     messages,
     sendMessage,
@@ -62,7 +65,7 @@ export function AiChat() {
         <div className="flex items-center gap-2">
           <Sparkles className="h-4 w-4 text-violet-400" />
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            Xarela AI Assistant
+            {t("dashboard.ai.assistant_title") || "Xarela AI Assistant"}
           </span>
         </div>
         {messages.length > 0 && (
@@ -73,7 +76,7 @@ export function AiChat() {
             className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
           >
             <Trash2 className="h-3 w-3" />
-            Clear
+            {t("common.clear") || "Clear"}
           </Button>
         )}
       </div>
@@ -90,11 +93,10 @@ export function AiChat() {
             </div>
             <div className="space-y-1.5">
               <h4 className="text-sm font-bold text-zinc-200">
-                Tanya Xarela AI
+                {t("dashboard.ai.ask_title") || "Tanya Xarela AI"}
               </h4>
               <p className="text-[11px] text-zinc-500 max-w-[280px] leading-relaxed">
-                Asisten AI pribadi yang menganalisis keuanganmu secara real-time.
-                Coba tanyakan sesuatu di bawah ini.
+                {t("dashboard.ai.ask_desc") || "Asisten AI pribadi yang menganalisis keuanganmu secara real-time. Coba tanyakan sesuatu di bawah ini."}
               </p>
             </div>
 
@@ -169,16 +171,16 @@ export function AiChat() {
                       {(toolPart.state === "output-available" || toolPart.state === "result") ? (
                         <>
                           <Sparkles className="h-4 w-4" />
-                          <span>Transaksi berhasil diproses!</span>
+                          <span>{t("dashboard.ai.tx_success") || "Transaksi berhasil diproses!"}</span>
                         </>
                       ) : toolPart.state === "output-error" ? (
                          <>
-                          <span>Gagal memproses transaksi.</span>
+                          <span>{t("dashboard.ai.tx_failed") || "Gagal memproses transaksi."}</span>
                         </>
                       ) : (
                         <>
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          <span>Memproses perintah ke database...</span>
+                          <span>{t("dashboard.ai.processing") || "Memproses perintah ke database..."}</span>
                         </>
                       )}
                     </div>
@@ -200,7 +202,7 @@ export function AiChat() {
             <div className="bg-emerald-500/5 border border-emerald-500/10 rounded-2xl px-4 py-2.5 flex items-center gap-1.5">
               <Loader2 className="h-3.5 w-3.5 text-emerald-400 animate-spin" />
               <span className="text-[11px] text-zinc-500">
-                Menganalisis data keuanganmu...
+                {t("dashboard.ai.analyzing") || "Menganalisis data keuanganmu..."}
               </span>
             </div>
           </div>
@@ -216,7 +218,7 @@ export function AiChat() {
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
-          placeholder="Tanya soal keuanganmu..."
+          placeholder={t("dashboard.ai.placeholder") || "Tanya soal keuanganmu..."}
           disabled={isLoading}
           className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors"
         />
@@ -230,7 +232,7 @@ export function AiChat() {
           ) : (
             <Send className="h-4 w-4" />
           )}
-          Kirim
+          {t("common.send") || "Kirim"}
         </Button>
       </form>
     </BentoCard>

@@ -8,6 +8,7 @@ import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import Confetti from "react-confetti";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 export interface SavingsGoal {
   id: string;
@@ -27,6 +28,7 @@ interface SavingsGoalsClientProps {
 }
 
 export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsClientProps) {
+  const { t } = useI18n();
   const [optGoals, setOptGoals] = useOptimistic(
     initialGoals,
     (state, update: { type: "REORDER"; payload: SavingsGoal[] } | { type: "DELETE"; id: string }) => {
@@ -147,20 +149,20 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2">
             <Target className="h-5 w-5 text-indigo-400" />
-            <h3 className="font-bold text-zinc-100">Savings Goals</h3>
+            <h3 className="font-bold text-zinc-100">{t("dashboard.wealth.savings_goals") || "Savings Goals"}</h3>
           </div>
           <CreateGoalModal userCurrency={userCurrency} />
         </div>
 
       <div className="text-xs text-zinc-500 mb-4">
-        Drag and drop to reorder priorities. Dana ini disisihkan secara virtual.
+        {t("dashboard.wealth.savings_desc") || "Drag and drop to reorder priorities. Dana ini disisihkan secara virtual."}
       </div>
 
       <div className="space-y-3 pt-2 max-h-[350px] overflow-y-auto pr-2">
         {optGoals.length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-zinc-500 py-6">
             <Target className="h-8 w-8 mb-2 opacity-20" />
-            <p className="text-xs">No savings goals yet.</p>
+            <p className="text-xs">{t("dashboard.wealth.savings_empty") || "No savings goals yet."}</p>
           </div>
         ) : (
           optGoals.map((goal, index) => {

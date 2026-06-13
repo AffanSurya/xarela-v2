@@ -6,6 +6,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface HistoricalData {
   id: string;
@@ -22,6 +23,7 @@ interface NetWorthChartProps {
 type TimeRange = "1W" | "1M" | "6M" | "1Y" | "ALL";
 
 export function NetWorthChart({ currentBalance, historicalData = [], userCurrency = "IDR" }: NetWorthChartProps) {
+  const { t } = useI18n();
   const [timeRange, setTimeRange] = useState<TimeRange>("1M");
 
   const chartData = useMemo(() => {
@@ -136,7 +138,7 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-emerald-400" />
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            Net Worth Evolution
+            {t("dashboard.charts.net_worth") || "Net Worth Evolution"}
           </span>
         </div>
         
@@ -191,10 +193,10 @@ export function NetWorthChart({ currentBalance, historicalData = [], userCurrenc
       </PrivacyBlur>
 
       <div className="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-white/5 mt-4">
-        <span>Portfolio Assets Trend</span>
+        <span>{t("dashboard.charts.portfolio_trend") || "Portfolio Assets Trend"}</span>
         <span className="text-zinc-400 font-semibold flex items-center gap-1.5">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-          Real-time Calculation
+          {t("dashboard.charts.real_time") || "Real-time Calculation"}
         </span>
       </div>
     </BentoCard>

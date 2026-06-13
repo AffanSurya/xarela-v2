@@ -19,6 +19,7 @@ import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Calendar, Plus, Trash2, AlertCircle, Loader2 } from "lucide-react";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { useI18n } from "@/components/providers/I18nProvider";
 
 interface Wallet {
   id: string;
@@ -40,6 +41,7 @@ export function SubscriptionList({
   wallets,
   userCurrency = "IDR",
 }: SubscriptionListProps) {
+  const { t } = useI18n();
   const [isOpen, setIsOpen] = useState(false);
   const [nameInput, setNameInput] = useState("");
   const [walletIdInput, setWalletIdInput] = useState("");
@@ -144,14 +146,14 @@ export function SubscriptionList({
               <>
                 <Calendar className="h-4 w-4 text-rose-500" />
                 <span className="text-xs uppercase font-bold tracking-widest text-rose-500 animate-pulse">
-                  You are bleeding <PrivacyMask value={formatCurrency(monthlyBleed, userCurrency)} />/mo on subs
+                  {t("dashboard.subscriptions.bleeding") || "Bleeding:"} <PrivacyMask value={formatCurrency(monthlyBleed, userCurrency)} />/mo
                 </span>
               </>
             ) : (
               <>
                 <Calendar className="h-4 w-4 text-blue-400" />
                 <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-                  Subscriptions due
+                  {t("dashboard.subscriptions.title") || "Subscriptions due"}
                 </span>
               </>
             )}
@@ -178,7 +180,7 @@ export function SubscriptionList({
             <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-md">
               <DialogHeader>
                 <DialogTitle className="text-lg font-bold text-zinc-100">
-                  Track New Subscription
+                  {t("common.add")} {t("navigation.subscriptions")}
                 </DialogTitle>
               </DialogHeader>
 
@@ -284,7 +286,7 @@ export function SubscriptionList({
                     disabled={isPending}
                     className="hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 rounded-xl text-sm"
                   >
-                    Cancel
+                    {t("common.cancel")}
                   </Button>
                   <Button
                     type="submit"
@@ -292,7 +294,7 @@ export function SubscriptionList({
                     className="bg-blue-500 hover:bg-blue-600 text-white font-semibold rounded-xl text-sm flex items-center gap-1.5"
                   >
                     {isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-                    Add Subscription
+                    {t("dashboard.quick_actions.add_subscription") || "Add Subscription"}
                   </Button>
                 </div>
               </form>
@@ -307,9 +309,9 @@ export function SubscriptionList({
               <Calendar className="h-6 w-6" />
             </div>
             <div className="space-y-1">
-              <h4 className="text-xs font-bold text-zinc-300">Stop bleeding money on unused subs.</h4>
+              <h4 className="text-xs font-bold text-zinc-300">{t("dashboard.subscriptions.empty_title") || "Stop bleeding money on unused subs."}</h4>
               <p className="text-[10px] text-zinc-500 max-w-[220px] leading-relaxed">
-                Track Netflix, Spotify, or other recurring bills to identify where you&apos;re wasting cash.
+                {t("dashboard.subscriptions.empty_desc") || "Track Netflix, Spotify, or other recurring bills to identify where you're wasting cash."}
               </p>
             </div>
           </div>
@@ -351,8 +353,8 @@ export function SubscriptionList({
       </div>
 
       <div className="pt-4 border-t border-white/5 mt-4 flex items-center justify-between text-[10px] text-zinc-500">
-        <span>Recurring Ledger Payments</span>
-        <span className="text-emerald-500 font-semibold">Active monitor</span>
+        <span>{t("dashboard.subscriptions.recurring") || "Recurring Ledger Payments"}</span>
+        <span className="text-emerald-500 font-semibold">{t("dashboard.subscriptions.active") || "Active monitor"}</span>
       </div>
     </BentoCard>
   );
