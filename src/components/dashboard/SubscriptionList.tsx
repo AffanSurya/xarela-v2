@@ -18,6 +18,7 @@ import {
 import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Calendar, Plus, Trash2, AlertCircle, Loader2 } from "lucide-react";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Wallet {
   id: string;
@@ -224,14 +225,12 @@ export function SubscriptionList({
                     <label className="text-xs font-semibold text-zinc-400">
                       Billing Amount (IDR)
                     </label>
-                    <input
-                      type="number"
+                    <CurrencyInput
                       required
                       min="1"
-                      step="any"
                       placeholder="e.g. 150000"
                       value={amountInput}
-                      onChange={(e) => setAmountInput(e.target.value)}
+                      onValueChange={(values) => setAmountInput(values.value)}
                       disabled={isPending}
                       className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
                     />

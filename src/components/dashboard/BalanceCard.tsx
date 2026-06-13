@@ -21,6 +21,7 @@ import { ReconcileWalletModal } from "./ReconcileWalletModal";
 
 import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Wallet {
   id: string;
@@ -190,14 +191,12 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
                 <div className="space-y-1.5">
                   <label className="text-xs font-semibold text-zinc-400">Initial Balance (IDR)</label>
-                  <input
+                  <CurrencyInput
                     id="initial-balance-input"
-                    type="number"
                     min="0"
-                    step="any"
                     placeholder="0"
                     value={initialBalanceInput}
-                    onChange={(e) => setInitialBalanceInput(e.target.value)}
+                    onValueChange={(values) => setInitialBalanceInput(values.value)}
                     disabled={isPending}
                     className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm font-mono"
                   />
@@ -290,13 +289,11 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-400">Initial Balance (IDR)</label>
-                    <input
-                      type="number"
+                    <CurrencyInput
                       min="0"
-                      step="any"
                       placeholder="0"
                       value={initialBalanceInput}
-                      onChange={(e) => setInitialBalanceInput(e.target.value)}
+                      onValueChange={(values) => setInitialBalanceInput(values.value)}
                       disabled={isPending}
                       className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm font-mono"
                     />
@@ -377,14 +374,12 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
 
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-400">Actual Physical Balance (IDR)</label>
-                <input
-                  type="number"
+                <CurrencyInput
                   required
                   min="0"
-                  step="any"
                   placeholder="e.g. 50000"
                   value={actualBalanceInput}
-                  onChange={(e) => setActualBalanceInput(e.target.value)}
+                  onValueChange={(values) => setActualBalanceInput(values.value)}
                   disabled={isPending}
                   className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
                 />

@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { adjustWalletBalanceAction } from "@/actions/wallet";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Wallet {
   id: string;
@@ -99,15 +100,12 @@ export function ReconcileWalletModal({ children, wallets }: ReconcileWalletModal
             <label className="text-xs font-semibold text-zinc-400">Actual Physical Balance</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">Rp</span>
-              <input
-                type="number"
+              <CurrencyInput
                 placeholder="0"
                 className="w-full bg-black border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500/50 transition-all placeholder:text-zinc-700 font-mono"
                 value={actualBalance}
-                onChange={(e) => setActualBalance(e.target.value)}
+                onValueChange={(values) => setActualBalance(values.value)}
                 disabled={isPending || wallets.length === 0}
-                min="0"
-                step="any"
               />
             </div>
             <p className="text-xs text-zinc-500 mt-1">

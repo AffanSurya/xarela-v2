@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { addStockAssetAction } from "@/app/(dashboard)/dashboard/stocks/actions";
 import { Plus, Loader2 } from "lucide-react";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 export function AddStockModal() {
   const [open, setOpen] = useState(false);
@@ -74,11 +75,11 @@ export function AddStockModal() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">{market === "IDX" ? "Total Lots" : "Shares"}</label>
-              <Input name="lots" type="number" step={market === "IDX" ? "1" : "0.0001"} min="0.0001" placeholder={market === "IDX" ? "e.g. 10" : "e.g. 5"} required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <CurrencyInput name="lots" decimals placeholder={market === "IDX" ? "e.g. 10" : "e.g. 5"} required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">Avg Buy Price</label>
-              <Input name="averageBuyPrice" type="number" step="any" min="1" placeholder={market === "IDX" ? "e.g. 9500" : "e.g. 185.50"} required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <CurrencyInput name="averageBuyPrice" decimals placeholder={market === "IDX" ? "e.g. 9500" : "e.g. 185.50"} required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
             </div>
           </div>
           <p className="text-xs text-zinc-500">

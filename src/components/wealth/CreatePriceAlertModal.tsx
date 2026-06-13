@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Bell, Loader2, Target, TrendingUp, TrendingDown } from "lucide-react";
 import { createPriceAlertAction } from "@/actions/alerts";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface CreatePriceAlertModalProps {
   assetType: "CRYPTO" | "STOCK";
@@ -93,14 +94,13 @@ export function CreatePriceAlertModal({ assetType }: CreatePriceAlertModalProps)
             </div>
             <div className="space-y-2">
               <label className="text-xs font-semibold text-zinc-400">Target Price (USD)</label>
-              <Input
+              <CurrencyInput
                 required
-                type="number"
-                step="any"
                 min="0"
+                decimals
                 placeholder="0.00"
                 value={targetPrice}
-                onChange={(e) => setTargetPrice(e.target.value)}
+                onValueChange={(values) => setTargetPrice(values.value)}
                 className="bg-zinc-900 border-white/10 text-white font-mono placeholder:text-zinc-600 focus-visible:ring-indigo-500"
               />
             </div>

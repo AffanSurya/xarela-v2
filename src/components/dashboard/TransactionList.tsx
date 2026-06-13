@@ -35,6 +35,7 @@ import {
 } from "lucide-react";
 import { CsvImportModal } from "./CsvImportModal";
 import { EmptyState } from "@/components/shared/EmptyState";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Transaction {
   id: string;
@@ -232,15 +233,13 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
 
                   <div className="space-y-1.5">
                     <label className="text-xs font-semibold text-zinc-400">Amount (IDR)</label>
-                    <input
+                    <CurrencyInput
                       id="tx-amount-input"
-                      type="number"
                       required
                       min="1"
-                      step="any"
                       placeholder="e.g. 50000"
                       value={amountInput}
-                      onChange={(e) => setAmountInput(e.target.value)}
+                      onValueChange={(values) => setAmountInput(values.value)}
                       disabled={isPending}
                       className="w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-emerald-500/50 text-sm font-mono"
                     />

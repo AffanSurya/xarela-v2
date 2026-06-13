@@ -11,7 +11,7 @@ export interface CurrencyInputProps extends Omit<NumericFormatProps, "customInpu
 
 export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputProps>(
   ({ className, name, decimals = false, onValueChange, value, defaultValue, onChange, ...props }, ref) => {
-    const [hiddenValue, setHiddenValue] = useState<string | number | undefined>(value !== undefined ? value : defaultValue);
+    const [hiddenValue, setHiddenValue] = useState<string | number | null | undefined>(value !== undefined ? value : defaultValue);
     
     // Update hidden value when controlled value changes externally
     useEffect(() => {
@@ -29,7 +29,7 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
     return (
       <>
         <NumericFormat
-          customInput={isShadcn ? Input : "input"}
+          customInput={isShadcn ? Input : ("input" as any)}
           thousandSeparator={decimals ? "," : "."}
           decimalSeparator={decimals ? "." : ","}
           allowNegative={false}
@@ -48,7 +48,7 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
           name={undefined} // Prevent submitting formatted value
         />
         {name && (
-          <input type="hidden" name={name} value={hiddenValue !== undefined ? hiddenValue : ""} />
+          <input type="hidden" name={name} value={hiddenValue ?? ""} />
         )}
       </>
     );

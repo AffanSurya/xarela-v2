@@ -14,6 +14,7 @@ import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { updateUserPreferencesAction } from "@/actions/user";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Transaction {
   id: string;
@@ -144,13 +145,12 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
                   <label className="text-xs font-semibold text-zinc-400">
                     Monthly Budget Limit
                   </label>
-                  <input
-                    type="number"
+                  <CurrencyInput
                     required
                     min="1000"
                     placeholder="e.g. 5000000"
                     value={limitInput}
-                    onChange={(e) => setLimitInput(e.target.value)}
+                    onValueChange={(values) => setLimitInput(values.value)}
                     className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 text-sm font-mono"
                   />
                 </div>

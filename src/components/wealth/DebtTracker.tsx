@@ -8,6 +8,7 @@ import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { createDebtAction, payDebtAction } from "@/actions/debt";
 import { Briefcase, ArrowUpRight, ArrowDownRight, Plus, AlertCircle, Loader2, CreditCard } from "lucide-react";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface Debt {
   id: string;
@@ -137,7 +138,7 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-400">Total Amount</label>
-                <input required type="number" value={amountInput} onChange={e => setAmountInput(e.target.value)} placeholder="0" className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono focus:border-indigo-500 focus:outline-none" />
+                <CurrencyInput required min="0" value={amountInput} onValueChange={v => setAmountInput(v.value)} placeholder="0" className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono focus:border-indigo-500 focus:outline-none" />
               </div>
               <div className="space-y-1.5">
                 <label className="text-xs font-semibold text-zinc-400">Due Date (Optional)</label>
@@ -213,7 +214,7 @@ export function DebtTracker({ debts, wallets, userCurrency = "IDR" }: DebtTracke
                         </div>
                         <div className="space-y-1.5">
                           <label className="text-xs font-semibold text-zinc-400">Amount to Pay/Receive</label>
-                          <input required type="number" max={Number(debt.remainingAmount)} value={payAmountInput} onChange={e => setPayAmountInput(e.target.value)} placeholder={`Max ${formatCurrency(Number(debt.remainingAmount))}`} className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono focus:border-indigo-500 focus:outline-none" />
+                          <CurrencyInput required min="0" value={payAmountInput} onValueChange={v => setPayAmountInput(v.value)} placeholder={`Max ${formatCurrency(Number(debt.remainingAmount))}`} className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-sm font-mono focus:border-indigo-500 focus:outline-none" />
                         </div>
                         {errorMsg && <div className="text-xs text-rose-400 bg-rose-500/10 p-2 rounded-lg">{errorMsg}</div>}
                         <Button type="submit" disabled={isPending} className="w-full bg-indigo-500 hover:bg-indigo-600 rounded-xl py-6 font-bold text-white mt-2">

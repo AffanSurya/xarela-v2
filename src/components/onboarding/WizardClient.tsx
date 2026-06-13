@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Wallet, FileSpreadsheet, CheckCircle2 } from "lucide-react";
 import { createWalletAction } from "@/actions/wallet";
 import { completeOnboardingAction } from "@/actions/user";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 export function WizardClient({ userCurrency }: { userCurrency: string }) {
   const router = useRouter();
@@ -95,13 +96,11 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
 
               <div className="space-y-2">
                 <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider">Initial Balance ({userCurrency})</label>
-                <input
-                  type="number"
+                <CurrencyInput
                   min="0"
-                  step="any"
                   placeholder="0"
                   value={initialBalance}
-                  onChange={(e) => setInitialBalance(e.target.value)}
+                  onValueChange={(values) => setInitialBalance(values.value)}
                   disabled={isPending}
                   className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-3 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-emerald-500/50 font-mono transition-colors"
                 />

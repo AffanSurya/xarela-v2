@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Plus } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { createSavingsGoalAction } from "@/actions/savings";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface CreateSavingsGoalModalProps {
   userCurrency: string;
@@ -26,10 +27,7 @@ export function CreateSavingsGoalModal({ userCurrency }: CreateSavingsGoalModalP
     }).format(Number(number));
   };
 
-  const handleAmountChange = (e: React.ChangeEvent<HTMLInputElement>, setter: (v: string) => void) => {
-    const rawValue = e.target.value.replace(/[^0-9]/g, "");
-    setter(rawValue);
-  };
+
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -91,12 +89,12 @@ export function CreateSavingsGoalModal({ userCurrency }: CreateSavingsGoalModalP
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">
                 {userCurrency === "IDR" ? "Rp" : userCurrency}
               </span>
-              <input
-                type="text"
+              <CurrencyInput
                 required
-                value={targetAmount ? new Intl.NumberFormat("id-ID").format(Number(targetAmount)) : ""}
-                onChange={(e) => handleAmountChange(e, setTargetAmount)}
-                placeholder="20.000.000"
+                min="0"
+                value={targetAmount}
+                onValueChange={(values) => setTargetAmount(values.value)}
+                placeholder="20000000"
                 className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-12 pr-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
               />
             </div>

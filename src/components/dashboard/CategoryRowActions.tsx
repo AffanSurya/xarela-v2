@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dialog";
 import { updateCategoryAction, deleteCategoryAction } from "@/actions/category";
 import { setCategoryBudgetAction } from "@/actions/category-budget";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface CategoryRowActionsProps {
   categoryId: string;
@@ -180,12 +181,10 @@ export function CategoryRowActions({ categoryId, categoryName, categoryIcon, cat
           <form onSubmit={handleBudgetSubmit} className="space-y-4 pt-2">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold text-zinc-400">Monthly Limit (Amount)</label>
-              <input
-                type="number"
-                step="0.01"
+              <CurrencyInput
                 className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500/50"
                 value={budgetLimit}
-                onChange={(e) => setBudgetLimit(e.target.value)}
+                onValueChange={(values) => setBudgetLimit(values.value)}
                 disabled={isPending}
                 placeholder="e.g. 1500000"
               />

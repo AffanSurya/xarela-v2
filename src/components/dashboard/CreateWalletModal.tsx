@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createWalletAction } from "@/actions/wallet";
+import { CurrencyInput } from "@/components/ui/currency-input";
 
 interface CreateWalletModalProps {
   children?: React.ReactNode; // e.g. the trigger button
@@ -106,15 +107,12 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
             <label className="text-xs font-semibold text-zinc-400">Initial Balance</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">{currency}</span>
-              <input
-                type="number"
+              <CurrencyInput
                 placeholder="0"
                 className="w-full bg-black border border-white/10 rounded-xl pl-10 pr-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50 focus:ring-1 focus:ring-emerald-500/50 transition-all placeholder:text-zinc-700 font-mono"
                 value={initialBalance}
-                onChange={(e) => setInitialBalance(e.target.value)}
+                onValueChange={(values) => setInitialBalance(values.value)}
                 disabled={isPending}
-                min="0"
-                step="any"
               />
             </div>
           </div>
