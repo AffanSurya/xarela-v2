@@ -126,7 +126,7 @@ export default async function DashboardPage() {
                 </Suspense>
 
                 {/* Card 7.5: Savings & Debts */}
-                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-8">
+                <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 gap-6 sm:gap-8">
                   <Suspense fallback={<GenericListSkeleton />}>
                     <SavingsSection userCurrency={userCurrency} />
                   </Suspense>

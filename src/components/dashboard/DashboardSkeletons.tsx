@@ -2,7 +2,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 
 export function BalanceSkeleton() {
   return (
-    <BentoCard className="sm:col-span-2 min-h-[200px] flex flex-col justify-between animate-pulse">
+    <BentoCard className="md:col-span-2 min-h-[200px] flex flex-col justify-between animate-pulse">
       <div className="flex justify-between items-start">
         <div className="space-y-2">
           <div className="h-4 w-24 bg-zinc-800 rounded"></div>
@@ -36,7 +36,7 @@ export function QuickSyncSkeleton() {
 
 export function BudgetTrackerSkeleton() {
   return (
-    <BentoCard className="flex flex-col min-h-[200px] animate-pulse">
+    <BentoCard className="md:col-span-3 flex flex-col min-h-[200px] animate-pulse">
       <div className="h-4 w-32 bg-zinc-800 rounded mb-4"></div>
       <div className="h-12 w-full bg-zinc-800 rounded-xl mb-4"></div>
       <div className="h-4 w-full bg-zinc-800 rounded"></div>
@@ -46,7 +46,7 @@ export function BudgetTrackerSkeleton() {
 
 export function NetWorthChartSkeleton() {
   return (
-    <BentoCard className="sm:col-span-2 lg:col-span-4 min-h-[350px] flex flex-col animate-pulse">
+    <BentoCard className="sm:col-span-2 lg:col-span-3 min-h-[350px] flex flex-col animate-pulse">
       <div className="h-6 w-48 bg-zinc-800 rounded mb-8"></div>
       <div className="flex-1 w-full bg-zinc-800/50 rounded-xl"></div>
     </BentoCard>
@@ -55,7 +55,7 @@ export function NetWorthChartSkeleton() {
 
 export function ExpenseBarChartSkeleton() {
   return (
-    <BentoCard className="sm:col-span-2 lg:col-span-4 min-h-[300px] flex flex-col animate-pulse">
+    <BentoCard className="sm:col-span-2 lg:col-span-3 min-h-[300px] flex flex-col animate-pulse">
       <div className="h-6 w-48 bg-zinc-800 rounded mb-8"></div>
       <div className="flex-1 w-full bg-zinc-800/50 rounded-xl"></div>
     </BentoCard>
@@ -73,7 +73,7 @@ export function DonutChartSkeleton() {
 
 export function GenericListSkeleton() {
   return (
-    <BentoCard className="sm:col-span-2 min-h-[350px] flex flex-col animate-pulse">
+    <BentoCard className="sm:col-span-2 lg:col-span-3 min-h-[350px] flex flex-col animate-pulse">
       <div className="h-6 w-32 bg-zinc-800 rounded mb-6"></div>
       <div className="space-y-4">
         {[1, 2, 3, 4, 5].map((i) => (
