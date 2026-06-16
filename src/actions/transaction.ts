@@ -68,7 +68,7 @@ export async function createTransactionAction(
       };
     }
 
-    const { walletId, toWalletId, categoryId, amount, type, description, date } = parsed.data;
+    const { walletId, toWalletId, categoryId, amount, type, description, date, feeAmount, feeCategoryId } = parsed.data;
     const userId = session.user.id;
 
     const newTransaction = await db.transaction(async (tx) => {
@@ -176,6 +176,22 @@ export async function createTransactionAction(
         });
 
         transactionToReturn = insertedOut; // Return the outgoing part for UI confirmation
+      }
+
+      // 4. Handle Admin Fee (if any)
+      if (feeAmount && feeAmount > 0) {
+        // Deduct fee from source wallet
+        await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${feeAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+        
+        // Insert fee transaction
+        await tx.insert(transactions).values({
+          walletId,
+          categoryId: feeCategoryId || null,
+          amount: feeAmount.toFixed(2),
+          type: "EXPENSE",
+          description: `Fee for ${type}: ${description || "Admin Fee"}`.trim(),
+          date,
+        });
       }
 
       // 5. Anomaly Detection for Expenses

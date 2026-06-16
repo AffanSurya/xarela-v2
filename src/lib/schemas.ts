@@ -39,6 +39,8 @@ export const CreateTransactionSchema = z.object({
   type: z.enum(["INCOME", "EXPENSE", "TRANSFER"]),
   description: z.string().optional().nullable(),
   date: z.coerce.date(),
+  feeAmount: z.coerce.number().min(0).optional().nullable(),
+  feeCategoryId: z.string().optional().nullable(),
 }).refine(data => {
   if (data.type === "TRANSFER" && !data.toWalletId) {
     return false;
