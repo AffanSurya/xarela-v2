@@ -175,6 +175,7 @@
       "connect_wallet": "Connect Wallet",
       "add_crypto_connection": "Add Crypto Connection",
       "provider": "Provider",
+      "wallet": "Crypto Wallet (Auto-detect EVM/Solana/TON)",
       "ethereum": "Ethereum / EVM Wallet",
       "ton": "TON Wallet (Tonkeeper)",
       "binance": "Binance (Read-only API)",

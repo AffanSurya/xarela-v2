@@ -12,6 +12,7 @@ import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
 import { createTransactionAction } from "@/actions/transaction";
 import { buildSystemPrompt } from "@/lib/prompts";
+import { decryptDeterministic } from "@/lib/encryption";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -29,7 +30,7 @@ export async function POST(req: Request) {
   };
 
   // Fetch user's financial data for context
-  const [
+  let [
     userWallets, 
     userTransactions, 
     userData, 
@@ -119,6 +120,10 @@ export async function POST(req: Request) {
     )
     .groupBy(transactions.type)
   ]);
+
+  userTransactions = userTransactions.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
+  savingsData = savingsData.map(s => ({ ...s, name: decryptDeterministic(s.name) }));
+  debtsData = debtsData.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
 
   const user = userData[0];
   const budgetLimit = user?.monthlyBudgetLimit ? parseFloat(user.monthlyBudgetLimit) : null;

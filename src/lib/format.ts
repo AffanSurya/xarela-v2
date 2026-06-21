@@ -6,11 +6,15 @@ export function formatCurrency(amount: string | number, currencyCode: string = "
                : currencyCode === "EUR" ? "de-DE"
                : currencyCode === "GBP" ? "en-GB"
                : "en-US";
+               
+  // Currencies that typically don't display decimal values
+  const zeroDecimalCurrencies = ["IDR", "JPY", "KRW", "VND"];
+  const isZeroDecimal = zeroDecimalCurrencies.includes(currencyCode);
   
   return new Intl.NumberFormat(locale, {
     style: "currency",
     currency: currencyCode,
-    minimumFractionDigits: 0,
-    maximumFractionDigits: 0,
+    minimumFractionDigits: isZeroDecimal ? 0 : 2,
+    maximumFractionDigits: isZeroDecimal ? 0 : 2,
   }).format(value);
 }

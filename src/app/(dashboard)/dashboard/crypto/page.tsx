@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { cryptoConnections, cryptoAssets, priceAlerts } from "@/db/schema";
+import { decryptDeterministic } from "@/lib/encryption";
 import { eq, inArray, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { ConnectModal } from "@/components/crypto/ConnectModal";
@@ -12,6 +13,7 @@ import { Wallet, Network } from "lucide-react";
 import { SyncButton } from "@/components/crypto/SyncButton";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { getDictionary } from "@/lib/i18n";
+import { getExchangeRate } from "@/lib/fx";
 
 export const dynamic = "force-dynamic";
 
@@ -23,10 +25,15 @@ export default async function CryptoPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const connections = await db
+  const connectionsQuery = await db
     .select()
     .from(cryptoConnections)
     .where(eq(cryptoConnections.userId, session.user.id));
+
+  const connections = connectionsQuery.map(c => ({
+    ...c,
+    address: c.address ? decryptDeterministic(c.address) : null
+  }));
 
   const connectionIds = connections.map((c) => c.id);
   
@@ -47,6 +54,9 @@ export default async function CryptoPage() {
     totalFiat += val;
     distributionMap.set(asset.symbol, (distributionMap.get(asset.symbol) || 0) + val);
   }
+
+  const toUsdRate = userCurrency !== "USD" ? await getExchangeRate(userCurrency, "USD") : 1;
+  const totalUsd = totalFiat * toUsdRate;
 
   const chartData = Array.from(distributionMap.entries())
     .map(([name, value]) => ({ name, value }))
@@ -81,6 +91,11 @@ export default async function CryptoPage() {
           <div className="text-4xl md:text-5xl font-black text-white tracking-tight">
             {formatCurrency(totalFiat.toString(), userCurrency)}
           </div>
+          {userCurrency !== "USD" && (
+            <div className="text-zinc-500 text-sm mt-2 font-mono">
+              ≈ {formatCurrency(totalUsd.toString(), "USD")}
+            </div>
+          )}
         </BentoCard>
 
         <BentoCard className="p-6 border-white/5 bg-zinc-950/50">
@@ -106,11 +121,12 @@ export default async function CryptoPage() {
             {connections.map((conn) => {
               const connAssets = assets.filter((a) => a.connectionId === conn.id);
               return (
-                <ConnectionRow
-                  key={conn.id}
-                  connection={conn}
-                  assets={connAssets}
+                <ConnectionRow 
+                  key={conn.id} 
+                  connection={conn} 
+                  assets={connAssets} 
                   userCurrency={userCurrency}
+                  toUsdRate={toUsdRate}
                 />
               );
             })}

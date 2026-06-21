@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { db } from "@/db";
 import { subscriptions, transactions, wallets } from "@/db/schema";
 import { eq, lte } from "drizzle-orm";
+import { encryptDeterministic } from "@/lib/encryption";
 import crypto from "crypto";
 
 // Max duration for Serverless function (Hobby tier max is 10s or 15s)
@@ -89,7 +90,7 @@ export async function GET(req: NextRequest) {
           walletId: sub.walletId,
           amount: numericAmount.toFixed(2),
           type: "EXPENSE",
-          description: `Auto-Billing: ${sub.name}`,
+          description: encryptDeterministic(`Auto-Billing: ${sub.name}`),
           date: new Date(), // Record it as processed today
         });
 

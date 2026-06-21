@@ -2,11 +2,12 @@
 
 import React, { useTransition } from "react";
 import { formatCurrency } from "@/lib/format";
-import { Wallet, Trash2, Loader2 } from "lucide-react";
+import { Wallet, Trash2, Loader2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
-import { removeCryptoConnection } from "@/app/(dashboard)/dashboard/crypto/actions";
+import { removeCryptoConnection, removeCryptoAsset } from "@/app/(dashboard)/dashboard/crypto/actions";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { AddCryptoAssetModal } from "./AddCryptoAssetModal";
 
 interface CryptoAsset {
   id: string;
@@ -21,18 +22,22 @@ interface Connection {
   provider: string;
   providerName: string;
   address: string | null;
+  apiKey: string | null;
 }
 
 interface ConnectionRowProps {
   connection: Connection;
   assets: CryptoAsset[];
   userCurrency: string;
+  toUsdRate?: number;
 }
 
-export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRowProps) {
+export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 }: ConnectionRowProps) {
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const connTotal = assets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
+  const usdTotal = connTotal * toUsdRate;
+  const isManual = !connection.address && !connection.apiKey;
 
   const handleRemove = () => {
     if (!confirm(t("dashboard.wealth.confirm_remove_connection") || `Remove connection "${connection.providerName}"? All associated assets will also be deleted.`)) return;
@@ -48,7 +53,10 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
           <Wallet className="h-5 w-5" />
         </div>
         <div>
-          <h3 className="font-bold text-zinc-100">{connection.providerName}</h3>
+          <h3 className="font-bold text-zinc-100 flex items-center gap-2">
+            {connection.providerName}
+            {isManual && <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">Manual</span>}
+          </h3>
           <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
             <span className="font-mono">{connection.provider}</span>
             {connection.address && (
@@ -63,16 +71,36 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
 
       <div className="flex items-center gap-4">
         <div className="text-right">
-          <div className="font-mono font-bold tracking-tight text-zinc-100">
+          <div className="font-mono font-bold tracking-tight text-zinc-100 flex flex-col items-end">
             <PrivacyMask value={formatCurrency(connTotal.toString(), userCurrency)} />
+            {userCurrency !== "USD" && (
+              <span className="text-xs text-zinc-500 font-normal">
+                ≈ <PrivacyMask value={formatCurrency(usdTotal.toString(), "USD")} />
+              </span>
+            )}
           </div>
-          <div className="text-xs text-zinc-500">
+          <div className="text-xs text-zinc-500 flex flex-wrap gap-2 justify-end mt-1">
             {assets.length > 0
-              ? <PrivacyMask value={assets.map(a => `${Number(a.balance).toFixed(4)} ${a.symbol}`).join(", ")} />
-              : (t("dashboard.wealth.no_assets_synced") || "No assets synced yet")}
+              ? assets.map(a => (
+                  <div key={a.id} className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded-full">
+                    <PrivacyMask value={`${Number(a.balance).toFixed(4)} ${a.symbol}`} />
+                    {isManual && (
+                      <button 
+                        onClick={() => startTransition(() => { removeCryptoAsset(a.id) })}
+                        className="ml-1 text-zinc-500 hover:text-rose-400"
+                        title="Delete Asset"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    )}
+                  </div>
+                ))
+              : (t("dashboard.wealth.no_assets_synced") || "No assets")}
           </div>
         </div>
-        <Button
+        <div className="flex items-center gap-1">
+          {isManual && <AddCryptoAssetModal connectionId={connection.id} />}
+          <Button
           size="sm"
           variant="ghost"
           onClick={handleRemove}
@@ -82,6 +110,7 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
           {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
         </Button>
       </div>
+    </div>
     </div>
   );
 }

@@ -1,9 +1,26 @@
 import crypto from 'crypto';
+import YahooFinance from 'yahoo-finance2';
+
+const yahooFinance = new YahooFinance();
 
 export interface CryptoAsset {
   symbol: string;
   balance: number;
 }
+
+export type WalletNetwork = 'EVM' | 'SOLANA' | 'TON' | 'UNKNOWN';
+
+export function detectWalletNetwork(address: string): WalletNetwork {
+  const cleanAddr = address.trim();
+  if (/^0x[a-fA-F0-9]{40}$/.test(cleanAddr)) return 'EVM';
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(cleanAddr)) return 'SOLANA';
+  // Standard TON addresses are usually 48 chars Base64url (EQ... or UQ...)
+  if (/^[a-zA-Z0-9_-]{48}$/.test(cleanAddr)) return 'TON';
+  return 'UNKNOWN';
+}
+
+const ALCHEMY_KEY = process.env.ALCHEMY_API_KEY || "demo";
+
 
 // 1. Binance
 export async function getBinanceBalances(apiKey: string, apiSecret: string): Promise<CryptoAsset[]> {
@@ -85,10 +102,9 @@ export async function getBybitBalances(apiKey: string, apiSecret: string): Promi
   return [];
 }
 
-// 3. EVM (Metamask) - Native ETH
 export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
   const chains = [
-    { symbol: 'ETH', rpc: 'https://eth.llamarpc.com' }, // Ethereum Mainnet
+    { symbol: 'ETH', rpc: `https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}` }, // Ethereum Mainnet (Alchemy)
     { symbol: 'BNB', rpc: 'https://bsc-dataseed.binance.org' }, // BSC
     { symbol: 'POL', rpc: 'https://polygon-rpc.com' }, // Polygon
     { symbol: 'ETH', rpc: 'https://arb1.arbitrum.io/rpc' }, // Arbitrum
@@ -178,34 +194,104 @@ export async function getTonBalances(address: string): Promise<CryptoAsset[]> {
   }
 }
 
-// 5. Aggregate Router
+// 5. Solana
+export async function getSolanaBalance(address: string): Promise<CryptoAsset[]> {
+  try {
+    const rpcUrl = `https://solana-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`;
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getBalance',
+        params: [address]
+      }),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    const lamports = data.result?.value || 0;
+    const balance = lamports / 1e9; // Convert Lamports to SOL
+    if (balance > 0) {
+      return [{ symbol: 'SOL', balance }];
+    }
+    return [];
+  } catch (e) {
+    console.error("Solana error:", e);
+    return [];
+  }
+}
+
+// 6. Aggregate Router
 export async function fetchCryptoBalances(provider: string, apiKey?: string | null, apiSecret?: string | null, address?: string | null): Promise<CryptoAsset[]> {
   if (provider === 'BINANCE' && apiKey && apiSecret) return getBinanceBalances(apiKey, apiSecret);
   if (provider === 'BYBIT' && apiKey && apiSecret) return getBybitBalances(apiKey, apiSecret);
   if (provider === 'EVM' && address) return getEvmBalances(address);
+  if (provider === 'SOLANA' && address) return getSolanaBalance(address);
   if (provider === 'TON' && address) return getTonBalances(address);
   return []; // Fallback for 'OTHER' or incomplete credentials
 }
 
 // 6. Prices in USD
 export async function fetchCryptoPrices(symbols: string[]): Promise<Record<string, number>> {
+  if (!symbols || symbols.length === 0) return {};
+  
+  const prices: Record<string, number> = { USDT: 1.0, USDC: 1.0 };
+  const querySymbols = symbols.filter(s => s !== 'USDT' && s !== 'USDC');
+  
+  if (querySymbols.length === 0) return prices;
+
+  // 1. Try Yahoo Finance using the yahoo-finance2 library (Same as Stock fetcher, 100% bypasses blocks & 401s)
   try {
-    const res = await fetch('https://api.binance.com/api/v3/ticker/price');
-    const data = await res.json();
-    const prices: Record<string, number> = {};
-    for (const item of data) {
-      if (item.symbol.endsWith('USDT')) {
-        const symbol = item.symbol.replace('USDT', '');
-        if (symbols.includes(symbol)) {
-          prices[symbol] = parseFloat(item.price);
+    let successCount = 0;
+    
+    // Fetch all symbols in parallel
+    await Promise.all(querySymbols.map(async (symbol) => {
+      try {
+        const yfSymbol = `${symbol}-USD`;
+        // Use the exact same quote method that works for stocks
+        const result = (await yahooFinance.quote(yfSymbol)) as { regularMarketPrice?: number };
+        
+        if (result && typeof result.regularMarketPrice === 'number') {
+          prices[symbol] = result.regularMarketPrice;
+          successCount++;
         }
+      } catch (err) {
+        console.warn(`Yahoo Finance failed to fetch price for ${symbol}:`, err);
+      }
+    }));
+
+    if (successCount > 0) {
+      return prices;
+    }
+  } catch (e) {
+    console.error("Yahoo Finance crypto fetcher failed:", e);
+  }
+
+  // 2. Try CryptoCompare as fallback
+  try {
+    const fsyms = querySymbols.join(',');
+    const url = `https://min-api.cryptocompare.com/data/pricemulti?fsyms=${fsyms}&tsyms=USD`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    
+    if (res.ok) {
+      const data = await res.json();
+      if (!data.Response || data.Response !== "Error") {
+        let successCount = 0;
+        for (const symbol of querySymbols) {
+          if (data[symbol] && data[symbol].USD) {
+            prices[symbol] = data[symbol].USD;
+            successCount++;
+          }
+        }
+        if (successCount > 0) return prices;
       }
     }
-    prices['USDT'] = 1.0;
-    prices['USDC'] = 1.0;
-    return prices;
-  } catch (_e) {
-    console.error("Price fetch error", _e);
-    return {};
+  } catch (e) {
+    console.warn("CryptoCompare price fetch failed", e);
   }
+  
+  console.error("All price fetching endpoints failed.");
+  return prices;
 }
