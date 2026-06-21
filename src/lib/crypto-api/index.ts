@@ -232,23 +232,80 @@ export async function fetchCryptoBalances(provider: string, apiKey?: string | nu
 
 // 6. Prices in USD
 export async function fetchCryptoPrices(symbols: string[]): Promise<Record<string, number>> {
+  if (!symbols || symbols.length === 0) return {};
+  
+  const prices: Record<string, number> = { USDT: 1.0, USDC: 1.0 };
+  const querySymbols = symbols.filter(s => s !== 'USDT' && s !== 'USDC');
+  
+  if (querySymbols.length === 0) return prices;
+
+  // 1. Try Yahoo Finance (Never blocked by ISPs, highly reliable)
   try {
-    const res = await fetch('https://api.binance.com/api/v3/ticker/price');
-    const data = await res.json();
-    const prices: Record<string, number> = {};
-    for (const item of data) {
-      if (item.symbol.endsWith('USDT')) {
-        const symbol = item.symbol.replace('USDT', '');
-        if (symbols.includes(symbol)) {
-          prices[symbol] = parseFloat(item.price);
+    const yfSymbols = querySymbols.map(s => `${s}-USD`).join(',');
+    const url = `https://query1.finance.yahoo.com/v7/finance/quote?symbols=${yfSymbols}`;
+    const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    
+    if (res.ok) {
+      const data = await res.json();
+      if (data?.quoteResponse?.result) {
+        let successCount = 0;
+        for (const item of data.quoteResponse.result) {
+          const symbol = item.symbol.replace('-USD', '');
+          if (querySymbols.includes(symbol) && item.regularMarketPrice) {
+            prices[symbol] = item.regularMarketPrice;
+            successCount++;
+          }
         }
+        if (successCount > 0) return prices;
       }
     }
-    prices['USDT'] = 1.0;
-    prices['USDC'] = 1.0;
-    return prices;
-  } catch (_e) {
-    console.error("Price fetch error", _e);
-    return {};
+  } catch (e) {
+    console.warn("Yahoo Finance price fetch failed", e);
   }
+
+  // 2. Try CoinCap API (Alternative free provider often unblocked)
+  // try {
+  //   const res = await fetch('https://api.coincap.io/v2/assets?limit=2000', { signal: AbortSignal.timeout(5000) });
+  //   if (res.ok) {
+  //     const data = await res.json();
+  //     if (data?.data) {
+  //       let successCount = 0;
+  //       for (const item of data.data) {
+  //         if (querySymbols.includes(item.symbol)) {
+  //           prices[item.symbol] = parseFloat(item.priceUsd);
+  //           successCount++;
+  //         }
+  //       }
+  //       if (successCount > 0) return prices;
+  //     }
+  //   }
+  // } catch (e) {
+  //   console.warn("CoinCap fetch failed", e);
+  // }
+
+  // // 3. Try CryptoCompare (Independent data provider)
+  // try {
+  //   const fsyms = querySymbols.join(',');
+  //   const url = `https://min-api.cryptocompare.com/data/pricemulti?fsyms=${fsyms}&tsyms=USD`;
+  //   const res = await fetch(url, { signal: AbortSignal.timeout(5000) });
+    
+  //   if (res.ok) {
+  //     const data = await res.json();
+  //     if (!data.Response || data.Response !== "Error") {
+  //       let successCount = 0;
+  //       for (const symbol of querySymbols) {
+  //         if (data[symbol] && data[symbol].USD) {
+  //           prices[symbol] = data[symbol].USD;
+  //           successCount++;
+  //         }
+  //       }
+  //       if (successCount > 0) return prices;
+  //     }
+  //   }
+  // } catch (e) {
+  //   console.warn("CryptoCompare price fetch failed", e);
+  // }
+  
+  console.error("All price fetching endpoints failed due to network blocks or timeouts.");
+  return prices;
 }

@@ -6,8 +6,8 @@ import { cryptoConnections, cryptoAssets } from "@/db/schema";
 import { encryptDeterministic } from "@/lib/encryption";
 import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
-import { inngest } from "@/inngest/client";
 import { detectWalletNetwork } from "@/lib/crypto-api";
+import { runCryptoSync } from "@/lib/sync-crypto";
 
 export async function addCryptoConnection(formData: FormData) {
   try {
@@ -43,10 +43,8 @@ export async function addCryptoConnection(formData: FormData) {
       apiSecret,
     }).returning();
 
-    await inngest.send({ name: "crypto/sync.requested" });
-
-    // Wait 2 seconds to allow background job to finish fetching balances before revalidating
-    await new Promise(resolve => setTimeout(resolve, 2000));
+    // Run sync immediately instead of waiting for background job
+    await runCryptoSync(session.user.id);
 
     revalidatePath("/dashboard/crypto");
     return { success: true };
@@ -75,10 +73,7 @@ export async function triggerCryptoSync() {
     const session = await auth();
     if (!session?.user?.id) throw new Error("Unauthorized");
     
-    await inngest.send({ name: "crypto/sync.requested" });
-    
-    // Wait for 3 seconds to let inngest process it
-    await new Promise(resolve => setTimeout(resolve, 3000));
+    await runCryptoSync(session.user.id);
     
     revalidatePath("/dashboard/crypto");
     return { success: true };
@@ -121,8 +116,8 @@ export async function addManualCryptoAsset(connectionId: string, symbol: string,
       });
     }
 
-    // Trigger sync to fetch price and calculate fiatValue
-    await inngest.send({ name: "crypto/sync.requested" });
+    // Run sync synchronously
+    await runCryptoSync(session.user.id);
     
     revalidatePath("/dashboard/crypto");
     return { success: true };

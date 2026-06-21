@@ -1,0 +1,123 @@
+import { db } from "@/db";
+import { cryptoConnections, cryptoAssets, priceAlerts, users } from "@/db/schema";
+import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
+import { decryptDeterministic } from "@/lib/encryption";
+import { sendPriceAlertEmail } from "@/lib/email";
+import { eq, and, inArray } from "drizzle-orm";
+
+export async function runCryptoSync(userId?: string) {
+  const connectionsQuery = db.select().from(cryptoConnections);
+  const connections = userId 
+    ? await connectionsQuery.where(eq(cryptoConnections.userId, userId))
+    : await connectionsQuery;
+
+  if (connections.length === 0) return { success: true };
+
+  const allAssets: { symbol: string; balance: number; connectionId: string }[] = [];
+  
+  for (const conn of connections) {
+    const apiKey = conn.apiKey ? decryptDeterministic(conn.apiKey) : null;
+    const apiSecret = conn.apiSecret ? decryptDeterministic(conn.apiSecret) : null;
+    
+    try {
+      const balances = await fetchCryptoBalances(conn.provider, apiKey, apiSecret, conn.address);
+      allAssets.push(...balances.map(b => ({ ...b, connectionId: conn.id })));
+    } catch (e) {
+      console.error(`Error fetching balance for conn ${conn.id}`, e);
+    }
+  }
+
+  const alertConditions = [
+    eq(priceAlerts.isActive, true),
+    eq(priceAlerts.assetType, "CRYPTO")
+  ];
+  
+  if (userId) {
+    alertConditions.push(eq(priceAlerts.userId, userId));
+  }
+
+  const activeAlerts = await db.select().from(priceAlerts).where(and(...alertConditions));
+
+  const manualConnIds = connections.filter(c => !c.apiKey && !c.address).map(c => c.id);
+  const manualAssets = manualConnIds.length > 0 
+    ? await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, manualConnIds))
+    : [];
+
+  const manualSymbols = manualAssets.map(a => a.symbol);
+  const alertSymbols = activeAlerts.map(a => a.symbol);
+  const symbols = Array.from(new Set([...allAssets.map(a => a.symbol), ...alertSymbols, ...manualSymbols]));
+  
+  let prices: Record<string, number> = {};
+  if (symbols.length > 0) {
+    prices = await fetchCryptoPrices(symbols);
+  }
+
+  await db.transaction(async (tx) => {
+    for (const conn of connections) {
+      const isManual = !conn.apiKey && !conn.address;
+      
+      if (isManual) {
+        const connManualAssets = manualAssets.filter(a => a.connectionId === conn.id);
+        for (const asset of connManualAssets) {
+          const newFiatValue = (Number(asset.balance) * (prices[asset.symbol] || 0)).toString();
+          await tx.update(cryptoAssets)
+            .set({ fiatValue: newFiatValue, updatedAt: new Date() })
+            .where(eq(cryptoAssets.id, asset.id));
+        }
+      } else {
+        await tx.delete(cryptoAssets).where(eq(cryptoAssets.connectionId, conn.id));
+        
+        const connAssets = allAssets.filter(a => a.connectionId === conn.id);
+        if (connAssets.length > 0) {
+          const insertData = connAssets.map(a => ({
+            connectionId: a.connectionId,
+            symbol: a.symbol,
+            balance: a.balance.toString(),
+            fiatValue: (a.balance * (prices[a.symbol] || 0)).toString(),
+            updatedAt: new Date(),
+          }));
+          await tx.insert(cryptoAssets).values(insertData);
+        }
+      }
+    }
+  });
+
+  // Evaluate alerts
+  if (activeAlerts.length > 0) {
+    const userIds = Array.from(new Set(activeAlerts.map(a => a.userId)));
+    if (userIds.length > 0) {
+      const alertUsers = await db.select({ id: users.id, name: users.name, email: users.email }).from(users).where(inArray(users.id, userIds));
+      const userMap = alertUsers.reduce((acc, u) => {
+        acc[u.id] = { name: u.name || "User", email: decryptDeterministic(u.email) };
+        return acc;
+      }, {} as Record<string, { name: string, email: string }>);
+
+      for (const alert of activeAlerts) {
+        const currentPrice = prices[alert.symbol];
+        if (currentPrice === undefined) continue;
+
+        const targetPrice = Number(alert.targetPrice);
+        let triggered = false;
+
+        if (alert.condition === "ABOVE" && currentPrice >= targetPrice) {
+          triggered = true;
+        } else if (alert.condition === "BELOW" && currentPrice <= targetPrice) {
+          triggered = true;
+        }
+
+        if (triggered) {
+          const user = userMap[alert.userId];
+          if (user) {
+            await sendPriceAlertEmail(user.email, user.name, "CRYPTO", alert.symbol, targetPrice, currentPrice, alert.condition);
+          }
+
+          await db.update(priceAlerts)
+            .set({ isActive: false, triggeredAt: new Date() })
+            .where(eq(priceAlerts.id, alert.id));
+        }
+      }
+    }
+  }
+
+  return { success: true };
+}

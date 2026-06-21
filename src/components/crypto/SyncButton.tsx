@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw, Loader2 } from "lucide-react";
 import { triggerCryptoSync } from "@/app/(dashboard)/dashboard/crypto/actions";
@@ -15,6 +15,14 @@ export function SyncButton() {
     await triggerCryptoSync();
     setIsSyncing(false);
   };
+
+  useEffect(() => {
+    // Auto-refresh every 3 minutes while the page is open
+    const interval = setInterval(() => {
+      triggerCryptoSync();
+    }, 3 * 60 * 1000);
+    return () => clearInterval(interval);
+  }, []);
 
   return (
     <Button 
