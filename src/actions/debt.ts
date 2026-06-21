@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { debts, transactions, wallets, categories } from "@/db/schema";
+import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
 import { eq, and, sql, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -46,7 +47,7 @@ export async function createDebtAction(rawData: z.infer<typeof CreateDebtSchema>
       // 2. Insert Debt
       const [newDebt] = await tx.insert(debts).values({
         userId,
-        name,
+        name: encryptDeterministic(name),
         type,
         totalAmount: totalAmount.toFixed(2),
         remainingAmount: totalAmount.toFixed(2),
@@ -78,11 +79,11 @@ export async function createDebtAction(rawData: z.infer<typeof CreateDebtSchema>
         categoryId: category.id,
         amount: totalAmount.toFixed(2),
         type: txType,
-        description: type === "PAYABLE" ? `Terima Pinjaman: ${name}` : `Beri Pinjaman: ${name}`,
+        description: encryptDeterministic(type === "PAYABLE" ? `Terima Pinjaman: ${name}` : `Beri Pinjaman: ${name}`),
         date: new Date(),
       });
 
-      return newDebt;
+      return { ...newDebt, name };
     });
 
     revalidatePath("/dashboard");
@@ -98,7 +99,8 @@ export async function getDebtsAction(): Promise<ActionResponse<(typeof debts.$in
     if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
 
     const userDebts = await db.select().from(debts).where(eq(debts.userId, session.user.id)).orderBy(debts.createdAt);
-    return { success: true, data: userDebts };
+    const decryptedDebts = userDebts.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
+    return { success: true, data: decryptedDebts };
   } catch (err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
@@ -125,6 +127,7 @@ export async function payDebtAction(rawData: z.infer<typeof PayDebtSchema>): Pro
       // 1. Verify Debt
       const [debt] = await tx.select().from(debts).where(and(eq(debts.id, debtId), eq(debts.userId, userId))).limit(1);
       if (!debt) throw new Error("Debt not found.");
+      const plainDebtName = decryptDeterministic(debt.name);
       if (Number(debt.remainingAmount) < amount) throw new Error("Amount exceeds remaining debt.");
 
       // 2. Verify Wallet
@@ -162,7 +165,7 @@ export async function payDebtAction(rawData: z.infer<typeof PayDebtSchema>): Pro
         categoryId: category.id,
         amount: amount.toFixed(2),
         type: txType,
-        description: `Cicilan: ${debt.name}`,
+        description: encryptDeterministic(`Cicilan: ${plainDebtName}`),
         date: new Date(),
       });
     });

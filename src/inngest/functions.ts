@@ -1,3 +1,4 @@
+import { encryptDeterministic } from "@/lib/encryption";
 import { inngest } from "./client";
 import { db } from "@/db";
 import { subscriptions, transactions, wallets, categories, cryptoConnections, cryptoAssets, stockAssets, users, historicalNetWorth, priceAlerts } from "@/db/schema";
@@ -70,7 +71,7 @@ export const processSubscriptions = inngest.createFunction(
               categoryId: category.id,
               amount: sub.amount,
               type: "EXPENSE",
-              description: `Auto-Pay Langganan: ${sub.name}`,
+              description: encryptDeterministic(`Auto-Pay Langganan: ${sub.name}`),
               date: new Date(),
             });
 

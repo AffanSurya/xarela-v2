@@ -3,6 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { savingsGoals } from "@/db/schema";
+import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
 import { eq, desc, asc, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -35,7 +36,9 @@ export async function getSavingsGoalsAction(): Promise<ActionResponse<typeof sav
       .where(eq(savingsGoals.userId, session.user.id))
       .orderBy(asc(savingsGoals.priority), desc(savingsGoals.createdAt));
 
-    return { success: true, data: goals };
+    const decryptedGoals = goals.map(g => ({ ...g, name: decryptDeterministic(g.name) }));
+
+    return { success: true, data: decryptedGoals };
   } catch (err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
@@ -67,7 +70,7 @@ export async function createSavingsGoalAction(
       .insert(savingsGoals)
       .values({
         userId: session.user.id,
-        name: parsed.data.name,
+        name: encryptDeterministic(parsed.data.name),
         targetAmount: parsed.data.targetAmount.toString(),
         currentAmount: parsed.data.currentAmount.toString(),
         color: parsed.data.color || "blue",
@@ -76,7 +79,7 @@ export async function createSavingsGoalAction(
       .returning();
 
     revalidatePath("/dashboard");
-    return { success: true, data: goal };
+    return { success: true, data: { ...goal, name: parsed.data.name } };
   } catch (err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }

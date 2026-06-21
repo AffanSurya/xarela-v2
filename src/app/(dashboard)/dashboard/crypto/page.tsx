@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { cryptoConnections, cryptoAssets, priceAlerts } from "@/db/schema";
+import { decryptDeterministic } from "@/lib/encryption";
 import { eq, inArray, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { ConnectModal } from "@/components/crypto/ConnectModal";
@@ -24,10 +25,15 @@ export default async function CryptoPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const connections = await db
+  const connectionsQuery = await db
     .select()
     .from(cryptoConnections)
     .where(eq(cryptoConnections.userId, session.user.id));
+
+  const connections = connectionsQuery.map(c => ({
+    ...c,
+    address: c.address ? decryptDeterministic(c.address) : null
+  }));
 
   const connectionIds = connections.map((c) => c.id);
   

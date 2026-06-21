@@ -7,6 +7,7 @@ import { eq, and, or, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { CreateWalletSchema, UpdateWalletSchema, AdjustBalanceSchema } from "@/lib/schemas";
+import { encryptDeterministic } from "@/lib/encryption";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -367,7 +368,7 @@ export async function adjustWalletBalanceAction(
           categoryId: category.id,
           amount: amount.toFixed(2),
           type,
-          description: "Penyesuaian Saldo",
+          description: encryptDeterministic("Penyesuaian Saldo"),
           date: new Date(),
         })
         .returning();

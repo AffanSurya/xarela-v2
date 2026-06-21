@@ -33,12 +33,13 @@ export async function addCryptoConnection(formData: FormData) {
 
     const apiKey = apiKeyRaw ? encryptDeterministic(apiKeyRaw) : null;
     const apiSecret = apiSecretRaw ? encryptDeterministic(apiSecretRaw) : null;
+    const encryptedAddress = address ? encryptDeterministic(address) : null;
 
     const [newConn] = await db.insert(cryptoConnections).values({
       userId: session.user.id,
       provider: finalProvider,
       providerName,
-      address,
+      address: encryptedAddress,
       apiKey,
       apiSecret,
     }).returning();

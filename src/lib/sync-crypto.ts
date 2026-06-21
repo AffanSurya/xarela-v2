@@ -19,9 +19,10 @@ export async function runCryptoSync(userId?: string) {
   for (const conn of connections) {
     const apiKey = conn.apiKey ? decryptDeterministic(conn.apiKey) : null;
     const apiSecret = conn.apiSecret ? decryptDeterministic(conn.apiSecret) : null;
+    const address = conn.address ? decryptDeterministic(conn.address) : null;
     
     try {
-      const balances = await fetchCryptoBalances(conn.provider, apiKey, apiSecret, conn.address);
+      const balances = await fetchCryptoBalances(conn.provider, apiKey, apiSecret, address);
       allAssets.push(...balances.map(b => ({ ...b, connectionId: conn.id })));
     } catch (e) {
       console.error(`Error fetching balance for conn ${conn.id}`, e);
