@@ -58,6 +58,9 @@
       "total_across": "Total across {count} wallets:",
       "automated_tracker": "Automated Cash Flow Tracker",
       "adjust_balance": "Adjust Balance",
+      "adjust_desc": "Provide the actual cash amount currently in your physical wallet or bank account. The engine will automatically log a \"Penyesuaian\" transaction for the discrepancy.",
+      "recorded_balance": "Recorded Balance:",
+      "actual_balance": "Actual Physical Balance (IDR)",
       "net_worth": "Net Worth: "
     },
     "quick_actions": {

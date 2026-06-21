@@ -58,6 +58,9 @@
       "total_across": "Total dari {count} dompet:",
       "automated_tracker": "Pelacak Arus Kas Otomatis",
       "adjust_balance": "Sesuaikan Saldo",
+      "adjust_desc": "Masukkan jumlah uang tunai yang sebenarnya ada di dompet fisik atau rekening bank Anda. Mesin akan otomatis mencatat transaksi \"Penyesuaian\" untuk selisihnya.",
+      "recorded_balance": "Saldo Tercatat:",
+      "actual_balance": "Saldo Fisik Sebenarnya (IDR)",
       "net_worth": "Kekayaan Bersih: "
     },
     "quick_actions": {
