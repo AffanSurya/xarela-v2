@@ -3,9 +3,10 @@ import { db } from "@/db";
 import { 
   wallets, transactions, categories, users, subscriptions, 
   cryptoConnections, cryptoAssets, stockAssets, passiveIncome, 
-  historicalNetWorth, savingsGoals, debts, categoryBudgets 
+  historicalNetWorth, savingsGoals, debts, categoryBudgets,
+  priceAlerts, walletShares
 } from "@/db/schema";
-import { eq, desc, and, gte, lte, sum, sql } from "drizzle-orm";
+import { eq, desc, and, gte, lte, sum, sql, or, isNull } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
@@ -39,7 +40,11 @@ export async function POST(req: Request) {
     historicalData,
     savingsData,
     debtsData,
-    budgetsData
+    budgetsData,
+    categoriesData,
+    priceAlertsData,
+    sharedWalletsData,
+    lastMonthAggregates
   ] = await Promise.all([
     db.select({
       id: wallets.id,
@@ -72,7 +77,7 @@ export async function POST(req: Request) {
     
     db.select().from(passiveIncome).where(eq(passiveIncome.userId, userId)).orderBy(desc(passiveIncome.date)).limit(10),
     
-    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(2),
+    db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(6),
     
     db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
     
@@ -83,7 +88,36 @@ export async function POST(req: Request) {
       categoryName: categories.name
     }).from(categoryBudgets)
       .innerJoin(categories, eq(categoryBudgets.categoryId, categories.id))
-      .where(eq(categoryBudgets.userId, userId))
+      .where(eq(categoryBudgets.userId, userId)),
+
+    db.select({
+      name: categories.name,
+      type: categories.type
+    }).from(categories)
+      .where(or(isNull(categories.userId), eq(categories.userId, userId))),
+
+    db.select().from(priceAlerts).where(eq(priceAlerts.userId, userId)),
+
+    db.select({
+      walletId: walletShares.walletId,
+      role: walletShares.role
+    }).from(walletShares).innerJoin(wallets, eq(walletShares.walletId, wallets.id))
+      .where(or(eq(wallets.userId, userId), eq(walletShares.sharedWithUserId, userId))),
+
+    db.select({
+      type: transactions.type,
+      total: sum(transactions.amount).mapWith(Number)
+    })
+    .from(transactions)
+    .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+    .where(
+      and(
+        eq(wallets.userId, userId),
+        gte(transactions.date, new Date(new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0), new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1, 1)),
+        lte(transactions.date, new Date(new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0), new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1 + 1, 0))
+      )
+    )
+    .groupBy(transactions.type)
   ]);
 
   const user = userData[0];
@@ -129,6 +163,16 @@ export async function POST(req: Request) {
   const monthlyExpense = currentMonthTxns
     .filter((t) => t.type === "EXPENSE")
     .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
+
+  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+  const daysLeftInMonth = daysInMonth - now.getDate() + 1;
+  const remainingGlobalBudget = budgetLimit ? budgetLimit - monthlyExpense : 0;
+  const dailyBurnRate = remainingGlobalBudget > 0 ? remainingGlobalBudget / daysLeftInMonth : 0;
+
+  const lastMonthIncome = lastMonthAggregates.find(a => a.type === 'INCOME')?.total || 0;
+  const lastMonthExpense = lastMonthAggregates.find(a => a.type === 'EXPENSE')?.total || 0;
+  const expenseMomPct = lastMonthExpense > 0 ? (((monthlyExpense - lastMonthExpense) / lastMonthExpense) * 100) : 0;
+  const incomeMomPct = lastMonthIncome > 0 ? (((monthlyIncome - lastMonthIncome) / lastMonthIncome) * 100) : 0;
 
   // Aggregate expenses by category
   const categoryTotals: Record<string, number> = {};
@@ -190,7 +234,10 @@ export async function POST(req: Request) {
     return `- [${date}] ${type}: Rp ${Math.round(parseFloat(t.amount || "0")).toLocaleString("id-ID")} | Kategori: ${cat} | Keterangan: ${desc}`;
   }).join("\n");
 
-  const walletSummary = userWallets.map((w) => `- ${w.name}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`).join("\n");
+  const walletSummary = userWallets.map((w) => {
+    const isShared = sharedWalletsData.some(sw => sw.walletId === w.id);
+    return `- ${w.name} ${isShared ? '[Dompet Bersama]' : ''}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`;
+  }).join("\n");
   
   const subscriptionsSummary = subscriptionsData.length > 0
     ? subscriptionsData.map(s => `- ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
@@ -201,7 +248,16 @@ export async function POST(req: Request) {
     : "Belum ada aset kripto.";
 
   const stockSummary = stockAssetsData.length > 0
-    ? stockAssetsData.map(a => `- ${a.ticker}: ${a.shares} lot (Average: Rp ${a.averageBuyPrice}, Current: Rp ${a.currentPrice})`).join("\n")
+    ? stockAssetsData.map(a => {
+        const avg = parseFloat(a.averageBuyPrice || "0");
+        const current = parseFloat(a.currentPrice || "0");
+        const shares = parseFloat(a.shares || "0");
+        const costBasis = avg * shares;
+        const marketValue = current * shares;
+        const pnl = marketValue - costBasis;
+        const pnlPct = costBasis > 0 ? (pnl / costBasis) * 100 : 0;
+        return `- ${a.ticker}: ${shares} lot (Avg: Rp ${Math.round(avg)}, Cur: Rp ${Math.round(current)}) | PnL: ${pnl >= 0 ? '+' : ''}${typeof pnlPct === 'number' ? pnlPct.toFixed(2) : pnlPct}% (Rp ${Math.round(pnl).toLocaleString("id-ID")})`;
+      }).join("\n")
     : "Belum ada aset saham.";
 
   const passiveIncomeSummary = passiveIncomeData.length > 0
@@ -221,8 +277,25 @@ export async function POST(req: Request) {
     : "Tidak ada catatan utang/piutang.";
 
   const categoryBudgetsSummary = budgetsData.length > 0
-    ? budgetsData.map(b => `- ${b.categoryName}: Rp ${Math.round(parseFloat(b.limit || "0")).toLocaleString("id-ID")}`).join("\n")
+    ? budgetsData.map(b => {
+        const spent = categoryTotals[b.categoryName] || 0;
+        const limit = parseFloat(b.limit || "0");
+        const remaining = limit - spent;
+        return `- ${b.categoryName}: Limit Rp ${Math.round(limit).toLocaleString("id-ID")} | Terpakai: Rp ${Math.round(spent).toLocaleString("id-ID")} | Sisa: Rp ${Math.round(remaining).toLocaleString("id-ID")}`;
+      }).join("\n")
     : "Belum ada limit budget kategori khusus.";
+
+  const categoriesListSummary = categoriesData.length > 0
+    ? categoriesData.map(c => `- ${c.name} (${c.type === "INCOME" ? "Pemasukan" : "Pengeluaran"})`).join("\n")
+    : "Belum ada daftar kategori.";
+
+  const priceAlertsSummary = priceAlertsData.length > 0
+    ? priceAlertsData.map(p => `- ${p.symbol} (${p.assetType}): Target ${p.condition === 'ABOVE' ? '>=' : '<='} ${p.targetPrice} | Status: ${p.isActive ? 'Aktif' : 'Nonaktif'}`).join("\n")
+    : "Belum ada pantauan harga aset.";
+
+  const netWorthHistorySummary = historicalData.length > 0
+    ? historicalData.map(h => `- ${new Date(h.date).toLocaleDateString("id-ID", { month: "short", year: "numeric" })}: Rp ${Math.round(parseFloat(h.grandTotal || "0")).toLocaleString("id-ID")}`).join("\n")
+    : "Tidak ada data historis.";
 
   const financialDataString = `
 📊 Ringkasan Kekayaan (Net Worth):
@@ -232,8 +305,14 @@ ${netWorthTrendStr}
 - Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")} (${cryptoPct}%)
 - Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")} (${stockPct}%)
 
+📈 Rekam Jejak Kekayaan (Maks 6 Bulan Terakhir):
+${netWorthHistorySummary}
+
 ⚠️ Perhatian Minggu Ini (Jatuh Tempo <= 7 Hari):
 ${upcomingAlertsSummary}
+
+🔔 Pantauan Harga Aset (Price Alerts):
+${priceAlertsSummary}
 
 💼 Daftar Wallet Fiat:
 ${walletSummary || "Belum ada wallet terdaftar."}
@@ -245,10 +324,14 @@ ${cryptoSummary}
 ${stockSummary}
 
 📅 Ringkasan Bulan Ini (${now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}):
-Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")}
-Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")}
+Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")} (Bulan lalu: Rp ${Math.round(lastMonthIncome).toLocaleString("id-ID")} | ${incomeMomPct > 0 ? '+' : ''}${incomeMomPct.toFixed(1)}%)
+Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")} (Bulan lalu: Rp ${Math.round(lastMonthExpense).toLocaleString("id-ID")} | ${expenseMomPct > 0 ? '+' : ''}${expenseMomPct.toFixed(1)}%)
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
-Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")}` : "Belum diatur"}
+Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")} | Sisa Budget: Rp ${Math.round(remainingGlobalBudget).toLocaleString("id-ID")}` : "Belum diatur"}
+Batas Aman Pengeluaran Harian (Sisa ${daysLeftInMonth} Hari): Rp ${Math.round(dailyBurnRate).toLocaleString("id-ID")}
+
+📑 Daftar Kategori Tersedia:
+${categoriesListSummary}
 
 📂 Top Kategori Pengeluaran Bulan Ini:
 ${topCategories || "Belum ada data pengeluaran bulan ini."}
