@@ -29,6 +29,7 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
     return (
       <>
         <NumericFormat
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           customInput={isShadcn ? Input : ("input" as any)}
           thousandSeparator={decimals ? "," : "."}
           decimalSeparator={decimals ? "." : ","}
@@ -43,6 +44,7 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
               onValueChange(values, sourceInfo);
             }
           }}
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
           onChange={onChange as any} // we still pass onChange if they want raw event, though value is formatted in e.target.value
           {...props}
           name={undefined} // Prevent submitting formatted value
