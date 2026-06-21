@@ -30,17 +30,17 @@ export async function POST(req: Request) {
   };
 
   // Fetch user's financial data for context
-  let [
+  const [
     userWallets, 
-    userTransactions, 
+    userTransactionsRaw, 
     userData, 
     subscriptionsData, 
     cryptoAssetsData, 
     stockAssetsData, 
     passiveIncomeData, 
     historicalData,
-    savingsData,
-    debtsData,
+    savingsDataRaw,
+    debtsDataRaw,
     budgetsData,
     categoriesData,
     priceAlertsData,
@@ -121,9 +121,9 @@ export async function POST(req: Request) {
     .groupBy(transactions.type)
   ]);
 
-  userTransactions = userTransactions.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
-  savingsData = savingsData.map(s => ({ ...s, name: decryptDeterministic(s.name) }));
-  debtsData = debtsData.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
+  const userTransactions = userTransactionsRaw.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
+  const savingsData = savingsDataRaw.map(s => ({ ...s, name: decryptDeterministic(s.name) }));
+  const debtsData = debtsDataRaw.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
 
   const user = userData[0];
   const budgetLimit = user?.monthlyBudgetLimit ? parseFloat(user.monthlyBudgetLimit) : null;
