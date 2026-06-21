@@ -138,8 +138,15 @@ export const syncCryptoBalances = inngest.createFunction(
       return db.select().from(priceAlerts).where(and(eq(priceAlerts.isActive, true), eq(priceAlerts.assetType, "CRYPTO")));
     });
 
+    const manualAssets = await step.run("fetch-manual-assets", async () => {
+      const manualConnIds = connections.filter(c => !c.apiKey && !c.address).map(c => c.id);
+      if (manualConnIds.length === 0) return [];
+      return db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, manualConnIds));
+    });
+
+    const manualSymbols = manualAssets.map(a => a.symbol);
     const alertSymbols = activeAlerts.map(a => a.symbol);
-    const symbols = Array.from(new Set([...allAssets.map(a => a.symbol), ...alertSymbols]));
+    const symbols = Array.from(new Set([...allAssets.map(a => a.symbol), ...alertSymbols, ...manualSymbols]));
     
     const prices = await step.run("fetch-prices", async () => {
       if (symbols.length === 0) return {};
@@ -153,19 +160,33 @@ export const syncCryptoBalances = inngest.createFunction(
       
       await db.transaction(async (tx) => {
         for (const conn of connections) {
-          await tx.delete(cryptoAssets).where(eq(cryptoAssets.connectionId, conn.id));
-        }
-        
-        const insertData = allAssets.map(a => ({
-          connectionId: a.connectionId,
-          symbol: a.symbol,
-          balance: a.balance.toString(),
-          fiatValue: (a.balance * (prices[a.symbol] || 0)).toString(),
-          updatedAt: new Date(),
-        }));
-        
-        if (insertData.length > 0) {
-          await tx.insert(cryptoAssets).values(insertData);
+          const isManual = !conn.apiKey && !conn.address;
+          
+          if (isManual) {
+            // Update fiat value for manual assets without deleting or altering their balance
+            const connManualAssets = manualAssets.filter(a => a.connectionId === conn.id);
+            for (const asset of connManualAssets) {
+              const newFiatValue = (Number(asset.balance) * (prices[asset.symbol] || 0)).toString();
+              await tx.update(cryptoAssets)
+                .set({ fiatValue: newFiatValue, updatedAt: new Date() })
+                .where(eq(cryptoAssets.id, asset.id));
+            }
+          } else {
+            // Automatic connections: delete old assets and insert new ones
+            await tx.delete(cryptoAssets).where(eq(cryptoAssets.connectionId, conn.id));
+            
+            const connAssets = allAssets.filter(a => a.connectionId === conn.id);
+            if (connAssets.length > 0) {
+              const insertData = connAssets.map(a => ({
+                connectionId: a.connectionId,
+                symbol: a.symbol,
+                balance: a.balance.toString(),
+                fiatValue: (a.balance * (prices[a.symbol] || 0)).toString(),
+                updatedAt: new Date(),
+              }));
+              await tx.insert(cryptoAssets).values(insertData);
+            }
+          }
         }
       });
     });

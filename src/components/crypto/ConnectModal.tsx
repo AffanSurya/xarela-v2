@@ -12,7 +12,7 @@ export function ConnectModal() {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [provider, setProvider] = useState("EVM");
+  const [provider, setProvider] = useState("WALLET");
 
   const isExchange = provider === "BINANCE" || provider === "BYBIT";
 
@@ -51,12 +51,10 @@ export function ConnectModal() {
               onChange={(e) => setProvider(e.target.value)}
               className="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50 text-white [&>option]:bg-zinc-900"
             >
-              <option value="EVM">{t("dashboard.wealth.ethereum") || "Ethereum / EVM Wallet"}</option>
-              <option value="TON">{t("dashboard.wealth.ton") || "TON Wallet (Tonkeeper)"}</option>
-              <option value="BINANCE">{t("dashboard.wealth.binance") || "Binance (Read-only API)"}</option>
-              <option value="BYBIT">{t("dashboard.wealth.bybit") || "Bybit (Read-only API)"}</option>
-              <option value="SOLANA">{t("dashboard.wealth.solana") || "Solana Wallet"}</option>
-              <option value="OTHER">{t("dashboard.wealth.other_provider") || "Other Provider"}</option>
+              <option value="WALLET">{t("dashboard.wealth.wallet") || "Crypto Wallet (Auto-detect EVM/Solana/TON)"}</option>
+              <option value="BINANCE">{t("dashboard.wealth.binance") || "Binance"}</option>
+              <option value="BYBIT">{t("dashboard.wealth.bybit") || "Bybit"}</option>
+              <option value="OTHER">{t("dashboard.wealth.other_provider") || "Other Exchange"}</option>
             </select>
           </div>
 
@@ -65,22 +63,18 @@ export function ConnectModal() {
             <Input name="providerName" placeholder="e.g. My Main Wallet" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
           </div>
 
-          {isExchange ? (
-            <>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.api_key") || "API Key"}</label>
-                <Input name="apiKey" required className="bg-zinc-900 border-white/10 text-white" />
-              </div>
-              <div className="space-y-2">
-                <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.api_secret") || "API Secret"}</label>
-                <Input name="apiSecret" type="password" required className="bg-zinc-900 border-white/10 text-white" />
-              </div>
-              <p className="text-xs text-zinc-500">{t("dashboard.wealth.keys_encrypted") || "Your keys are encrypted using AES-256 before saving. Always use Read-Only permissions!"}</p>
-            </>
+          {isExchange || provider === "OTHER" ? (
+            <div className="p-3 rounded-lg bg-blue-500/10 border border-blue-500/20 text-blue-200 text-sm">
+              <p>
+                <strong>Manual Input Mode:</strong> Due to API connectivity issues in some regions, 
+                exchange assets are now entered manually. You can add your coins/balances after connecting.
+              </p>
+            </div>
           ) : (
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.wallet_address") || "Wallet Address / Identifier"}</label>
-              <Input name="address" placeholder="0x..." required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <Input name="address" placeholder="0x..., or Base58 (Solana)..." required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <p className="text-xs text-zinc-500">We automatically detect EVM, Solana, and TON addresses.</p>
             </div>
           )}
 

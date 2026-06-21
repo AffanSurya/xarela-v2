@@ -5,6 +5,20 @@ export interface CryptoAsset {
   balance: number;
 }
 
+export type WalletNetwork = 'EVM' | 'SOLANA' | 'TON' | 'UNKNOWN';
+
+export function detectWalletNetwork(address: string): WalletNetwork {
+  const cleanAddr = address.trim();
+  if (/^0x[a-fA-F0-9]{40}$/.test(cleanAddr)) return 'EVM';
+  if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(cleanAddr)) return 'SOLANA';
+  // Standard TON addresses are usually 48 chars Base64url (EQ... or UQ...)
+  if (/^[a-zA-Z0-9_-]{48}$/.test(cleanAddr)) return 'TON';
+  return 'UNKNOWN';
+}
+
+const ALCHEMY_KEY = process.env.ALCHEMY_API_KEY || "demo";
+
+
 // 1. Binance
 export async function getBinanceBalances(apiKey: string, apiSecret: string): Promise<CryptoAsset[]> {
   const baseUrls = ['https://api.binance.me', 'https://api1.binance.com', 'https://api.binance.com'];
@@ -85,10 +99,9 @@ export async function getBybitBalances(apiKey: string, apiSecret: string): Promi
   return [];
 }
 
-// 3. EVM (Metamask) - Native ETH
 export async function getEvmBalances(address: string): Promise<CryptoAsset[]> {
   const chains = [
-    { symbol: 'ETH', rpc: 'https://eth.llamarpc.com' }, // Ethereum Mainnet
+    { symbol: 'ETH', rpc: `https://eth-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}` }, // Ethereum Mainnet (Alchemy)
     { symbol: 'BNB', rpc: 'https://bsc-dataseed.binance.org' }, // BSC
     { symbol: 'POL', rpc: 'https://polygon-rpc.com' }, // Polygon
     { symbol: 'ETH', rpc: 'https://arb1.arbitrum.io/rpc' }, // Arbitrum
@@ -178,11 +191,41 @@ export async function getTonBalances(address: string): Promise<CryptoAsset[]> {
   }
 }
 
-// 5. Aggregate Router
+// 5. Solana
+export async function getSolanaBalance(address: string): Promise<CryptoAsset[]> {
+  try {
+    const rpcUrl = `https://solana-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`;
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'getBalance',
+        params: [address]
+      }),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    const lamports = data.result?.value || 0;
+    const balance = lamports / 1e9; // Convert Lamports to SOL
+    if (balance > 0) {
+      return [{ symbol: 'SOL', balance }];
+    }
+    return [];
+  } catch (e) {
+    console.error("Solana error:", e);
+    return [];
+  }
+}
+
+// 6. Aggregate Router
 export async function fetchCryptoBalances(provider: string, apiKey?: string | null, apiSecret?: string | null, address?: string | null): Promise<CryptoAsset[]> {
   if (provider === 'BINANCE' && apiKey && apiSecret) return getBinanceBalances(apiKey, apiSecret);
   if (provider === 'BYBIT' && apiKey && apiSecret) return getBybitBalances(apiKey, apiSecret);
   if (provider === 'EVM' && address) return getEvmBalances(address);
+  if (provider === 'SOLANA' && address) return getSolanaBalance(address);
   if (provider === 'TON' && address) return getTonBalances(address);
   return []; // Fallback for 'OTHER' or incomplete credentials
 }
