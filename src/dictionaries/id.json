@@ -175,6 +175,7 @@
       "connect_wallet": "Hubungkan Dompet",
       "add_crypto_connection": "Tambah Koneksi Kripto",
       "provider": "Penyedia",
+      "wallet": "Dompet Kripto (Otomatis Deteksi EVM/Solana/TON)",
       "ethereum": "Dompet Ethereum / EVM",
       "ton": "Dompet TON (Tonkeeper)",
       "binance": "Binance (API Baca-Saja)",

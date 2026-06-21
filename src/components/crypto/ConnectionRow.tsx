@@ -29,12 +29,14 @@ interface ConnectionRowProps {
   connection: Connection;
   assets: CryptoAsset[];
   userCurrency: string;
+  toUsdRate?: number;
 }
 
-export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRowProps) {
+export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 }: ConnectionRowProps) {
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
   const connTotal = assets.reduce((sum, a) => sum + Number(a.fiatValue), 0);
+  const usdTotal = connTotal * toUsdRate;
   const isManual = !connection.address && !connection.apiKey;
 
   const handleRemove = () => {
@@ -69,8 +71,13 @@ export function ConnectionRow({ connection, assets, userCurrency }: ConnectionRo
 
       <div className="flex items-center gap-4">
         <div className="text-right">
-          <div className="font-mono font-bold tracking-tight text-zinc-100">
+          <div className="font-mono font-bold tracking-tight text-zinc-100 flex flex-col items-end">
             <PrivacyMask value={formatCurrency(connTotal.toString(), userCurrency)} />
+            {userCurrency !== "USD" && (
+              <span className="text-xs text-zinc-500 font-normal">
+                ≈ <PrivacyMask value={formatCurrency(usdTotal.toString(), "USD")} />
+              </span>
+            )}
           </div>
           <div className="text-xs text-zinc-500 flex flex-wrap gap-2 justify-end mt-1">
             {assets.length > 0

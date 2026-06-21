@@ -1,8 +1,9 @@
 import { db } from "@/db";
 import { cryptoConnections, cryptoAssets, priceAlerts, users } from "@/db/schema";
 import { fetchCryptoBalances, fetchCryptoPrices } from "@/lib/crypto-api";
-import { decryptDeterministic } from "@/lib/encryption";
+import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
 import { sendPriceAlertEmail } from "@/lib/email";
+import { getExchangeRate } from "@/lib/fx";
 import { eq, and, inArray } from "drizzle-orm";
 
 export async function runCryptoSync(userId?: string) {
@@ -52,14 +53,29 @@ export async function runCryptoSync(userId?: string) {
     prices = await fetchCryptoPrices(symbols);
   }
 
+  // Fetch user currencies and exchange rates
+  const allUsers = await db.select({ id: users.id, currency: users.currency }).from(users);
+  const userCurrencyMap = new Map(allUsers.map(u => [u.id, u.currency]));
+  const fxRates = new Map<string, number>();
+  fxRates.set("USD", 1);
+  
+  for (const user of allUsers) {
+    if (!fxRates.has(user.currency)) {
+      fxRates.set(user.currency, await getExchangeRate("USD", user.currency));
+    }
+  }
+
   await db.transaction(async (tx) => {
     for (const conn of connections) {
       const isManual = !conn.apiKey && !conn.address;
+      const userCurrency = userCurrencyMap.get(conn.userId) || "IDR";
+      const fxRate = fxRates.get(userCurrency) || 1;
       
       if (isManual) {
         const connManualAssets = manualAssets.filter(a => a.connectionId === conn.id);
         for (const asset of connManualAssets) {
-          const newFiatValue = (Number(asset.balance) * (prices[asset.symbol] || 0)).toString();
+          const priceUsd = prices[asset.symbol] || 0;
+          const newFiatValue = (Number(asset.balance) * priceUsd * fxRate).toString();
           await tx.update(cryptoAssets)
             .set({ fiatValue: newFiatValue, updatedAt: new Date() })
             .where(eq(cryptoAssets.id, asset.id));
@@ -69,13 +85,16 @@ export async function runCryptoSync(userId?: string) {
         
         const connAssets = allAssets.filter(a => a.connectionId === conn.id);
         if (connAssets.length > 0) {
-          const insertData = connAssets.map(a => ({
-            connectionId: a.connectionId,
-            symbol: a.symbol,
-            balance: a.balance.toString(),
-            fiatValue: (a.balance * (prices[a.symbol] || 0)).toString(),
-            updatedAt: new Date(),
-          }));
+          const insertData = connAssets.map(a => {
+            const priceUsd = prices[a.symbol] || 0;
+            return {
+              connectionId: a.connectionId,
+              symbol: a.symbol,
+              balance: a.balance.toString(),
+              fiatValue: (a.balance * priceUsd * fxRate).toString(),
+              updatedAt: new Date(),
+            };
+          });
           await tx.insert(cryptoAssets).values(insertData);
         }
       }
@@ -138,11 +157,30 @@ export async function updateCryptoPricesOnly(userId?: string) {
   const prices = await fetchCryptoPrices(symbols);
 
   if (Object.keys(prices).length > 0) {
+    // Fetch user currencies and exchange rates for these specific connections
+    const userIdsToFetch = Array.from(new Set(connections.map(c => c.userId)));
+    const targetUsers = await db.select({ id: users.id, currency: users.currency }).from(users).where(inArray(users.id, userIdsToFetch));
+    const userCurrencyMap = new Map(targetUsers.map(u => [u.id, u.currency]));
+    
+    const fxRates = new Map<string, number>();
+    fxRates.set("USD", 1);
+    for (const user of targetUsers) {
+      if (!fxRates.has(user.currency)) {
+        fxRates.set(user.currency, await getExchangeRate("USD", user.currency));
+      }
+    }
+
     await db.transaction(async (tx) => {
       for (const asset of assets) {
+        const conn = connections.find(c => c.id === asset.connectionId);
+        if (!conn) continue;
+        
+        const userCurrency = userCurrencyMap.get(conn.userId) || "IDR";
+        const fxRate = fxRates.get(userCurrency) || 1;
         const currentPrice = prices[asset.symbol] || 0;
+        
         if (currentPrice > 0) {
-          const newFiatValue = (Number(asset.balance) * currentPrice).toString();
+          const newFiatValue = (Number(asset.balance) * currentPrice * fxRate).toString();
           await tx.update(cryptoAssets)
             .set({ fiatValue: newFiatValue, updatedAt: new Date() })
             .where(eq(cryptoAssets.id, asset.id));
