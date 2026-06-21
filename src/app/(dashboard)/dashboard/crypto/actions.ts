@@ -7,7 +7,7 @@ import { encryptDeterministic } from "@/lib/encryption";
 import { revalidatePath } from "next/cache";
 import { eq, and } from "drizzle-orm";
 import { detectWalletNetwork } from "@/lib/crypto-api";
-import { runCryptoSync } from "@/lib/sync-crypto";
+import { runCryptoSync, updateCryptoPricesOnly } from "@/lib/sync-crypto";
 
 export async function addCryptoConnection(formData: FormData) {
   try {
@@ -74,6 +74,20 @@ export async function triggerCryptoSync() {
     if (!session?.user?.id) throw new Error("Unauthorized");
     
     await runCryptoSync(session.user.id);
+    
+    revalidatePath("/dashboard/crypto");
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+export async function triggerCryptoPriceUpdate() {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Unauthorized");
+    
+    await updateCryptoPricesOnly(session.user.id);
     
     revalidatePath("/dashboard/crypto");
     return { success: true };

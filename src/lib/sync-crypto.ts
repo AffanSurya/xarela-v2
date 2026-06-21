@@ -121,3 +121,35 @@ export async function runCryptoSync(userId?: string) {
 
   return { success: true };
 }
+
+export async function updateCryptoPricesOnly(userId?: string) {
+  const connectionsQuery = db.select().from(cryptoConnections);
+  const connections = userId 
+    ? await connectionsQuery.where(eq(cryptoConnections.userId, userId))
+    : await connectionsQuery;
+
+  if (connections.length === 0) return { success: true };
+  const connIds = connections.map(c => c.id);
+
+  const assets = await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, connIds));
+  if (assets.length === 0) return { success: true };
+
+  const symbols = Array.from(new Set(assets.map(a => a.symbol)));
+  const prices = await fetchCryptoPrices(symbols);
+
+  if (Object.keys(prices).length > 0) {
+    await db.transaction(async (tx) => {
+      for (const asset of assets) {
+        const currentPrice = prices[asset.symbol] || 0;
+        if (currentPrice > 0) {
+          const newFiatValue = (Number(asset.balance) * currentPrice).toString();
+          await tx.update(cryptoAssets)
+            .set({ fiatValue: newFiatValue, updatedAt: new Date() })
+            .where(eq(cryptoAssets.id, asset.id));
+        }
+      }
+    });
+  }
+
+  return { success: true };
+}
