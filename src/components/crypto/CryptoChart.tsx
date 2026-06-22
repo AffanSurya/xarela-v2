@@ -24,10 +24,25 @@ export function CryptoChart({ data, userCurrency }: CryptoChartProps) {
     return formatCurrency(val.toString(), userCurrency);
   };
 
+  const sortedData = [...data].sort((a, b) => b.value - a.value);
+  const top5 = sortedData.slice(0, 5);
+  const others = sortedData.slice(5);
+
+  const finalData = [...top5];
+  if (others.length > 0) {
+    const othersValue = others.reduce((acc, curr) => acc + curr.value, 0);
+    if (othersValue > 0) {
+      finalData.push({
+        name: t("dashboard.wealth.others") || "Others",
+        value: othersValue,
+      });
+    }
+  }
+
   return (
     <PrivacyBlur className="relative w-full">
       <DonutChart
-        data={data}
+        data={finalData}
         category="value"
         index="name"
         colors={["emerald", "blue", "violet", "rose", "cyan", "amber"]}
@@ -43,7 +58,7 @@ export function CryptoChart({ data, userCurrency }: CryptoChartProps) {
           </tr>
         </thead>
         <tbody>
-          {data.map((item, idx) => (
+          {finalData.map((item, idx) => (
             <tr key={idx}>
               <td>{item.name}</td>
               <td>{valueFormatter(item.value)}</td>
