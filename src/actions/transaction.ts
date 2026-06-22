@@ -3,7 +3,7 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
 import { transactions, wallets, categories } from "@/db/schema";
-import { eq, and, desc, sql } from "drizzle-orm";
+import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { CreateTransactionSchema } from "@/lib/schemas";
@@ -264,7 +264,7 @@ export async function createTransactionAction(
 }
 
 export async function getTransactionsAction(
-  walletId?: string
+  filters?: { walletId?: string; startDate?: Date; endDate?: Date }
 ): Promise<ActionResponse<TransactionWithDetails[]>> {
   try {
     const session = await auth();
@@ -301,7 +301,9 @@ export async function getTransactionsAction(
       .where(
         and(
           eq(wallets.userId, userId),
-          walletId ? eq(transactions.walletId, walletId) : undefined
+          filters?.walletId ? eq(transactions.walletId, filters.walletId) : undefined,
+          filters?.startDate ? gte(transactions.date, filters.startDate) : undefined,
+          filters?.endDate ? lte(transactions.date, filters.endDate) : undefined
         )
       )
       .orderBy(desc(transactions.date));

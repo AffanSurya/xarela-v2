@@ -19,8 +19,21 @@ export const getCachedWallets = cache(async () => {
   return await getWalletsAction();
 });
 
-export const getCachedTransactions = cache(async () => {
-  return await getTransactionsAction();
+export const getCachedTransactions = cache(async (month?: number, year?: number) => {
+  let startDate: Date | undefined;
+  let endDate: Date | undefined;
+
+  if (month && year) {
+    startDate = new Date(year, month - 1, 1);
+    endDate = new Date(year, month, 0, 23, 59, 59, 999);
+  } else if (month !== 0 && year !== 0) {
+    // Default to current month if no params and not explicitly requesting all-time (0, 0)
+    const now = new Date();
+    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
+    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+  }
+
+  return await getTransactionsAction({ startDate, endDate });
 });
 
 export const getCachedSubscriptions = cache(async () => {
