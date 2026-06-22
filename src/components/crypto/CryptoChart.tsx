@@ -12,7 +12,17 @@ interface CryptoChartProps {
 
 export function CryptoChart({ data, userCurrency }: CryptoChartProps) {
   const { t } = useI18n();
-  const valueFormatter = (val: number) => formatCurrency(val.toString(), userCurrency);
+  const valueFormatter = (val: number) => {
+    if (val >= 1000000) {
+      return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
+        style: "currency",
+        currency: userCurrency,
+        notation: "compact",
+        maximumFractionDigits: 2,
+      }).format(val);
+    }
+    return formatCurrency(val.toString(), userCurrency);
+  };
 
   return (
     <PrivacyBlur className="relative w-full">

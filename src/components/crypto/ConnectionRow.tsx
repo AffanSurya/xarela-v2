@@ -35,11 +35,12 @@ interface ConnectionRowProps {
 function formatCryptoBalance(balanceStr: string): string {
   const num = parseFloat(balanceStr);
   if (isNaN(num) || num === 0) return "0";
-  const fixed = num.toFixed(8);
-  if (num > 0 && parseFloat(fixed) === 0) {
-    return num.toFixed(12).replace(/\.?0+$/, "");
-  }
-  return fixed.replace(/\.?0+$/, "");
+  
+  // Format with thousand separators and max 6 decimal places to avoid overly long strings
+  return new Intl.NumberFormat("en-US", {
+    maximumFractionDigits: 6,
+    minimumFractionDigits: 0,
+  }).format(num);
 }
 
 export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 }: ConnectionRowProps) {
