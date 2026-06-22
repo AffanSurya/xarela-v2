@@ -68,7 +68,7 @@ export function GlobalDateFilter() {
   };
 
   return (
-    <div className="flex items-center gap-1 bg-zinc-900/50 border border-white/5 p-1 rounded-2xl backdrop-blur-md">
+    <div className="flex items-center gap-1 bg-zinc-900/50 border border-white/5 p-1 rounded-2xl backdrop-blur-md overflow-x-auto w-full sm:w-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       <Button
         variant="ghost"
         size="icon"

@@ -79,7 +79,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row w-full md:w-auto items-stretch sm:items-center gap-2">
           <GlobalDateFilter />
           <IntelligentReportModal />
         </div>
