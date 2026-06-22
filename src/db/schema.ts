@@ -174,7 +174,7 @@ export const cryptoConnections = pgTable("crypto_connections", {
   userId: text("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
-  provider: text("provider").notNull(), // e.g. 'BINANCE', 'BYBIT', 'EVM', 'TON', 'SOLANA'
+  provider: text("provider").notNull(), // e.g. 'BINANCE', 'BYBIT', 'EVM', 'TON', 'SOLANA', 'SUI'
   providerName: text("provider_name").notNull(), // e.g. 'Binance Main', 'Metamask'
   address: text("address"),
   apiKey: text("api_key"),

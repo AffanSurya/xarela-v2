@@ -8,7 +8,7 @@ export interface CryptoAsset {
   balance: number;
 }
 
-export type WalletNetwork = 'EVM' | 'SOLANA' | 'TON' | 'UNKNOWN';
+export type WalletNetwork = 'EVM' | 'SOLANA' | 'TON' | 'SUI' | 'UNKNOWN';
 
 export function detectWalletNetwork(address: string): WalletNetwork {
   const cleanAddr = address.trim();
@@ -16,6 +16,8 @@ export function detectWalletNetwork(address: string): WalletNetwork {
   if (/^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(cleanAddr)) return 'SOLANA';
   // Standard TON addresses are usually 48 chars Base64url (EQ... or UQ...)
   if (/^[a-zA-Z0-9_-]{48}$/.test(cleanAddr)) return 'TON';
+  // Sui addresses are 0x + 64 hex characters (66 chars total)
+  if (/^0x[a-fA-F0-9]{64}$/.test(cleanAddr)) return 'SUI';
   return 'UNKNOWN';
 }
 
@@ -223,13 +225,43 @@ export async function getSolanaBalance(address: string): Promise<CryptoAsset[]> 
   }
 }
 
-// 6. Aggregate Router
+// 6. Sui
+export async function getSuiBalance(address: string): Promise<CryptoAsset[]> {
+  try {
+    const rpcUrl = `https://sui-mainnet.g.alchemy.com/v2/${ALCHEMY_KEY}`;
+    const response = await fetch(rpcUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 1,
+        method: 'suix_getBalance',
+        params: [address]
+      }),
+      signal: AbortSignal.timeout(4000)
+    });
+    if (!response.ok) return [];
+    const data = await response.json();
+    const mist = data.result?.totalBalance || 0;
+    const balance = Number(mist) / 1e9; // SUI has 9 decimals
+    if (balance > 0) {
+      return [{ symbol: 'SUI', balance }];
+    }
+    return [];
+  } catch (e) {
+    console.error("Sui error:", e);
+    return [];
+  }
+}
+
+// 7. Aggregate Router
 export async function fetchCryptoBalances(provider: string, apiKey?: string | null, apiSecret?: string | null, address?: string | null): Promise<CryptoAsset[]> {
   if (provider === 'BINANCE' && apiKey && apiSecret) return getBinanceBalances(apiKey, apiSecret);
   if (provider === 'BYBIT' && apiKey && apiSecret) return getBybitBalances(apiKey, apiSecret);
   if (provider === 'EVM' && address) return getEvmBalances(address);
   if (provider === 'SOLANA' && address) return getSolanaBalance(address);
   if (provider === 'TON' && address) return getTonBalances(address);
+  if (provider === 'SUI' && address) return getSuiBalance(address);
   return []; // Fallback for 'OTHER' or incomplete credentials
 }
 

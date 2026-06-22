@@ -51,7 +51,7 @@ export function ConnectModal() {
               onChange={(e) => setProvider(e.target.value)}
               className="flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-white/20 disabled:cursor-not-allowed disabled:opacity-50 text-white [&>option]:bg-zinc-900"
             >
-              <option value="WALLET">{t("dashboard.wealth.wallet") || "Crypto Wallet (Auto-detect EVM/Solana/TON)"}</option>
+              <option value="WALLET">{t("dashboard.wealth.wallet") || "Crypto Wallet (Auto-detect EVM/Solana/TON/Sui)"}</option>
               <option value="BINANCE">{t("dashboard.wealth.binance") || "Binance"}</option>
               <option value="BYBIT">{t("dashboard.wealth.bybit") || "Bybit"}</option>
               <option value="OTHER">{t("dashboard.wealth.other_provider") || "Other Exchange"}</option>
@@ -74,7 +74,7 @@ export function ConnectModal() {
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.wallet_address") || "Wallet Address / Identifier"}</label>
               <Input name="address" placeholder="0x..., or Base58 (Solana)..." required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
-              <p className="text-xs text-zinc-500">We automatically detect EVM, Solana, and TON addresses.</p>
+              <p className="text-xs text-zinc-500">We automatically detect EVM, Solana, TON, and Sui addresses.</p>
             </div>
           )}
 

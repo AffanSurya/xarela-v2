@@ -26,7 +26,7 @@ export async function addCryptoConnection(formData: FormData) {
     if (provider === "WALLET" && address) {
       const detected = detectWalletNetwork(address);
       if (detected === "UNKNOWN") {
-        throw new Error("Format alamat dompet tidak didukung. Masukkan alamat EVM, Solana, atau TON.");
+        throw new Error("Format alamat dompet tidak didukung. Masukkan alamat EVM, Solana, TON, atau Sui.");
       }
       finalProvider = detected;
     }
