@@ -12,6 +12,7 @@ import { CreateTransactionModal } from "@/components/dashboard/CreateTransaction
 import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
 import { formatCurrency } from "@/lib/format";
 import { ImportExportTransactions } from "@/components/dashboard/ImportExportTransactions";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 export const dynamic = "force-dynamic";
 
@@ -136,7 +137,7 @@ export default async function TransactionsPage() {
                   <div className={`font-mono font-bold tracking-tight text-right ${
                     isIncome ? "text-emerald-500" : "text-rose-500"
                   }`}>
-                    {isIncome ? "+" : "-"}{formatCurrency(tx.amount, userCurrency)}
+                    {isIncome ? "+" : "-"}<PrivacyMask value={formatCurrency(tx.amount, userCurrency)} />
                   </div>
                   <TransactionRowActions transactionId={tx.id} />
                 </div>

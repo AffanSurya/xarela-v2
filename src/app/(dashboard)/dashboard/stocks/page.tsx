@@ -11,6 +11,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 export const dynamic = "force-dynamic";
 
@@ -71,17 +72,17 @@ export default async function StocksPage() {
           <h2 className="text-sm font-medium text-zinc-400 mb-2">{dict.dashboard?.wealth?.total_market_value || "Total Market Value"}</h2>
           <div className="flex items-end gap-4">
             <div className="text-4xl md:text-5xl font-black text-white tracking-tight">
-              {formatCurrency(totalMarketValue.toString(), userCurrency)}
+              <PrivacyMask value={formatCurrency(totalMarketValue.toString(), userCurrency)} />
             </div>
             {totalInvestment > 0 && (
               <div className={`flex items-center gap-1 text-sm font-bold mb-1.5 ${isProfit ? 'text-emerald-500' : 'text-rose-500'}`}>
                 {isProfit ? <TrendingUp className="w-4 h-4" /> : <TrendingDown className="w-4 h-4" />}
-                <span>{isProfit ? '+' : ''}{formatCurrency(Math.abs(totalPnL).toString(), userCurrency)} ({Math.abs(totalPnLPercentage).toFixed(2)}%)</span>
+                <span>{isProfit ? '+' : ''}<PrivacyMask value={`${formatCurrency(Math.abs(totalPnL).toString(), userCurrency)} (${Math.abs(totalPnLPercentage).toFixed(2)}%)`} /></span>
               </div>
             )}
           </div>
           <p className="text-sm text-zinc-500 mt-2">
-            {dict.dashboard?.wealth?.total_investment || "Total Investment:"} {formatCurrency(totalInvestment.toString(), userCurrency)}
+            {dict.dashboard?.wealth?.total_investment || "Total Investment:"} <PrivacyMask value={formatCurrency(totalInvestment.toString(), userCurrency)} />
           </p>
         </BentoCard>
 
@@ -129,7 +130,7 @@ export default async function StocksPage() {
                       <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
                         <span>{lots} {dict.dashboard?.wealth?.lots || "Lots"} ({shares} {dict.dashboard?.wealth?.shares || "Shares"})</span>
                         <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                        <span>{dict.dashboard?.wealth?.avg_price || "Avg:"} {formatCurrency(avg.toString(), asset.currency)}</span>
+                        <span>{dict.dashboard?.wealth?.avg_price || "Avg:"} <PrivacyMask value={formatCurrency(avg.toString(), asset.currency)} /></span>
                       </div>
                     </div>
                   </div>
@@ -137,10 +138,10 @@ export default async function StocksPage() {
                   <div className="flex items-center gap-4">
                     <div className="flex flex-col items-end gap-1 text-right">
                       <div className="font-mono font-bold tracking-tight text-zinc-100">
-                        {formatCurrency(market.toString(), asset.currency)}
+                        <PrivacyMask value={formatCurrency(market.toString(), asset.currency)} />
                       </div>
                       <div className={`flex items-center gap-1 text-xs font-bold ${assetProfit ? 'text-emerald-500' : 'text-rose-500'}`}>
-                        {assetProfit ? '+' : '-'}{formatCurrency(Math.abs(pnl).toString(), asset.currency)} ({Math.abs(pnlPct).toFixed(2)}%)
+                        {assetProfit ? '+' : '-'}<PrivacyMask value={`${formatCurrency(Math.abs(pnl).toString(), asset.currency)} (${Math.abs(pnlPct).toFixed(2)}%)`} />
                       </div>
                     </div>
                     <RemoveStockButton id={asset.id} />

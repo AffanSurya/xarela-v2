@@ -14,6 +14,7 @@ import { SyncButton } from "@/components/crypto/SyncButton";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { getDictionary } from "@/lib/i18n";
 import { getExchangeRate } from "@/lib/fx";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 export const dynamic = "force-dynamic";
 
@@ -89,11 +90,11 @@ export default async function CryptoPage() {
         <BentoCard className="p-6 col-span-1 lg:col-span-2 flex flex-col justify-center border-white/5 bg-zinc-950/50">
           <h2 className="text-sm font-medium text-zinc-400 mb-2">{dict.dashboard?.wealth?.total_crypto || "Total Crypto Balance"}</h2>
           <div className="text-4xl md:text-5xl font-black text-white tracking-tight">
-            {formatCurrency(totalFiat.toString(), userCurrency)}
+            <PrivacyMask value={formatCurrency(totalFiat.toString(), userCurrency)} />
           </div>
           {userCurrency !== "USD" && (
             <div className="text-zinc-500 text-sm mt-2 font-mono">
-              ≈ {formatCurrency(totalUsd.toString(), "USD")}
+              ≈ <PrivacyMask value={formatCurrency(totalUsd.toString(), "USD")} />
             </div>
           )}
         </BentoCard>

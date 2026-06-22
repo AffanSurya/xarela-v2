@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CreateSubscriptionModal } from "@/components/dashboard/CreateSubscriptionModal";
 import { SubscriptionRowActions } from "@/components/dashboard/SubscriptionRowActions";
 import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 export const dynamic = "force-dynamic";
 
@@ -85,7 +86,7 @@ export default async function SubscriptionsPage() {
                 </span>
               </div>
               <h2 className="text-4xl font-black tracking-tight text-white mt-2 font-mono">
-                {formatCurrency(totalMonthlyCost)}
+                <PrivacyMask value={formatCurrency(totalMonthlyCost)} />
               </h2>
               <p className="text-sm text-zinc-400 mt-2 font-medium flex items-center gap-2">
                 <AlertCircle className="h-4 w-4 text-zinc-500" />
@@ -150,7 +151,7 @@ export default async function SubscriptionsPage() {
                         Amount
                       </span>
                       <span className="font-mono font-bold text-rose-400">
-                        {formatCurrency(sub.amount, userCurrency)}
+                        <PrivacyMask value={formatCurrency(sub.amount, userCurrency)} />
                       </span>
                     </div>
                     <SubscriptionRowActions subscriptionId={sub.id} />

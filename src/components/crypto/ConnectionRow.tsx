@@ -38,7 +38,7 @@ function formatCryptoBalance(balanceStr: string): string {
   
   // Format with thousand separators and max 6 decimal places to avoid overly long strings
   return new Intl.NumberFormat("en-US", {
-    maximumFractionDigits: 6,
+    maximumFractionDigits: 8,
     minimumFractionDigits: 0,
   }).format(num);
 }
