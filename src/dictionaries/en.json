@@ -243,7 +243,12 @@
       "no_assets_found": "No assets found",
       "connected_accounts": "Connected Accounts",
       "no_connections": "No Connections",
-      "no_connections_desc": "Connect your first crypto wallet or exchange API to start tracking your portfolio."
+      "no_connections_desc": "Connect your first crypto wallet or exchange API to start tracking your portfolio.",
+      "add_manual_asset": "Add Manual Asset",
+      "coin_symbol": "Coin Symbol",
+      "balance": "Balance",
+      "confirm_remove_connection": "Are you sure you want to remove this connection? All associated assets will also be deleted.",
+      "no_assets_synced": "No assets"
     }
   },
   "wealth": {

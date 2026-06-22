@@ -243,7 +243,12 @@
       "no_assets_found": "Tidak ada aset",
       "connected_accounts": "Akun Terhubung",
       "no_connections": "Belum Ada Koneksi",
-      "no_connections_desc": "Hubungkan dompet kripto pertama Anda atau API bursa untuk mulai melacak portofolio."
+      "no_connections_desc": "Hubungkan dompet kripto pertama Anda atau API bursa untuk mulai melacak portofolio.",
+      "add_manual_asset": "Tambah Aset Manual",
+      "coin_symbol": "Simbol Koin",
+      "balance": "Saldo",
+      "confirm_remove_connection": "Apakah Anda yakin ingin menghapus koneksi ini? Semua aset yang terasosiasi juga akan dihapus.",
+      "no_assets_synced": "Tidak ada aset"
     }
   },
   "wealth": {
