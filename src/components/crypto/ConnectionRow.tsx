@@ -32,6 +32,16 @@ interface ConnectionRowProps {
   toUsdRate?: number;
 }
 
+function formatCryptoBalance(balanceStr: string): string {
+  const num = parseFloat(balanceStr);
+  if (isNaN(num) || num === 0) return "0";
+  const fixed = num.toFixed(8);
+  if (num > 0 && parseFloat(fixed) === 0) {
+    return num.toFixed(12).replace(/\.?0+$/, "");
+  }
+  return fixed.replace(/\.?0+$/, "");
+}
+
 export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 }: ConnectionRowProps) {
   const { t } = useI18n();
   const [isPending, startTransition] = useTransition();
@@ -83,7 +93,7 @@ export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 
             {assets.length > 0
               ? assets.map(a => (
                   <div key={a.id} className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded-full">
-                    <PrivacyMask value={`${Number(a.balance).toFixed(4)} ${a.symbol}`} />
+                    <PrivacyMask value={`${formatCryptoBalance(a.balance)} ${a.symbol}`} />
                     {isManual && (
                       <button 
                         onClick={() => startTransition(() => { removeCryptoAsset(a.id) })}
