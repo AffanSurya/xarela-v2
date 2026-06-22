@@ -48,6 +48,10 @@
   "dashboard": {
     "title": "Financial Dashboard",
     "welcome": "Welcome back. Here is your automated wealth overview.",
+    "filter": {
+      "this_month": "This Month",
+      "all_time": "All Time"
+    },
     "tabs": {
       "overview": "Overview",
       "analytics": "Analytics",

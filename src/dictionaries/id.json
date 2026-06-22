@@ -48,6 +48,10 @@
   "dashboard": {
     "title": "Dasbor Finansial",
     "welcome": "Selamat datang kembali. Berikut ringkasan kekayaan otomatis Anda.",
+    "filter": {
+      "this_month": "Bulan Ini",
+      "all_time": "Semua Waktu"
+    },
     "tabs": {
       "overview": "Ringkasan",
       "analytics": "Analitik",
