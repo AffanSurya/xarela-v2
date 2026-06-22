@@ -6,7 +6,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { PieChart, Plus } from "lucide-react";
 import { EmptyState } from "@/components/shared/EmptyState";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { cn } from "@/lib/utils";

@@ -255,7 +255,7 @@ async function DonutSection({ type, userCurrency, month, year }: { type: "INCOME
   const isAllTime = month === 0 && year === 0;
   
   const currentTransactionsPromise = getCachedTransactions(month, year);
-  let previousTransactionsPromise: Promise<{ success: boolean; data?: any[] }> = Promise.resolve({ success: true, data: [] });
+  let previousTransactionsPromise: ReturnType<typeof getCachedTransactions> = Promise.resolve({ success: true, data: [] });
 
   if (!isAllTime) {
     const activeMonth = month ?? (now.getMonth() + 1);
