@@ -95,7 +95,7 @@
     },
     "charts": {
       "net_worth": "Evolusi Kekayaan Bersih",
-      "monthly_expenses": "Pengeluaran Bulanan",
+      "top_expenses": "Pengeluaran Utama",
       "income_dist": "Distribusi Pemasukan",
       "expense_dist": "Distribusi Pengeluaran",
       "portfolio_trend": "Tren Aset Portofolio",

@@ -9,6 +9,7 @@ import Link from "next/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { cn } from "@/lib/utils";
 
 interface Transaction {
   id: string;
@@ -20,13 +21,20 @@ interface Transaction {
 
 interface CategoryDonutChartProps {
   transactions: Transaction[];
+  previousTransactions?: Transaction[];
   type: "INCOME" | "EXPENSE";
   userCurrency?: string;
   className?: string;
 }
 
-export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", className }: CategoryDonutChartProps) {
-  const { t } = useI18n();
+export function CategoryDonutChart({ 
+  transactions, 
+  previousTransactions, 
+  type, 
+  userCurrency = "IDR", 
+  className 
+}: CategoryDonutChartProps) {
+  const { t, locale } = useI18n();
   // Filter transactions by type
   const filteredTx = transactions.filter((tx) => tx.type === type);
   
@@ -37,21 +45,32 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
   }, {} as Record<string, number>);
 
   let chartData: { name: string; value: number }[] = [];
+  const hasData = Object.keys(categoryTotals).length > 0;
   
-  if (Object.keys(categoryTotals).length === 0) {
+  if (!hasData) {
     chartData = [
       { name: "No Data", value: 1 },
     ];
   } else {
-    chartData = Object.entries(categoryTotals).map(([name, total]) => ({
+    const sortedEntries = Object.entries(categoryTotals).map(([name, total]) => ({
       name,
       value: Math.round(total),
     }))
     .sort((a, b) => b.value - a.value);
+
+    if (sortedEntries.length > 5) {
+      const top4 = sortedEntries.slice(0, 4);
+      const remaining = sortedEntries.slice(4);
+      const remainingTotal = remaining.reduce((sum, item) => sum + item.value, 0);
+      const othersLabel = locale === "id" ? "Lainnya" : "Others";
+      chartData = [...top4, { name: othersLabel, value: remainingTotal }];
+    } else {
+      chartData = sortedEntries;
+    }
   }
 
   const valueFormatter = (number: number) => {
-    if (Object.keys(categoryTotals).length === 0) return "No Data";
+    if (!hasData) return "No Data";
     return new Intl.NumberFormat(userCurrency === "IDR" ? "id-ID" : "en-US", {
       style: "currency",
       currency: userCurrency,
@@ -65,13 +84,65 @@ export function CategoryDonutChart({ transactions, type, userCurrency = "IDR", c
     ? ["emerald", "teal", "cyan", "sky", "blue", "indigo", "lime", "green"] 
     : ["rose", "orange", "amber", "yellow", "red", "pink", "fuchsia", "purple"];
 
+  // Calculate MoM metrics
+  let trendText = "";
+  let trendColorClass = "";
+  
+  if (previousTransactions && hasData) {
+    const prevFilteredTx = previousTransactions.filter((tx) => tx.type === type);
+    const currentTotal = filteredTx.reduce((sum, tx) => sum + parseFloat(tx.amount || "0"), 0);
+    const prevTotal = prevFilteredTx.reduce((sum, tx) => sum + parseFloat(tx.amount || "0"), 0);
+
+    if (prevTotal > 0 || currentTotal > 0) {
+      let pctChange = 0;
+      if (prevTotal > 0) {
+        pctChange = Math.round(((currentTotal - prevTotal) / prevTotal) * 100);
+      } else {
+        pctChange = 100; // went from 0 to positive amount
+      }
+
+      const isIncrease = pctChange > 0;
+      const isDecrease = pctChange < 0;
+      const absPct = Math.abs(pctChange);
+
+      if (isIncrease) {
+        if (isIncome) {
+          trendColorClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+        } else {
+          trendColorClass = "text-rose-400 bg-rose-500/10 border-rose-500/20";
+        }
+        trendText = locale === "id" ? `Naik ${absPct}% vs bln lalu` : `+${absPct}% vs last mo.`;
+      } else if (isDecrease) {
+        if (isIncome) {
+          trendColorClass = "text-rose-400 bg-rose-500/10 border-rose-500/20";
+        } else {
+          trendColorClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
+        }
+        trendText = locale === "id" ? `Turun ${absPct}% vs bln lalu` : `-${absPct}% vs last mo.`;
+      } else {
+        trendColorClass = "text-zinc-400 bg-zinc-800 border-zinc-700/50";
+        trendText = locale === "id" ? "Stabil vs bln lalu" : "Flat vs last mo.";
+      }
+    }
+  }
+
   return (
     <BentoCard className={`flex flex-col justify-between min-h-[350px] md:min-h-[300px] ${className || ""}`}>
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
-          <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            {isIncome ? (t("dashboard.charts.income_dist") || "Income Distribution") : (t("dashboard.charts.expense_dist") || "Expense Distribution")}
-          </span>
+          <div className="flex flex-col gap-1.5 items-start">
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              {isIncome ? (t("dashboard.charts.income_dist") || "Income Distribution") : (t("dashboard.charts.expense_dist") || "Expense Distribution")}
+            </span>
+            {trendText && (
+              <span className={cn(
+                "inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-bold border transition-all duration-300",
+                trendColorClass
+              )}>
+                {trendText}
+              </span>
+            )}
+          </div>
           <PieChart className={`h-4 w-4 ${isIncome ? "text-emerald-500" : "text-rose-500"}`} />
         </div>
 

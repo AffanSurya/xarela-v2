@@ -251,9 +251,41 @@ async function ExpenseChartSection({ userCurrency, month, year }: { userCurrency
 }
 
 async function DonutSection({ type, userCurrency, month, year }: { type: "INCOME" | "EXPENSE", userCurrency: string, month?: number, year?: number }) {
-  const transactionsRes = await getCachedTransactions(month, year);
-  const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
-  return <CategoryDonutChart type={type} transactions={transactions} userCurrency={userCurrency} />;
+  const now = new Date();
+  const isAllTime = month === 0 && year === 0;
+  
+  const currentTransactionsPromise = getCachedTransactions(month, year);
+  let previousTransactionsPromise: Promise<{ success: boolean; data?: any[] }> = Promise.resolve({ success: true, data: [] });
+
+  if (!isAllTime) {
+    const activeMonth = month ?? (now.getMonth() + 1);
+    const activeYear = year ?? now.getFullYear();
+    
+    let prevMonth = activeMonth - 1;
+    let prevYear = activeYear;
+    if (prevMonth < 1) {
+      prevMonth = 12;
+      prevYear -= 1;
+    }
+    previousTransactionsPromise = getCachedTransactions(prevMonth, prevYear);
+  }
+
+  const [currentRes, prevRes] = await Promise.all([
+    currentTransactionsPromise,
+    previousTransactionsPromise
+  ]);
+
+  const transactions = currentRes.success ? (currentRes.data || []) : [];
+  const previousTransactions = prevRes.success ? (prevRes.data || []) : [];
+
+  return (
+    <CategoryDonutChart 
+      type={type} 
+      transactions={transactions} 
+      previousTransactions={isAllTime ? undefined : previousTransactions}
+      userCurrency={userCurrency} 
+    />
+  );
 }
 
 async function TransactionListSection({ userCurrency, month, year }: { userCurrency: string, month?: number, year?: number }) {

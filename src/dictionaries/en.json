@@ -95,7 +95,7 @@
     },
     "charts": {
       "net_worth": "Net Worth Evolution",
-      "monthly_expenses": "Monthly Expenses",
+      "top_expenses": "Top Expenses",
       "income_dist": "Income Distribution",
       "expense_dist": "Expense Distribution",
       "portfolio_trend": "Portfolio Assets Trend",

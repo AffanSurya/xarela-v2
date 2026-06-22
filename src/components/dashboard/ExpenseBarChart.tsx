@@ -74,7 +74,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
           <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            {t("dashboard.charts.monthly_expenses") || "Monthly Expenses"}
+            {t("dashboard.charts.top_expenses") || "Top Expenses"}
           </span>
           <Percent className="h-4 w-4 text-rose-500" />
         </div>
@@ -110,7 +110,7 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
                 showGridLines={true}
                 showAnimation={true}
               />
-              <table className="sr-only" aria-label="Monthly Expenses Data">
+              <table className="sr-only" aria-label="Top Expenses Data">
                 <thead>
                   <tr>
                     <th scope="col">Category</th>
