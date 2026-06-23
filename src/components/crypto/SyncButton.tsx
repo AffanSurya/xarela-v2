@@ -32,12 +32,12 @@ export function SyncButton() {
   }, []);
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
       <Button 
         variant="outline" 
         onClick={handlePriceSync}
         disabled={isPriceSyncing || isSyncing}
-        className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 transition-all"
+        className="w-full sm:w-auto border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 transition-all"
       >
         {isPriceSyncing ? (
           <Loader2 className="h-4 w-4 mr-2 animate-spin text-emerald-400" />
@@ -51,7 +51,7 @@ export function SyncButton() {
         variant="outline" 
         onClick={handleSync}
         disabled={isSyncing || isPriceSyncing}
-        className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 transition-all"
+        className="w-full sm:w-auto border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 transition-all"
       >
         {isSyncing ? (
           <Loader2 className="h-4 w-4 mr-2 animate-spin text-emerald-400" />

@@ -58,31 +58,31 @@ export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 
   };
 
   return (
-    <div className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
+    <div className="p-4 md:p-6 flex flex-col sm:flex-row sm:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
       <div className="flex items-center gap-4">
-        <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center">
+        <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center shrink-0">
           <Wallet className="h-5 w-5" />
         </div>
-        <div>
-          <h3 className="font-bold text-zinc-100 flex items-center gap-2">
+        <div className="min-w-0">
+          <h3 className="font-bold text-zinc-100 flex items-center gap-2 truncate">
             {connection.providerName}
-            {isManual && <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400">Manual</span>}
+            {isManual && <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-zinc-800 text-zinc-400 shrink-0">Manual</span>}
           </h3>
-          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
-            <span className="font-mono">{connection.provider}</span>
+          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1 truncate">
+            <span className="font-mono truncate">{connection.provider}</span>
             {connection.address && (
               <>
-                <span className="w-1 h-1 rounded-full bg-zinc-700" />
-                <span className="font-mono">{connection.address.slice(0, 6)}...{connection.address.slice(-4)}</span>
+                <span className="w-1 h-1 rounded-full bg-zinc-700 shrink-0" />
+                <span className="font-mono truncate">{connection.address.slice(0, 6)}...{connection.address.slice(-4)}</span>
               </>
             )}
           </div>
         </div>
       </div>
 
-      <div className="flex items-center gap-4">
-        <div className="text-right">
-          <div className="font-mono font-bold tracking-tight text-zinc-100 flex flex-col items-end">
+      <div className="flex items-center justify-between sm:justify-end gap-4 w-full sm:w-auto mt-2 sm:mt-0 pt-4 sm:pt-0 border-t border-white/5 sm:border-t-0">
+        <div className="text-left sm:text-right overflow-hidden">
+          <div className="font-mono font-bold tracking-tight text-zinc-100 flex flex-col items-start sm:items-end">
             <PrivacyMask value={formatCurrency(connTotal.toString(), userCurrency)} />
             {userCurrency !== "USD" && (
               <span className="text-xs text-zinc-500 font-normal">
@@ -90,10 +90,10 @@ export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 
               </span>
             )}
           </div>
-          <div className="text-xs text-zinc-500 flex flex-wrap gap-2 justify-end mt-1">
+          <div className="text-xs text-zinc-500 flex flex-wrap gap-2 justify-start sm:justify-end mt-1">
             {assets.length > 0
               ? assets.map(a => (
-                  <div key={a.id} className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded-full">
+                  <div key={a.id} className="flex items-center gap-1 bg-white/5 px-2 py-0.5 rounded-full whitespace-nowrap">
                     <PrivacyMask value={`${formatCryptoBalance(a.balance)} ${a.symbol}`} />
                     {isManual && (
                       <button 
@@ -109,19 +109,19 @@ export function ConnectionRow({ connection, assets, userCurrency, toUsdRate = 1 
               : (t("dashboard.wealth.no_assets_synced") || "No assets")}
           </div>
         </div>
-        <div className="flex items-center gap-1">
+        <div className="flex items-center gap-1 shrink-0">
           {isManual && <AddCryptoAssetModal connectionId={connection.id} />}
           <Button
-          size="sm"
-          variant="ghost"
-          onClick={handleRemove}
-          disabled={isPending}
-          className="text-zinc-600 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors"
-        >
-          {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
-        </Button>
+            size="sm"
+            variant="ghost"
+            onClick={handleRemove}
+            disabled={isPending}
+            className="text-zinc-600 hover:text-rose-400 hover:bg-rose-500/10 rounded-xl transition-colors"
+          >
+            {isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Trash2 className="h-4 w-4" />}
+          </Button>
+        </div>
       </div>
-    </div>
     </div>
   );
 }

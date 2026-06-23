@@ -35,7 +35,7 @@ export function ConnectModal() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={
-        <Button className="bg-white text-black hover:bg-zinc-200">
+        <Button className="w-full sm:w-auto bg-white text-black hover:bg-zinc-200">
           <Plus className="h-4 w-4 mr-2" /> {t("dashboard.wealth.connect_wallet") || "Connect Wallet/Exchange"}
         </Button>
       } />

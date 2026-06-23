@@ -80,7 +80,7 @@ export default async function CryptoPage() {
             {dict.dashboard?.wealth?.crypto_desc || "Track your decentralized and centralized crypto assets in one place."}
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto mt-2 md:mt-0">
           <SyncButton />
           <ConnectModal />
         </div>
