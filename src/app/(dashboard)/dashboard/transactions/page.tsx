@@ -3,7 +3,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { transactions as transactionsTable, wallets as walletsTable, categories as categoriesTable } from "@/db/schema";
-import { eq, desc, inArray, and } from "drizzle-orm";
+import { eq, desc, inArray, and, sql } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { History, ArrowUpRight, ArrowDownRight, Search } from "lucide-react";
 import * as LucideIcons from "lucide-react";
@@ -14,6 +14,7 @@ import { formatCurrency } from "@/lib/format";
 import { ImportExportTransactions } from "@/components/dashboard/ImportExportTransactions";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { TransactionFilters } from "@/components/dashboard/TransactionFilters";
+import { TransactionPagination } from "@/components/dashboard/TransactionPagination";
 import Link from "next/link";
 
 export const dynamic = "force-dynamic";
@@ -28,6 +29,10 @@ export default async function TransactionsPage(props: {
 
   const sp = await props.searchParams;
   const categoryId = sp?.category as string | undefined;
+  const pageParam = sp?.page as string | undefined;
+  const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1;
+  const PAGE_SIZE = 20;
+  const offset = (page - 1) * PAGE_SIZE;
 
   const userCurrency = session.user.currency || "IDR";
 
@@ -54,8 +59,23 @@ export default async function TransactionsPage(props: {
     categoryName: string | null;
     categoryIcon: string | null;
   }[] = [];
+  let totalItems = 0;
   
   if (walletIds.length > 0) {
+    const whereCondition = categoryId
+      ? and(
+          inArray(transactionsTable.walletId, walletIds),
+          eq(transactionsTable.categoryId, categoryId)
+        )
+      : inArray(transactionsTable.walletId, walletIds);
+
+    const [countResult] = await db
+      .select({ count: sql<number>`count(*)` })
+      .from(transactionsTable)
+      .where(whereCondition);
+      
+    totalItems = Number(countResult?.count || 0);
+
     // Left join with wallets and categories
     recentTransactions = await db
       .select({
@@ -71,17 +91,13 @@ export default async function TransactionsPage(props: {
       .from(transactionsTable)
       .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
       .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
-      .where(
-        categoryId
-          ? and(
-              inArray(transactionsTable.walletId, walletIds),
-              eq(transactionsTable.categoryId, categoryId)
-            )
-          : inArray(transactionsTable.walletId, walletIds)
-      )
+      .where(whereCondition)
       .orderBy(desc(transactionsTable.date))
-      .limit(100);
+      .limit(PAGE_SIZE)
+      .offset(offset);
   }
+
+  const totalPages = Math.ceil(totalItems / PAGE_SIZE);
 
   const groupedTransactions = recentTransactions.reduce((acc, tx) => {
     const txDate = new Date(tx.date);
@@ -98,7 +114,7 @@ export default async function TransactionsPage(props: {
     yesterday.setDate(yesterday.getDate() - 1);
     const isYesterday = txDate.getDate() === yesterday.getDate() && txDate.getMonth() === yesterday.getMonth() && txDate.getFullYear() === yesterday.getFullYear();
 
-    const groupKey = isToday ? "Hari Ini" : isYesterday ? "Kemarin" : dateStr;
+    const groupKey = isToday ? "Today" : isYesterday ? "Yesterday" : dateStr;
 
     if (!acc[groupKey]) {
       acc[groupKey] = [];
@@ -113,16 +129,16 @@ export default async function TransactionsPage(props: {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-black tracking-tight text-zinc-100">
-            Riwayat Transaksi
+            Transaction History
           </h1>
           <p className="text-zinc-500 text-sm mt-1">
-            Lacak dan kelola arus kas dari seluruh dompet Anda.
+            Track and manage cash flow across all your wallets.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="outline" className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 hidden md:flex">
             <Search className="h-4 w-4 mr-2" />
-            Cari
+            Search
           </Button>
           <TransactionFilters categories={allCategories} />
           <ImportExportTransactions />
@@ -135,11 +151,11 @@ export default async function TransactionsPage(props: {
         <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <History className="h-5 w-5 text-zinc-400" />
-            <h2 className="text-lg font-bold text-zinc-100">Daftar Transaksi</h2>
+            <h2 className="text-lg font-bold text-zinc-100">Transaction List</h2>
           </div>
           {categoryId && (
             <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-violet-500/10 text-violet-400 border border-violet-500/20">
-              Filter Aktif
+              Active Filter
             </span>
           )}
         </div>
@@ -172,7 +188,7 @@ export default async function TransactionsPage(props: {
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
                             <h3 className="font-bold text-zinc-100 text-sm md:text-base truncate">
-                              {tx.description || tx.categoryName || "Tanpa Kategori"}
+                              {tx.description || tx.categoryName || "Uncategorized"}
                             </h3>
                             {tx.categoryName && (
                               <span className="hidden md:inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-zinc-400 border border-white/10">
@@ -206,20 +222,23 @@ export default async function TransactionsPage(props: {
               <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
                 <History className="h-8 w-8 text-zinc-600" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-300">Belum Ada Transaksi</h3>
+              <h3 className="text-lg font-bold text-zinc-300">No Transactions Yet</h3>
               <p className="text-sm text-zinc-500 mt-1 max-w-sm">
                 {categoryId 
-                  ? "Tidak ada transaksi yang cocok dengan filter kategori ini." 
-                  : "Buku kas Anda masih kosong. Tambahkan transaksi pertama Anda."}
+                  ? "No transactions match this category filter." 
+                  : "Your ledger is empty. Add your first transaction."}
               </p>
               {categoryId && (
                 <Link href="/dashboard/transactions" className="mt-4 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-white/10 bg-transparent hover:bg-zinc-800 text-zinc-300 h-9 px-4 py-2">
-                  Hapus Filter
+                  Clear Filter
                 </Link>
               )}
             </div>
           )}
         </div>
+        {totalPages > 1 && (
+          <TransactionPagination currentPage={page} totalPages={totalPages} />
+        )}
       </BentoCard>
     </div>
   );
