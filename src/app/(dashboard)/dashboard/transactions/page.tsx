@@ -160,33 +160,33 @@ export default async function TransactionsPage(props: {
                     : (isIncome ? ArrowDownRight : ArrowUpRight);
 
                   return (
-                    <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group">
-                      <div className="flex items-center gap-4">
-                        <div className={`p-3 rounded-xl flex items-center justify-center border transition-colors ${
+                    <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group gap-4">
+                      <div className="flex items-center gap-4 flex-1 min-w-0">
+                        <div className={`shrink-0 p-3 rounded-xl flex items-center justify-center border transition-colors ${
                           isIncome 
                             ? "bg-emerald-500/5 border-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/20" 
                             : "bg-rose-500/5 border-rose-500/10 text-rose-500 group-hover:bg-rose-500/10 group-hover:border-rose-500/20"
                         }`}>
                           <IconComponent className="h-5 w-5" />
                         </div>
-                        <div>
+                        <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-zinc-100 text-sm md:text-base">
+                            <h3 className="font-bold text-zinc-100 text-sm md:text-base truncate">
                               {tx.description || tx.categoryName || "Tanpa Kategori"}
                             </h3>
                             {tx.categoryName && (
-                              <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-zinc-400 border border-white/10">
+                              <span className="hidden md:inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-zinc-400 border border-white/10">
                                 {tx.categoryName}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1">
+                          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1 truncate">
                             <span>{tx.walletName}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4">
+                      <div className="flex items-center gap-4 shrink-0">
                         <div className={`font-mono font-bold tracking-tight text-right tabular-nums ${
                           isIncome ? "text-emerald-500" : "text-rose-500"
                         }`}>

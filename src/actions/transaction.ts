@@ -7,7 +7,7 @@ import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { CreateTransactionSchema } from "@/lib/schemas";
-import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
+import { decryptDeterministic } from "@/lib/encryption";
 import { getExchangeRate } from "@/lib/forex";
 import { inngest } from "@/inngest/client";
 
@@ -127,7 +127,7 @@ export async function createTransactionAction(
           categoryId: finalCategoryId,
           amount: amount.toFixed(2),
           type,
-          description: description ? encryptDeterministic(description) : null,
+          description: description || null,
           date,
         }).returning();
         transactionToReturn = inserted;
@@ -138,7 +138,7 @@ export async function createTransactionAction(
           categoryId: finalCategoryId,
           amount: amount.toFixed(2),
           type,
-          description: description ? encryptDeterministic(description) : null,
+          description: description || null,
           date,
         }).returning();
         transactionToReturn = inserted;
@@ -161,7 +161,7 @@ export async function createTransactionAction(
           amount: amount.toFixed(2),
           type,
           transferFlow: "OUT",
-          description: description ? encryptDeterministic(description) : null,
+          description: description || null,
           date,
         }).returning();
         
@@ -172,7 +172,7 @@ export async function createTransactionAction(
           amount: convertedAmount.toFixed(2),
           type,
           transferFlow: "IN",
-          description: description ? encryptDeterministic(description) : null,
+          description: description || null,
           date,
         });
 
@@ -190,7 +190,7 @@ export async function createTransactionAction(
           categoryId: feeCategoryId || null,
           amount: feeAmount.toFixed(2),
           type: "EXPENSE",
-          description: encryptDeterministic(`Fee for ${type}: ${description || "Admin Fee"}`.trim()),
+          description: `Fee for ${type}: ${description || "Admin Fee"}`.trim(),
           date,
         });
       }
@@ -435,7 +435,7 @@ export async function bulkImportTransactionsAction(
           categoryId: item.categoryId || null,
           amount: item.amount.toFixed(2),
           type: item.type,
-          description: encryptDeterministic(item.description),
+          description: item.description,
           date: item.date,
         };
       });
