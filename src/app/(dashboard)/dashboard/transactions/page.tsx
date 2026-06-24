@@ -1,4 +1,4 @@
-import React from "react";
+import React, { Suspense } from "react";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -28,9 +28,14 @@ export default async function TransactionsPage(props: {
   }
 
   const sp = await props.searchParams;
-  const categoryId = sp?.category as string | undefined;
-  const pageParam = sp?.page as string | undefined;
+  
+  const categoryIdRaw = sp?.category;
+  const categoryId = Array.isArray(categoryIdRaw) ? categoryIdRaw[0] : categoryIdRaw;
+  
+  const pageParamRaw = sp?.page;
+  const pageParam = Array.isArray(pageParamRaw) ? pageParamRaw[0] : pageParamRaw;
   const page = pageParam ? Math.max(1, parseInt(pageParam, 10)) : 1;
+  
   const PAGE_SIZE = 20;
   const offset = (page - 1) * PAGE_SIZE;
 
@@ -140,7 +145,9 @@ export default async function TransactionsPage(props: {
             <Search className="h-4 w-4 mr-2" />
             Search
           </Button>
-          <TransactionFilters categories={allCategories} />
+          <Suspense fallback={<div className="h-9 w-[160px] md:w-[200px] animate-pulse bg-zinc-900/50 border border-white/10 rounded-md" />}>
+            <TransactionFilters categories={allCategories} />
+          </Suspense>
           <ImportExportTransactions />
           <CreateTransactionModal wallets={userWallets} categories={allCategories} />
         </div>
@@ -237,9 +244,12 @@ export default async function TransactionsPage(props: {
           )}
         </div>
         {totalPages > 1 && (
-          <TransactionPagination currentPage={page} totalPages={totalPages} />
+          <Suspense fallback={<div className="h-14 animate-pulse bg-zinc-950/50 border-t border-white/5" />}>
+            <TransactionPagination currentPage={page} totalPages={totalPages} />
+          </Suspense>
         )}
       </BentoCard>
     </div>
   );
 }
+
