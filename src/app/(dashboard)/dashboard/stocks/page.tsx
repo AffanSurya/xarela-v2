@@ -23,10 +23,13 @@ export default async function StocksPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const assets = await db
-    .select()
-    .from(stockAssets)
-    .where(eq(stockAssets.userId, session.user.id));
+  const [assets, userAlerts] = await Promise.all([
+    db.select().from(stockAssets).where(eq(stockAssets.userId, session.user.id)),
+    db.select()
+      .from(priceAlerts)
+      .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "STOCK")))
+      .orderBy(desc(priceAlerts.createdAt))
+  ]);
 
   let totalInvestment = 0;
   let totalMarketValue = 0;
@@ -43,12 +46,6 @@ export default async function StocksPage() {
   const totalPnL = totalMarketValue - totalInvestment;
   const totalPnLPercentage = totalInvestment > 0 ? (totalPnL / totalInvestment) * 100 : 0;
   const isProfit = totalPnL >= 0;
-
-  const userAlerts = await db
-    .select()
-    .from(priceAlerts)
-    .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "STOCK")))
-    .orderBy(desc(priceAlerts.createdAt));
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">

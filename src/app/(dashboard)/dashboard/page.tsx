@@ -170,14 +170,20 @@ async function getConvertedBalance(userCurrency: string) {
   const walletsRes = await getCachedWallets();
   const wallets = walletsRes.success ? (walletsRes.data || []) : [];
   let currentBalance = 0;
-  for (const w of wallets) {
+  
+  // Fetch exchange rates in parallel
+  const fxPromises = wallets.map(async (w) => {
     const val = parseFloat(w.balance || "0");
     if (w.currency !== userCurrency) {
-      currentBalance += await convertCurrency(val, w.currency, userCurrency);
-    } else {
-      currentBalance += val;
+      const converted = await convertCurrency(val, w.currency, userCurrency);
+      return converted;
     }
-  }
+    return val;
+  });
+
+  const balances = await Promise.all(fxPromises);
+  currentBalance = balances.reduce((sum, val) => sum + val, 0);
+
   return { wallets, currentBalance };
 }
 

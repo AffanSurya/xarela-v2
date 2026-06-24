@@ -45,6 +45,7 @@ export function SidebarNav() {
           <Link
             key={item.nameKey}
             href={item.href}
+            prefetch={true}
             className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm transition-all duration-200 border ${
               isActive
                 ? "bg-white/5 border-white/15 text-white font-medium shadow-[inset_0_1px_0_0_rgba(255,255,255,0.05)]"

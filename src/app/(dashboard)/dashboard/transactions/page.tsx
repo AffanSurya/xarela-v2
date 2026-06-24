@@ -41,18 +41,11 @@ export default async function TransactionsPage(props: {
 
   const userCurrency = session.user.currency || "IDR";
 
-  // Get user's wallets first to filter transactions
-  const userWallets = await db
-    .select()
-    .from(walletsTable)
-    .where(eq(walletsTable.userId, session.user.id));
-
-  const walletIds = userWallets.map((w) => w.id);
-
-  const allCategories = await db
-    .select()
-    .from(categoriesTable)
-    .where(eq(categoriesTable.userId, session.user.id));
+  // Fetch user's wallets and categories in parallel to avoid waterfall
+  const [userWallets, allCategories] = await Promise.all([
+    db.select().from(walletsTable).where(eq(walletsTable.userId, session.user.id)),
+    db.select().from(categoriesTable).where(eq(categoriesTable.userId, session.user.id)),
+  ]);
 
   let recentTransactions: {
     id: string;

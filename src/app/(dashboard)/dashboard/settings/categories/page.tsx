@@ -22,16 +22,15 @@ export default async function CategoriesPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const userCategories = await db
-    .select()
-    .from(categories)
-    .where(eq(categories.userId, session.user.id))
-    .orderBy(desc(categories.type), categories.name);
-
-  const userBudgets = await db
-    .select()
-    .from(categoryBudgets)
-    .where(eq(categoryBudgets.userId, session.user.id));
+  const [userCategories, userBudgets] = await Promise.all([
+    db.select()
+      .from(categories)
+      .where(eq(categories.userId, session.user.id))
+      .orderBy(desc(categories.type), categories.name),
+    db.select()
+      .from(categoryBudgets)
+      .where(eq(categoryBudgets.userId, session.user.id))
+  ]);
 
   const budgetMap = userBudgets.reduce((acc, b) => {
     acc[b.categoryId] = b.budgetLimit;

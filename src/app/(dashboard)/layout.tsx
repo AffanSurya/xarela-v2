@@ -9,6 +9,7 @@ import { PrivacyToggle } from "@/components/shared/PrivacyToggle";
 import { OnboardingGuard } from "@/components/onboarding/OnboardingGuard";
 import { MobileMenu } from "@/components/dashboard/MobileMenu";
 import { getDictionary } from "@/lib/i18n";
+import { NavigationProgress } from "@/components/shared/NavigationProgress";
 
 export default async function DashboardLayout({
   children,
@@ -27,6 +28,7 @@ export default async function DashboardLayout({
 
   return (
     <PrivacyProvider>
+      <NavigationProgress />
       <OnboardingGuard hasCompletedOnboarding={!!user.hasCompletedOnboarding} />
       <div className="min-h-screen bg-[#000000] text-zinc-100 flex flex-col md:flex-row">
         {/* Mobile Top Navbar */}

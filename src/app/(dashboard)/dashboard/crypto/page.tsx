@@ -26,10 +26,24 @@ export default async function CryptoPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const connectionsQuery = await db
+  const connectionsQueryPromise = db
     .select()
     .from(cryptoConnections)
     .where(eq(cryptoConnections.userId, session.user.id));
+
+  const alertsQueryPromise = db
+    .select()
+    .from(priceAlerts)
+    .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "CRYPTO")))
+    .orderBy(desc(priceAlerts.createdAt));
+
+  const exchangeRatePromise = userCurrency !== "USD" ? getExchangeRate(userCurrency, "USD") : Promise.resolve(1);
+
+  const [connectionsQuery, userAlerts, toUsdRate] = await Promise.all([
+    connectionsQueryPromise,
+    alertsQueryPromise,
+    exchangeRatePromise
+  ]);
 
   const connections = connectionsQuery.map(c => ({
     ...c,
@@ -56,18 +70,11 @@ export default async function CryptoPage() {
     distributionMap.set(asset.symbol, (distributionMap.get(asset.symbol) || 0) + val);
   }
 
-  const toUsdRate = userCurrency !== "USD" ? await getExchangeRate(userCurrency, "USD") : 1;
   const totalUsd = totalFiat * toUsdRate;
 
   const chartData = Array.from(distributionMap.entries())
     .map(([name, value]) => ({ name, value }))
     .sort((a, b) => b.value - a.value);
-
-  const userAlerts = await db
-    .select()
-    .from(priceAlerts)
-    .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "CRYPTO")))
-    .orderBy(desc(priceAlerts.createdAt));
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">

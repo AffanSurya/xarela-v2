@@ -22,19 +22,13 @@ export default async function SubscriptionsPage() {
 
   const userCurrency = session.user.currency || "IDR";
 
-  // Get user's wallets first to filter subscriptions
-  const userWallets = await db
-    .select({ id: walletsTable.id, name: walletsTable.name })
-    .from(walletsTable)
-    .where(eq(walletsTable.userId, session.user.id));
-
-  const walletIds = userWallets.map((w) => w.id);
-
-  let userSubscriptions: { id: string; name: string; amount: string; nextBillingDate: Date; walletName: string | null }[] = [];
-  
-  if (walletIds.length > 0) {
-    userSubscriptions = await db
-      .select({
+  // Fetch user's wallets and subscriptions in parallel
+  const [userWallets, userSubscriptions] = await Promise.all([
+    db.select({ id: walletsTable.id, name: walletsTable.name })
+      .from(walletsTable)
+      .where(eq(walletsTable.userId, session.user.id)),
+    
+    db.select({
         id: subscriptions.id,
         name: subscriptions.name,
         amount: subscriptions.amount,
@@ -43,9 +37,11 @@ export default async function SubscriptionsPage() {
       })
       .from(subscriptions)
       .leftJoin(walletsTable, eq(subscriptions.walletId, walletsTable.id))
-      .where(inArray(subscriptions.walletId, walletIds))
-      .orderBy(subscriptions.nextBillingDate);
-  }
+      .where(eq(subscriptions.userId, session.user.id))
+      .orderBy(subscriptions.nextBillingDate)
+  ]);
+
+  const walletIds = userWallets.map((w) => w.id);
 
   const formatDate = (date: Date) => {
     return new Intl.DateTimeFormat("en-US", {
