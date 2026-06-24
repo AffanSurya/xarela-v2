@@ -49,7 +49,8 @@ export function TransactionFilters({ categories }: TransactionFiltersProps) {
       }
 
       startTransition(() => {
-        router.push(`${pathname}?${params.toString()}`);
+        const query = params.toString();
+        router.push(query ? `${pathname}?${query}` : pathname);
       });
     },
     [pathname, router, searchParams]
