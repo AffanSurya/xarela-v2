@@ -10,6 +10,7 @@ export function NavigationProgress() {
 
   useEffect(() => {
     // When pathname or searchParams change, we've navigated
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsNavigating(false);
   }, [pathname, searchParams]);
 
