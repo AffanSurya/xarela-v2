@@ -17,14 +17,35 @@ import {
 } from "lucide-react";
 import { SUGGESTION_PROMPTS, REPORT_PROMPTS } from "@/lib/prompts";
 
+const AVAILABLE_MODELS = [
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron-3 Ultra 550B (Default)" },
+  { id: "openrouter/owl-alpha", name: "OWL Alpha" },
+  { id: "poolside/laguna-m.1:free", name: "Laguna M.1" },
+  { id: "nvidia/nemotron-3-super-120b-a12b:free", name: "Nemotron-3 Super 120B" },
+  { id: "openai/gpt-oss-120b:free", name: "GPT OSS 120B" },
+  { id: "openai/gpt-oss-20b:free", name: "GPT OSS 20B" },
+];
+
 export default function ChatInterface() {
+  const [selectedModel, setSelectedModel] = useState(AVAILABLE_MODELS[0].id);
+
   const {
     messages,
     sendMessage,
     status,
     setMessages,
   } = useChat({
-    transport: new DefaultChatTransport({ api: "/api/chat" }),
+    transport: new DefaultChatTransport({ api: `/api/chat?model=${encodeURIComponent(selectedModel)}` }),
+    onError: (err) => {
+      let errorMsg = err.message;
+      try {
+        const parsed = JSON.parse(err.message);
+        if (parsed.error) errorMsg = parsed.error;
+      } catch (e) {
+        // ignore
+      }
+      alert(`Error: ${errorMsg}`);
+    }
   });
 
   const [input, setInput] = useState("");
@@ -78,6 +99,17 @@ export default function ChatInterface() {
           </span>
         </div>
         <div className="flex items-center gap-2">
+          <select
+            value={selectedModel}
+            onChange={(e) => setSelectedModel(e.target.value)}
+            className="bg-zinc-950 border border-white/10 text-zinc-300 text-[10px] rounded-lg px-2 py-1 focus:outline-none focus:border-violet-500/40 custom-scrollbar max-w-[140px] md:max-w-[180px]"
+          >
+            {AVAILABLE_MODELS.map((m) => (
+              <option key={m.id} value={m.id}>
+                {m.name}
+              </option>
+            ))}
+          </select>
           <Button
             variant="ghost"
             size="sm"

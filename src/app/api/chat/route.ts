@@ -25,9 +25,15 @@ export async function POST(req: Request) {
   }
 
   const userId = session.user.id;
-  const { messages: uiMessages } = (await req.json()) as {
+  const { searchParams } = new URL(req.url);
+  const queryModel = searchParams.get("model");
+
+  const { messages: uiMessages, model: bodyModel } = (await req.json()) as {
     messages: UIMessage[];
+    model?: string;
   };
+
+  const selectedModelId = queryModel || bodyModel || "openrouter/owl-alpha";
 
   // Fetch user's financial data for context
   const [
@@ -367,9 +373,10 @@ ${recentTxns || "Belum ada transaksi tercatat."}
 
   const modelMessages = await convertToModelMessages(uiMessages);
 
-  const result = streamText({
-    model: openrouter("openrouter/owl-alpha"),
-    system: systemPrompt,
+  try {
+    const result = streamText({
+      model: openrouter(selectedModelId),
+      system: systemPrompt,
     messages: modelMessages,
     tools: {
       recordTransaction: tool({
@@ -456,4 +463,16 @@ ${recentTxns || "Belum ada transaksi tercatat."}
   });
 
   return result.toUIMessageStreamResponse();
+  } catch (error: unknown) {
+    console.error("AI Model Error:", error);
+    const errObj = error as Record<string, unknown>;
+    const errorMessage = error instanceof Error ? error.message : String(error);
+    
+    // Check if it's a rate limit or limit error
+    if (errorMessage.includes("429") || errObj?.status === 429 || errorMessage.toLowerCase().includes("limit") || errorMessage.toLowerCase().includes("credits")) {
+      return new Response(JSON.stringify({ error: "Model ini sedang terkena limit atau kuota habis. Silakan ganti ke model lain yang tersedia di pengaturan." }), { status: 429, headers: { 'Content-Type': 'application/json' } });
+    }
+    
+    return new Response(JSON.stringify({ error: "Terjadi kesalahan saat menghubungi model AI. Silakan coba lagi atau ganti model." }), { status: 500, headers: { 'Content-Type': 'application/json' } });
+  }
 }
