@@ -368,7 +368,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
   const modelMessages = await convertToModelMessages(uiMessages);
 
   const result = streamText({
-    model: openrouter("google/gemma-4-31b-it:free"),
+    model: openrouter("openrouter/owl-alpha"),
     system: systemPrompt,
     messages: modelMessages,
     tools: {
