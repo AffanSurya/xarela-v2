@@ -10,13 +10,7 @@ export function NavigationProgress() {
 
   useEffect(() => {
     // When pathname or searchParams change, we've navigated
-    setIsNavigating(true);
-
-    const timer = setTimeout(() => {
-      setIsNavigating(false);
-    }, 500);
-
-    return () => clearTimeout(timer);
+    setIsNavigating(false);
   }, [pathname, searchParams]);
 
   // We also want to listen to click events on links to show progress immediately

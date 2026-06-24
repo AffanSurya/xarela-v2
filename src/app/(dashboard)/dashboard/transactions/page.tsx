@@ -59,6 +59,8 @@ export default async function TransactionsPage(props: {
   }[] = [];
   let totalItems = 0;
   
+  const walletIds = userWallets.map(w => w.id);
+  
   if (walletIds.length > 0) {
     const whereCondition = categoryId
       ? and(
