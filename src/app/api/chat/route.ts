@@ -86,7 +86,17 @@ export async function POST(req: Request) {
     
     db.select().from(historicalNetWorth).where(eq(historicalNetWorth.userId, userId)).orderBy(desc(historicalNetWorth.date)).limit(6),
     
-    db.select().from(savingsGoals).where(eq(savingsGoals.userId, userId)),
+    db.select({
+      id: savingsGoals.id,
+      name: savingsGoals.name,
+      targetAmount: savingsGoals.targetAmount,
+      currentAmount: savingsGoals.currentAmount,
+      targetDate: savingsGoals.targetDate,
+      linkedWalletId: savingsGoals.linkedWalletId,
+      walletBalance: wallets.balance,
+    }).from(savingsGoals)
+      .leftJoin(wallets, eq(savingsGoals.linkedWalletId, wallets.id))
+      .where(eq(savingsGoals.userId, userId)),
     
     db.select().from(debts).where(eq(debts.userId, userId)),
     
@@ -128,7 +138,10 @@ export async function POST(req: Request) {
   ]);
 
   const userTransactions = userTransactionsRaw.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
-  const savingsData = savingsDataRaw.map(s => ({ ...s, name: decryptDeterministic(s.name) }));
+  const savingsData = savingsDataRaw.map(s => {
+    const actualAmount = s.linkedWalletId && s.walletBalance !== null ? s.walletBalance : s.currentAmount;
+    return { ...s, currentAmount: actualAmount, name: decryptDeterministic(s.name) };
+  });
   const debtsData = debtsDataRaw.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
 
   const user = userData[0];
