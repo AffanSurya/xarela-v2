@@ -83,8 +83,8 @@ export function TransactionFilters({ categories }: TransactionFiltersProps) {
         {expenseCategories.length > 0 && (
           <>
             <DropdownMenuSeparator className="bg-white/5" />
-            <DropdownMenuLabel className="text-xs font-semibold text-zinc-500">Expense</DropdownMenuLabel>
             <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-xs font-semibold text-zinc-500">Expense</DropdownMenuLabel>
               {expenseCategories.map((c) => (
                 <DropdownMenuItem 
                   key={c.id} 
@@ -102,8 +102,8 @@ export function TransactionFilters({ categories }: TransactionFiltersProps) {
         {incomeCategories.length > 0 && (
           <>
             <DropdownMenuSeparator className="bg-white/5" />
-            <DropdownMenuLabel className="text-xs font-semibold text-zinc-500">Income</DropdownMenuLabel>
             <DropdownMenuGroup>
+              <DropdownMenuLabel className="text-xs font-semibold text-zinc-500">Income</DropdownMenuLabel>
               {incomeCategories.map((c) => (
                 <DropdownMenuItem 
                   key={c.id} 
