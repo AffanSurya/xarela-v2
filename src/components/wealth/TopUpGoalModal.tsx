@@ -58,7 +58,7 @@ export function TopUpGoalModal({ goalId, goalName, userCurrency }: TopUpGoalModa
       <DialogContent className="bg-zinc-950 border border-white/10 text-white sm:max-w-[425px] rounded-2xl" onClick={(e) => e.stopPropagation()}>
         <DialogHeader>
           <DialogTitle className="text-xl font-bold bg-gradient-to-r from-emerald-400 to-emerald-600 bg-clip-text text-transparent">
-            {t("dashboard.wealth.allocate_funds") || "Allocate Funds"}
+            Allocate Funds
           </DialogTitle>
         </DialogHeader>
 
@@ -68,7 +68,7 @@ export function TopUpGoalModal({ goalId, goalName, userCurrency }: TopUpGoalModa
           </div>
 
           <div className="space-y-1.5">
-            <label className="text-sm font-medium text-zinc-300">{t("dashboard.wealth.amount_to_add") || "Nominal Alokasi"}</label>
+            <label className="text-sm font-medium text-zinc-300">Amount to Add</label>
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500 text-sm font-medium">
                 {userCurrency === "IDR" ? "Rp" : userCurrency}
@@ -83,7 +83,7 @@ export function TopUpGoalModal({ goalId, goalName, userCurrency }: TopUpGoalModa
               />
             </div>
             <p className="text-[10px] text-zinc-500">
-              *Dana yang dialokasikan di sini bersifat virtual dan tidak memotong saldo dompet utama secara otomatis.
+              *Funds allocated here are virtual and do not automatically deduct from your main wallet balance.
             </p>
           </div>
 
@@ -100,14 +100,14 @@ export function TopUpGoalModal({ goalId, goalName, userCurrency }: TopUpGoalModa
               onClick={() => setIsOpen(false)}
               className="text-zinc-400 hover:text-white hover:bg-white/5 rounded-xl"
             >
-              {t("common.cancel") || "Batal"}
+              Cancel
             </Button>
             <Button 
               type="submit" 
               disabled={isPending || !amountToAdd}
               className="bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl px-6"
             >
-              {isPending ? (t("common.saving") || "Menyimpan...") : (t("common.save") || "Simpan")}
+              {isPending ? "Saving..." : "Save Changes"}
             </Button>
           </div>
         </form>
