@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { savingsGoals } from "@/db/schema";
+import { savingsGoals, wallets } from "@/db/schema";
 import { encryptDeterministic, decryptDeterministic } from "@/lib/encryption";
 import { eq, desc, asc, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -21,9 +21,10 @@ const CreateSavingsGoalSchema = z.object({
   targetAmount: z.number().positive("Target must be positive"),
   currentAmount: z.number().min(0).default(0),
   color: z.string().optional(),
+  linkedWalletId: z.string().optional(),
 });
 
-export async function getSavingsGoalsAction(): Promise<ActionResponse<typeof savingsGoals.$inferSelect[]>> {
+export async function getSavingsGoalsAction() {
   try {
     const session = await auth();
     if (!session?.user?.id) {
@@ -31,12 +32,33 @@ export async function getSavingsGoalsAction(): Promise<ActionResponse<typeof sav
     }
 
     const goals = await db
-      .select()
+      .select({
+        id: savingsGoals.id,
+        userId: savingsGoals.userId,
+        linkedWalletId: savingsGoals.linkedWalletId,
+        name: savingsGoals.name,
+        targetAmount: savingsGoals.targetAmount,
+        currentAmount: savingsGoals.currentAmount,
+        priority: savingsGoals.priority,
+        targetDate: savingsGoals.targetDate,
+        color: savingsGoals.color,
+        createdAt: savingsGoals.createdAt,
+        walletBalance: wallets.balance,
+      })
       .from(savingsGoals)
+      .leftJoin(wallets, eq(savingsGoals.linkedWalletId, wallets.id))
       .where(eq(savingsGoals.userId, session.user.id))
       .orderBy(asc(savingsGoals.priority), desc(savingsGoals.createdAt));
 
-    const decryptedGoals = goals.map(g => ({ ...g, name: decryptDeterministic(g.name) }));
+    const decryptedGoals = goals.map(g => {
+      // If linked wallet exists, use its balance as currentAmount
+      const actualAmount = g.linkedWalletId && g.walletBalance !== null ? g.walletBalance : g.currentAmount;
+      return { 
+        ...g, 
+        name: decryptDeterministic(g.name),
+        currentAmount: actualAmount
+      };
+    });
 
     return { success: true, data: decryptedGoals };
   } catch (err) {
@@ -75,6 +97,7 @@ export async function createSavingsGoalAction(
         currentAmount: parsed.data.currentAmount.toString(),
         color: parsed.data.color || "blue",
         priority: nextPriority,
+        linkedWalletId: parsed.data.linkedWalletId || null,
       })
       .returning();
 
@@ -123,3 +146,40 @@ export async function deleteSavingsGoalAction(id: string): Promise<ActionRespons
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
+
+export async function allocateSavingsGoalAction(
+  id: string,
+  amountToAdd: number
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    if (amountToAdd <= 0) {
+       return { success: false, error: { code: "VALIDATION_ERROR", message: "Amount must be greater than 0" } };
+    }
+
+    const existing = await db
+      .select({ currentAmount: savingsGoals.currentAmount })
+      .from(savingsGoals)
+      .where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, session.user.id)))
+      .limit(1);
+
+    if (existing.length === 0) {
+       return { success: false, error: { code: "NOT_FOUND", message: "Goal not found" } };
+    }
+
+    const newAmount = parseFloat(existing[0].currentAmount) + amountToAdd;
+
+    await db
+      .update(savingsGoals)
+      .set({ currentAmount: newAmount.toString() })
+      .where(and(eq(savingsGoals.id, id), eq(savingsGoals.userId, session.user.id)));
+
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+

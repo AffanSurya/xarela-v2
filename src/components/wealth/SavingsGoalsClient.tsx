@@ -4,9 +4,10 @@ import React, { useRef, useTransition, useOptimistic } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
-import { Target, Trash2, GripVertical, CheckCircle2 } from "lucide-react";
+import { Target, Trash2, GripVertical, CheckCircle2, Link2 } from "lucide-react";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
+import { TopUpGoalModal } from "./TopUpGoalModal";
 import Confetti from "react-confetti";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -19,6 +20,7 @@ export interface SavingsGoal {
   priority: number;
   targetDate: Date | null;
   color: string | null;
+  linkedWalletId: string | null;
   createdAt: Date;
 }
 
@@ -189,6 +191,11 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                   <div className="flex justify-between items-center mb-1.5">
                     <div className="flex items-center gap-2">
                       <p className="text-sm font-semibold text-zinc-200 truncate">{goal.name}</p>
+                      {goal.linkedWalletId && (
+                        <span title="Auto-synced with wallet" className="flex items-center">
+                          <Link2 className="h-3 w-3 text-zinc-400" />
+                        </span>
+                      )}
                       {isCompleted && <CheckCircle2 className="h-3 w-3 text-emerald-500" />}
                     </div>
                     <span className="text-xs font-medium text-zinc-400">
@@ -204,19 +211,24 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                   </div>
                 </div>
 
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  className="h-8 w-8 text-rose-500/50 hover:text-rose-500 hover:bg-rose-500/10 opacity-0 group-hover:opacity-100 transition-opacity"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    handleDelete(goal.id);
-                  }}
-                  disabled={isPending}
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+                  {!goal.linkedWalletId && (
+                    <TopUpGoalModal goalId={goal.id} goalName={goal.name} userCurrency={userCurrency} />
+                  )}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-rose-500/50 hover:text-rose-500 hover:bg-rose-500/10"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleDelete(goal.id);
+                    }}
+                    disabled={isPending}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
             );
           })

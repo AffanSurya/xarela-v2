@@ -19,16 +19,6 @@ export function CreateSavingsGoalModal({ userCurrency }: CreateSavingsGoalModalP
   const [name, setName] = useState("");
   const [targetAmount, setTargetAmount] = useState("");
 
-  const formatCurrency = (number: string | number) => {
-    return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: userCurrency,
-      maximumFractionDigits: 0,
-    }).format(Number(number));
-  };
-
-
-
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name || !targetAmount) {
@@ -78,7 +68,7 @@ export function CreateSavingsGoalModal({ userCurrency }: CreateSavingsGoalModalP
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="e.g. Liburan ke Jepang"
+              placeholder="e.g. Holiday to Japan"
               className="w-full bg-zinc-900 border border-white/10 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50"
             />
           </div>

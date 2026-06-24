@@ -240,6 +240,7 @@ export const passiveIncome = pgTable("passive_income", {
 export const savingsGoals = pgTable("savings_goals", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  linkedWalletId: text("linked_wallet_id").references(() => wallets.id, { onDelete: "set null" }),
   name: text("name").notNull(),
   targetAmount: numeric("target_amount", { precision: 20, scale: 2 }).notNull(),
   currentAmount: numeric("current_amount", { precision: 20, scale: 2 }).default("0").notNull(),
