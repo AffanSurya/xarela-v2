@@ -23,15 +23,8 @@ export default async function TransactionsPage(props: {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   const session = await auth();
-  /*
   if (!session?.user?.id) {
     redirect("/api/auth/signin?callbackUrl=/dashboard/transactions");
-  }
-  */
-
-  // MOCK SESSION FOR TESTING
-  if (!session) {
-    (session as any) = { user: { id: "test-user-id", currency: "IDR" } };
   }
 
   const sp = await props.searchParams;
