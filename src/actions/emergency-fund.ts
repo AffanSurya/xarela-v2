@@ -46,7 +46,21 @@ export async function syncEmergencyFundAction() {
       targetEmergencyFund = 5000000; // Provide a sensible default of 5M IDR if no data
     }
 
-    // 3. Find or create SYSTEM type Savings Goal
+    // 3. Calculate current amount from liquid wallets
+    const liquidWalletsAgg = await db.select({
+      totalLiquid: sum(wallets.balance).mapWith(Number)
+    })
+    .from(wallets)
+    .where(
+      and(
+        eq(wallets.userId, userId),
+        eq(wallets.isLiquid, true)
+      )
+    );
+
+    const currentEmergencyFund = liquidWalletsAgg[0]?.totalLiquid || 0;
+
+    // 4. Find or create SYSTEM type Savings Goal
     const existing = await db.select().from(savingsGoals)
       .where(and(
         eq(savingsGoals.userId, userId),
@@ -54,9 +68,12 @@ export async function syncEmergencyFundAction() {
       )).limit(1);
 
     if (existing.length > 0) {
-      // Update target
+      // Update target and current amount
       await db.update(savingsGoals)
-        .set({ targetAmount: targetEmergencyFund.toString() })
+        .set({ 
+          targetAmount: targetEmergencyFund.toString(),
+          currentAmount: currentEmergencyFund.toString()
+        })
         .where(eq(savingsGoals.id, existing[0].id));
     } else {
       // Create new SYSTEM goal
@@ -64,7 +81,7 @@ export async function syncEmergencyFundAction() {
         userId,
         name: encryptDeterministic("🆘 Emergency Fund"),
         targetAmount: targetEmergencyFund.toString(),
-        currentAmount: "0",
+        currentAmount: currentEmergencyFund.toString(),
         goalType: "SYSTEM",
         priority: -1, // High priority so it sorts on top
       });
