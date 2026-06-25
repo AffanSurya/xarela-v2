@@ -12,6 +12,7 @@ import { CreateTransactionModal } from "@/components/dashboard/CreateTransaction
 import { TransactionRowActions } from "@/components/dashboard/TransactionRowActions";
 import { formatCurrency } from "@/lib/format";
 import { ImportExportTransactions } from "@/components/dashboard/ImportExportTransactions";
+import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { TransactionFilters } from "@/components/dashboard/TransactionFilters";
 import { TransactionPagination } from "@/components/dashboard/TransactionPagination";
@@ -171,9 +172,6 @@ export default async function TransactionsPage(props: {
               <div className="divide-y divide-white/5">
                 {transactions.map((tx) => {
                   const isIncome = tx.type === "INCOME";
-                  const IconComponent = tx.categoryIcon 
-                    ? (LucideIcons as unknown as Record<string, React.ElementType>)[tx.categoryIcon] || LucideIcons.HelpCircle
-                    : (isIncome ? ArrowDownRight : ArrowUpRight);
 
                   return (
                     <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group gap-4">
@@ -183,7 +181,7 @@ export default async function TransactionsPage(props: {
                             ? "bg-emerald-500/5 border-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/20" 
                             : "bg-rose-500/5 border-rose-500/10 text-rose-500 group-hover:bg-rose-500/10 group-hover:border-rose-500/20"
                         }`}>
-                          <IconComponent className="h-5 w-5" />
+                          <CategoryIcon icon={tx.categoryIcon} type={tx.type} className="h-5 w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">

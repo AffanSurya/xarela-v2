@@ -5,6 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { getCategoryBudgetsAction } from "@/actions/category-budget";
 import { Target, ArrowRight, AlertTriangle } from "lucide-react";
 import * as LucideIcons from "lucide-react";
+import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import Link from "next/link";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -110,15 +111,11 @@ export function CategoryBudgetList() {
                 ? "text-amber-500" 
                 : "text-zinc-100";
 
-            const IconComponent = b.categoryIcon && (LucideIcons as unknown as Record<string, React.ElementType>)[b.categoryIcon] 
-              ? (LucideIcons as unknown as Record<string, React.ElementType>)[b.categoryIcon] 
-              : Target;
-
             return (
               <div key={b.id} className="space-y-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
-                    <IconComponent className="h-4 w-4 text-zinc-400" />
+                    <CategoryIcon icon={b.categoryIcon} className="h-4 w-4 text-zinc-400" />
                     <span className="text-sm font-semibold text-zinc-300">{b.categoryName}</span>
                   </div>
                   <div className="flex items-center gap-2">

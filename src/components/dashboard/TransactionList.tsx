@@ -37,6 +37,7 @@ import { CsvImportModal } from "./CsvImportModal";
 import { EmptyState } from "@/components/shared/EmptyState";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { CategoryIcon } from "@/components/shared/CategoryIcon";
 
 interface Transaction {
   id: string;
@@ -394,7 +395,7 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                               ? "bg-emerald-950/40 text-emerald-400 border-emerald-900/30" 
                               : "bg-rose-950/40 text-rose-400 border-rose-900/30"
                           }`}>
-                            {isIncome ? <ArrowDownRight className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
+                            <CategoryIcon icon={tx.categoryIcon} type={tx.type} className="h-4 w-4" />
                           </div>
                           <div className="flex flex-col min-w-0">
                             <span className="text-xs font-bold text-zinc-200 truncate">
