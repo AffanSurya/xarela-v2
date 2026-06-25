@@ -51,7 +51,7 @@ export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
     startTransition(async () => {
       const res = await createSavingsGoalAction({
         name,
-        targetAmount: syncWithWallet ? 0 : Number(targetAmount), // 0 Target is fine if synced, or we keep target amount
+        targetAmount: Number(targetAmount),
         currentAmount: 0,
         color: "indigo",
         linkedWalletId: syncWithWallet ? selectedWalletId : undefined,
@@ -110,34 +110,25 @@ export function CreateGoalModal({ userCurrency }: CreateGoalModalProps) {
                 {userCurrency === "IDR" ? "Rp" : userCurrency}
               </span>
               <CurrencyInput
-                required={!syncWithWallet}
-                min="0"
+                required
+                min="1"
                 value={targetAmount}
                 onValueChange={(values) => setTargetAmount(values.value)}
                 placeholder="20000000"
-                disabled={syncWithWallet}
                 className="w-full bg-zinc-900 border border-white/10 rounded-xl pl-12 pr-4 py-2.5 text-sm text-white focus:outline-none focus:ring-2 focus:ring-indigo-500/50 disabled:opacity-50 disabled:cursor-not-allowed"
               />
             </div>
-            {syncWithWallet && (
-              <p className="text-xs text-indigo-400 mt-1">Target is optional when auto-syncing.</p>
-            )}
           </div>
 
           <div className="flex items-center justify-between p-3 rounded-xl border border-white/5 bg-zinc-900/50">
             <div className="space-y-0.5">
               <label htmlFor="sync-wallet" className="text-sm font-medium text-white block">Auto-sync with a specific wallet</label>
-              <p className="text-xs text-zinc-500">Goal amount will match the wallet balance.</p>
+              <p className="text-xs text-zinc-500">Current progress will match the wallet balance.</p>
             </div>
             <Switch
               id="sync-wallet"
               checked={syncWithWallet}
-              onCheckedChange={(checked: boolean) => {
-                setSyncWithWallet(checked);
-                if (checked) {
-                  setTargetAmount(""); // Clear target amount if syncing, though it can remain
-                }
-              }}
+              onCheckedChange={(checked: boolean) => setSyncWithWallet(checked)}
             />
           </div>
 

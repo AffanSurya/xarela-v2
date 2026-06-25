@@ -136,7 +136,7 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
                 aria-checked={isLiquid}
                 onClick={() => setIsLiquid(!isLiquid)}
                 disabled={isPending}
-                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
                   isLiquid ? "bg-emerald-500" : "bg-zinc-700"
                 }`}
               >
