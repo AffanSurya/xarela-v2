@@ -4,7 +4,8 @@ import React, { useRef, useTransition, useOptimistic } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { Button } from "@/components/ui/button";
 import { updateSavingsGoalPriorityAction, deleteSavingsGoalAction } from "@/actions/savings";
-import { Target, Trash2, GripVertical, CheckCircle2, Link2 } from "lucide-react";
+import { syncEmergencyFundAction } from "@/actions/emergency-fund";
+import { Target, Trash2, GripVertical, CheckCircle2, Link2, AlertTriangle } from "lucide-react";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import { TopUpGoalModal } from "./TopUpGoalModal";
@@ -21,6 +22,7 @@ export interface SavingsGoal {
   targetDate: Date | null;
   color: string | null;
   linkedWalletId: string | null;
+  goalType: "USER" | "SYSTEM";
   createdAt: Date;
 }
 
@@ -54,6 +56,12 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         setCelebratedGoals(new Set(JSON.parse(stored)));
       }
     }, 0);
+
+    // Sync emergency fund silently in background
+    startTransition(() => {
+      syncEmergencyFundAction();
+    });
+
     return () => clearTimeout(timer);
   }, []);
 
@@ -109,7 +117,10 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         return;
       }
 
-      const copyGoals = [...optGoals];
+      const systemGoals = optGoals.filter(g => g.goalType === "SYSTEM");
+      const regularGoals = optGoals.filter(g => g.goalType !== "SYSTEM");
+
+      const copyGoals = [...regularGoals];
       const dragGoalContent = copyGoals[dragItem.current];
       
       // Remove from old position
@@ -122,7 +133,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
       
       // Persist to DB
       startTransition(async () => {
-        setOptGoals({ type: "REORDER", payload: updatedGoals });
+        setOptGoals({ type: "REORDER", payload: [...systemGoals, ...updatedGoals] });
         const updates = updatedGoals.map((g) => ({ id: g.id, priority: g.priority }));
         await updateSavingsGoalPriorityAction(updates);
       });
@@ -160,14 +171,48 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
         {t("dashboard.wealth.savings_desc") || "Drag and drop to reorder priorities. Dana ini disisihkan secara virtual."}
       </div>
 
+      {/* Emergency Fund Card */}
+      {(() => {
+        const ef = optGoals.find(g => g.goalType === "SYSTEM");
+        if (!ef) return null;
+        const current = Number(ef.currentAmount);
+        const target = Number(ef.targetAmount);
+        const pct = target > 0 ? Math.min((current / target) * 100, 100) : 0;
+        const isSafe = pct >= 100;
+
+        return (
+          <div className="mb-4 p-4 border border-rose-500/30 bg-rose-500/10 rounded-xl relative overflow-hidden">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-bold text-rose-400 flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" /> {ef.name}
+              </h4>
+              <span className="text-xs font-semibold text-rose-300">
+                {formatCurrency(current)} / {formatCurrency(target)}
+              </span>
+            </div>
+            <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-rose-500/20 mb-2">
+              <div 
+                className="h-full bg-rose-500 rounded-full transition-all duration-500"
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+            <p className="text-xs text-rose-300/80">
+              {isSafe 
+                ? "✅ Aman! Dana darurat sudah cukup (6x Pengeluaran Bulanan)." 
+                : `⚠️ Belum cukup! Kumpulkan setidaknya ${formatCurrency(target)} (6x Rata-rata pengeluaran bulanan).`}
+            </p>
+          </div>
+        );
+      })()}
+
       <div className="space-y-3 pt-2 max-h-[350px] overflow-y-auto pr-2">
-        {optGoals.length === 0 ? (
+        {optGoals.filter(g => g.goalType !== "SYSTEM").length === 0 ? (
           <div className="flex flex-col items-center justify-center h-full text-zinc-500 py-6">
             <Target className="h-8 w-8 mb-2 opacity-20" />
             <p className="text-xs">{t("dashboard.wealth.savings_empty") || "No savings goals yet."}</p>
           </div>
         ) : (
-          optGoals.map((goal, index) => {
+          optGoals.filter(g => g.goalType !== "SYSTEM").map((goal, index) => {
             const current = Number(goal.currentAmount);
             const target = Number(goal.targetAmount);
             const progress = target > 0 ? Math.min((current / target) * 100, 100) : 0;

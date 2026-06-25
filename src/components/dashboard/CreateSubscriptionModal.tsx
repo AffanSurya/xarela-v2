@@ -30,6 +30,7 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
   const [walletIdInput, setWalletIdInput] = useState(wallets[0]?.id || "");
   const [amountInput, setAmountInput] = useState("");
   const [dateInput, setDateInput] = useState("");
+  const [obligationType, setObligationType] = useState<"DISCRETIONARY" | "MANDATORY" | "TAX">("DISCRETIONARY");
   
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -63,6 +64,7 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
         amount: parsedAmount,
         frequency: "MONTHLY",
         nextBillingDate: new Date(dateInput),
+        obligationType,
       });
 
       if (res.success) {
@@ -71,6 +73,7 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
         setWalletIdInput("");
         setAmountInput("");
         setDateInput("");
+        setObligationType("DISCRETIONARY");
       } else {
         setErrorMsg(res.error?.message || "Failed to create subscription.");
       }
@@ -137,7 +140,7 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
               value={walletIdInput || wallets[0]?.id || ""}
               onChange={(e) => setWalletIdInput(e.target.value)}
               disabled={isPending}
-              className="w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-zinc-100 focus:outline-none focus:border-blue-500/50 text-sm"
+              className="w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-zinc-100 focus:outline-none focus:border-blue-500/50 text-sm appearance-none cursor-pointer"
             >
               <option value="" disabled>Select Payment Source</option>
               {wallets.map((w) => (
@@ -146,6 +149,23 @@ export function CreateSubscriptionModal({ children, wallets }: CreateSubscriptio
                 </option>
               ))}
             </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-zinc-400">Obligation Type</label>
+            <select
+              value={obligationType}
+              onChange={(e) => setObligationType(e.target.value as "DISCRETIONARY" | "MANDATORY" | "TAX")}
+              disabled={isPending}
+              className="w-full bg-zinc-950 border border-white/10 rounded-xl px-3 py-2 text-zinc-100 focus:outline-none focus:border-blue-500/50 text-sm appearance-none cursor-pointer"
+            >
+              <option value="DISCRETIONARY">🟢 Opsional (Netflix, Spotify, Gym)</option>
+              <option value="MANDATORY">🔴 Wajib (Cicilan KPR, Listrik, Air)</option>
+              <option value="TAX">🟡 Pajak / Retribusi</option>
+            </select>
+            <p className="text-[10px] text-zinc-500 mt-1">
+              Digunakan AI untuk menghitung &quot;True Disposable Income&quot;.
+            </p>
           </div>
 
           {errorMsg && (

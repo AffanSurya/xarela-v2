@@ -14,7 +14,7 @@ export default async function ProfileSettingsPage() {
     redirect("/api/auth/signin?callbackUrl=/dashboard/settings/profile");
   }
 
-  const { name, email, currency, language } = session.user;
+  const { name, email, currency, language, riskProfile } = session.user;
   const locale = (language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
@@ -54,7 +54,8 @@ export default async function ProfileSettingsPage() {
             <ProfileSettingsForm 
               initialName={name} 
               initialCurrency={currency} 
-              initialLanguage={language} 
+              initialLanguage={language}
+              initialRiskProfile={riskProfile as "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE" | null}
             />
           </div>
         </BentoCard>

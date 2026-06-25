@@ -7,6 +7,7 @@ declare module "next-auth" {
       currency: string;
       language: string;
       hasCompletedOnboarding: boolean;
+      riskProfile: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE";
     } & DefaultSession["user"];
   }
 
@@ -14,5 +15,6 @@ declare module "next-auth" {
     currency?: string;
     language?: string;
     hasCompletedOnboarding?: boolean;
+    riskProfile?: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE";
   }
 }

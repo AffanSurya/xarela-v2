@@ -17,6 +17,7 @@ const UpdateUserSchema = z.object({
   currency: z.string().length(3, "Invalid currency code").optional(),
   language: z.string().length(2, "Invalid language code").optional(),
   monthlyBudgetLimit: z.string().min(1).optional(),
+  riskProfile: z.enum(["CONSERVATIVE", "MODERATE", "AGGRESSIVE"]).optional(),
 });
 
 export async function updateUserPreferencesAction(

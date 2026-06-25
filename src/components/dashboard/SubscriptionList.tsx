@@ -47,6 +47,7 @@ export function SubscriptionList({
   const [walletIdInput, setWalletIdInput] = useState("");
   const [amountInput, setAmountInput] = useState("");
   const [frequencyInput, setFrequencyInput] = useState<"DAILY" | "WEEKLY" | "MONTHLY" | "YEARLY">("MONTHLY");
+  const [obligationTypeInput, setObligationTypeInput] = useState<"DISCRETIONARY" | "MANDATORY" | "TAX">("DISCRETIONARY");
   const [dateInput, setDateInput] = useState("");
 
   const [isPending, startTransition] = useTransition();
@@ -101,6 +102,7 @@ export function SubscriptionList({
         amount: parsedAmount,
         frequency: frequencyInput,
         nextBillingDate: new Date(dateInput),
+        obligationType: obligationTypeInput,
       });
 
       if (res.success) {
@@ -110,6 +112,7 @@ export function SubscriptionList({
         setAmountInput("");
         setFrequencyInput("MONTHLY");
         setDateInput("");
+        setObligationTypeInput("DISCRETIONARY");
       } else {
         setErrorMsg(res.error?.message || "Failed to create subscription.");
       }
@@ -323,7 +326,10 @@ export function SubscriptionList({
                 className="group p-3 rounded-xl bg-zinc-950/30 border border-white/5 hover:border-white/10 flex flex-col gap-1.5 transition-all duration-200"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-zinc-200 truncate max-w-[120px]">
+                  <span className="text-xs font-bold text-zinc-200 truncate max-w-[120px] flex items-center gap-1.5">
+                    {sub.obligationType === 'MANDATORY' && <span className="h-2 w-2 rounded-full bg-rose-500" title="Mandatory" />}
+                    {sub.obligationType === 'TAX' && <span className="h-2 w-2 rounded-full bg-yellow-500" title="Tax" />}
+                    {sub.obligationType === 'DISCRETIONARY' && <span className="h-2 w-2 rounded-full bg-emerald-500" title="Discretionary" />}
                     {sub.name}
                   </span>
                   <div className="flex items-center gap-2">

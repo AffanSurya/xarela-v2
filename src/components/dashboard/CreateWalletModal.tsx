@@ -23,6 +23,7 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
   const [walletName, setWalletName] = useState("");
   const [currency, setCurrency] = useState("IDR");
   const [initialBalance, setInitialBalance] = useState("");
+  const [isLiquid, setIsLiquid] = useState(true);
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -46,12 +47,14 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
         currency,
         balance: parsedBalance,
         isDefault: isFirstWallet, // Make default if it's the first wallet
+        isLiquid,
       });
 
       if (res.success) {
         setIsOpen(false);
         setWalletName("");
         setInitialBalance("");
+        setIsLiquid(true);
       } else {
         setErrorMsg(res.error?.message || "Failed to create wallet.");
       }
@@ -114,6 +117,37 @@ export function CreateWalletModal({ children, isFirstWallet = false }: CreateWal
                 onValueChange={(values) => setInitialBalance(values.value)}
                 disabled={isPending}
               />
+            </div>
+          </div>
+
+          <div className="space-y-1.5 pt-2">
+            <div className="flex items-center justify-between">
+              <div>
+                <label className="text-xs font-semibold text-zinc-100 flex items-center gap-1">
+                  {isLiquid ? "💧 Liquid Asset" : "🔒 Locked Asset"}
+                </label>
+                <p className="text-[10px] text-zinc-500">
+                  {isLiquid ? "Can be spent anytime (Cash, BCA, GoPay)" : "Cannot be spent (Pension, Time Deposit)"}
+                </p>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={isLiquid}
+                onClick={() => setIsLiquid(!isLiquid)}
+                disabled={isPending}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-900 ${
+                  isLiquid ? "bg-emerald-500" : "bg-zinc-700"
+                }`}
+              >
+                <span className="sr-only">Use setting</span>
+                <span
+                  aria-hidden="true"
+                  className={`pointer-events-none inline-block h-4 w-4 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
+                    isLiquid ? "translate-x-4" : "translate-x-0"
+                  }`}
+                />
+              </button>
             </div>
           </div>
 

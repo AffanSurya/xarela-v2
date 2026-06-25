@@ -38,6 +38,7 @@ export function WizardClient({ userCurrency }: { userCurrency: string }) {
         currency: userCurrency,
         balance: isNaN(parsedBalance) ? 0 : parsedBalance,
         isDefault: true,
+        isLiquid: true,
       });
 
       if (res.success) {

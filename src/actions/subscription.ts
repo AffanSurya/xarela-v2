@@ -27,6 +27,7 @@ export interface SubscriptionWithWallet {
   amount: string;
   frequency: string;
   nextBillingDate: Date;
+  obligationType: "DISCRETIONARY" | "MANDATORY" | "TAX";
   createdAt: Date;
 }
 
@@ -63,7 +64,7 @@ export async function createSubscriptionAction(
       };
     }
 
-    const { walletId, name, amount, frequency, nextBillingDate } = parsed.data;
+    const { walletId, name, amount, frequency, nextBillingDate, obligationType } = parsed.data;
     const userId = session.user.id;
 
     // Verify wallet ownership
@@ -92,6 +93,7 @@ export async function createSubscriptionAction(
         amount: amount.toFixed(2),
         frequency,
         nextBillingDate,
+        obligationType,
       })
       .returning();
 
@@ -134,6 +136,7 @@ export async function getSubscriptionsAction(): Promise<ActionResponse<Subscript
         amount: subscriptions.amount,
         frequency: subscriptions.frequency,
         nextBillingDate: subscriptions.nextBillingDate,
+        obligationType: subscriptions.obligationType,
         createdAt: subscriptions.createdAt,
       })
       .from(subscriptions)

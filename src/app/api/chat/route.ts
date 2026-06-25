@@ -57,6 +57,7 @@ export async function POST(req: Request) {
       id: wallets.id,
       name: wallets.name,
       balance: wallets.balance,
+      isLiquid: wallets.isLiquid,
     }).from(wallets).where(eq(wallets.userId, userId)),
     
     db.select({
@@ -94,6 +95,7 @@ export async function POST(req: Request) {
       targetDate: savingsGoals.targetDate,
       linkedWalletId: savingsGoals.linkedWalletId,
       walletBalance: wallets.balance,
+      goalType: savingsGoals.goalType,
     }).from(savingsGoals)
       .leftJoin(wallets, eq(savingsGoals.linkedWalletId, wallets.id))
       .where(eq(savingsGoals.userId, userId)),
@@ -146,6 +148,12 @@ export async function POST(req: Request) {
 
   const user = userData[0];
   const budgetLimit = user?.monthlyBudgetLimit ? parseFloat(user.monthlyBudgetLimit) : null;
+  const riskProfileLabels: Record<string, string> = {
+    CONSERVATIVE: "Konservatif (Prioritas: keamanan modal, deposito, obligasi)",
+    MODERATE: "Moderat (Seimbang: saham blue-chip + obligasi + sedikit kripto)",
+    AGGRESSIVE: "Agresif (Orientasi pertumbuhan: saham growth, kripto, high-risk)",
+  };
+  const riskProfileStr = riskProfileLabels[user?.riskProfile || "MODERATE"] || "Belum diatur";
 
   // Compute financial summaries
   const fiatNetWorth = userWallets.reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
@@ -260,11 +268,16 @@ export async function POST(req: Request) {
 
   const walletSummary = userWallets.map((w) => {
     const isShared = sharedWalletsData.some(sw => sw.walletId === w.id);
-    return `- ${w.name} ${isShared ? '[Dompet Bersama]' : ''}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`;
+    const liquidTag = w.isLiquid ? '' : ' [🔒 Terkunci]';
+    return `- ${w.name} ${isShared ? '[Dompet Bersama]' : ''}${liquidTag}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`;
   }).join("\n");
   
+  const liquidFiat = userWallets
+    .filter(w => w.isLiquid)
+    .reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
+  
   const subscriptionsSummary = subscriptionsData.length > 0
-    ? subscriptionsData.map(s => `- ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
+    ? subscriptionsData.map(s => `- [${s.obligationType === 'MANDATORY' ? '🔴 Wajib' : s.obligationType === 'TAX' ? '🟡 Pajak' : '🟢 Opsional'}] ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
     : "Belum ada langganan aktif.";
 
   const cryptoSummary = cryptoAssetsData.length > 0
@@ -289,12 +302,39 @@ export async function POST(req: Request) {
     : "Belum ada riwayat pendapatan pasif.";
 
   // New Data Summaries
-  const savingsSummary = savingsData.length > 0
-    ? savingsData.map(s => {
+  const regularSavings = savingsData.filter(s => s.goalType !== "SYSTEM");
+  const systemSavings = savingsData.filter(s => s.goalType === "SYSTEM");
+
+  const savingsSummary = regularSavings.length > 0
+    ? regularSavings.map(s => {
         const pct = Math.round((parseFloat(s.currentAmount || "0") / parseFloat(s.targetAmount || "1")) * 100);
         return `- ${s.name}: Terkumpul Rp ${Math.round(parseFloat(s.currentAmount || "0")).toLocaleString("id-ID")} dari target Rp ${Math.round(parseFloat(s.targetAmount || "0")).toLocaleString("id-ID")} (${pct}%) - Target: ${s.targetDate ? new Date(s.targetDate).toLocaleDateString("id-ID") : 'Tidak ada'}`;
       }).join("\n")
     : "Belum ada target tabungan.";
+
+  let emergencyFundSummary = "Belum dikonfigurasi.";
+  if (systemSavings.length > 0) {
+    const ef = systemSavings[0];
+    const target = parseFloat(ef.targetAmount || "1");
+    const current = parseFloat(ef.currentAmount || "0");
+    const pct = Math.round((current / target) * 100);
+    const status = pct >= 100 ? "✅ AMAN" : pct >= 50 ? "⚠️ BELUM CUKUP" : "🚨 KRITIS";
+    emergencyFundSummary = `Target: Rp ${Math.round(target).toLocaleString("id-ID")}\nTerkumpul: Rp ${Math.round(current).toLocaleString("id-ID")} (${pct}%)\nStatus: ${status}`;
+  }
+
+  const mandatoryTotal = subscriptionsData
+    .filter(s => s.obligationType === "MANDATORY" || s.obligationType === "TAX")
+    .reduce((sum, s) => sum + parseFloat(s.amount || "0"), 0);
+
+  const discretionaryTotal = subscriptionsData
+    .filter(s => s.obligationType === "DISCRETIONARY")
+    .reduce((sum, s) => sum + parseFloat(s.amount || "0"), 0);
+
+  const trueDisposable = monthlyIncome - mandatoryTotal;
+
+  const obligationsSummary = `Total Wajib (Mandatory/Tax): Rp ${Math.round(mandatoryTotal).toLocaleString("id-ID")}
+Gaji Bersih (True Disposable): Rp ${Math.round(trueDisposable).toLocaleString("id-ID")}
+Total Opsional (Discretionary): Rp ${Math.round(discretionaryTotal).toLocaleString("id-ID")} (${monthlyIncome > 0 ? ((discretionaryTotal / monthlyIncome) * 100).toFixed(1) : 0}% dari pemasukan)`;
 
   const debtsSummary = debtsData.length > 0
     ? debtsData.map(d => `- ${d.name} (${d.type === "PAYABLE" ? "Hutang" : "Piutang"}): Sisa Rp ${Math.round(parseFloat(d.remainingAmount || "0")).toLocaleString("id-ID")} dari total Rp ${Math.round(parseFloat(d.totalAmount || "0")).toLocaleString("id-ID")} - Jatuh Tempo: ${d.dueDate ? new Date(d.dueDate).toLocaleDateString("id-ID") : 'Tidak ada'}`).join("\n")
@@ -322,10 +362,14 @@ export async function POST(req: Request) {
     : "Tidak ada data historis.";
 
   const financialDataString = `
+👤 Profil Risiko Investasi: ${riskProfileStr}
+
 📊 Ringkasan Kekayaan (Net Worth):
 Total Keseluruhan: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
 ${netWorthTrendStr}
 - Fiat (Uang Tunai/Bank): Rp ${Math.round(fiatNetWorth).toLocaleString("id-ID")} (${fiatPct}%)
+  - 💰 Uang Cair (Safe-to-Spend): Rp ${Math.round(liquidFiat).toLocaleString("id-ID")}
+  - 🔒 Dana Terkunci (Pensiun/Deposito): Rp ${Math.round(fiatNetWorth - liquidFiat).toLocaleString("id-ID")}
 - Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")} (${cryptoPct}%)
 - Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")} (${stockPct}%)
 
@@ -363,6 +407,9 @@ ${topCategories || "Belum ada data pengeluaran bulan ini."}
 💰 Top Sumber Pemasukan Bulan Ini:
 ${topIncomeCategories || "Belum ada data pemasukan bulan ini."}
 
+🆘 Status Dana Darurat (Emergency Fund):
+${emergencyFundSummary}
+
 🎯 Target Tabungan (Savings):
 ${savingsSummary}
 
@@ -371,6 +418,9 @@ ${debtsSummary}
 
 ⚠️ Limit Budget per Kategori Khusus:
 ${categoryBudgetsSummary}
+
+📑 Alokasi Gaji & Kewajiban (Disposable Income):
+${obligationsSummary}
 
 🔄 Langganan Aktif (Subscriptions):
 ${subscriptionsSummary}

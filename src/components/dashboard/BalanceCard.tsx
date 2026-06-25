@@ -128,6 +128,7 @@ export function BalanceCard({ wallets, debts = [], userCurrency = "IDR", convert
         currency: userCurrency,
         balance: parsedBalance,
         isDefault: wallets.length === 0, // Make default if it's the first wallet
+        isLiquid: true,
       });
 
       if (res.success) {

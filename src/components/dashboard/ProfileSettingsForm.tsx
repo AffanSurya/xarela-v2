@@ -12,17 +12,20 @@ interface ProfileSettingsFormProps {
   initialName?: string | null;
   initialCurrency?: string | null;
   initialLanguage?: string | null;
+  initialRiskProfile?: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE" | null;
 }
 
 export function ProfileSettingsForm({
   initialName,
   initialCurrency,
   initialLanguage,
+  initialRiskProfile,
 }: ProfileSettingsFormProps) {
   const { t } = useI18n();
   const [name, setName] = useState(initialName || "");
   const [currency, setCurrency] = useState(initialCurrency || "IDR");
   const [language, setLanguage] = useState(initialLanguage || "en");
+  const [riskProfile, setRiskProfile] = useState<"CONSERVATIVE" | "MODERATE" | "AGGRESSIVE">(initialRiskProfile || "MODERATE");
 
   const [isPending, startTransition] = useTransition();
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -37,10 +40,10 @@ export function ProfileSettingsForm({
     setSuccessMsg(null);
 
     startTransition(async () => {
-      const res = await updateUserPreferencesAction({ name, currency, language });
+      const res = await updateUserPreferencesAction({ name, currency, language, riskProfile });
       if (res.success) {
         setSuccessMsg(t("settings.save_success") || "Preferences saved successfully!");
-        await update({ name, currency, language });
+        await update({ name, currency, language, riskProfile });
       } else {
         setErrorMsg(res.error?.message || (t("settings.save_error") || "Failed to update preferences."));
       }
@@ -99,6 +102,26 @@ export function ProfileSettingsForm({
           <option value="en">English (US)</option>
           <option value="id">Bahasa Indonesia</option>
         </select>
+      </div>
+
+      {/* Risk Profile Selection */}
+      <div className="space-y-2">
+        <label className="text-xs font-semibold text-zinc-400 uppercase tracking-wider flex items-center gap-2">
+          <AlertCircle className="h-3 w-3" /> Investment Risk Profile
+        </label>
+        <select
+          value={riskProfile}
+          onChange={(e) => setRiskProfile(e.target.value as "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE")}
+          disabled={isPending}
+          className="w-full bg-zinc-950 border border-white/10 rounded-xl px-4 py-3 text-zinc-100 focus:outline-none focus:border-emerald-500/50 transition-colors appearance-none cursor-pointer"
+        >
+          <option value="CONSERVATIVE">🛡️ Conservative (Focus on safety, bonds, deposits)</option>
+          <option value="MODERATE">⚖️ Moderate (Balanced growth & safety)</option>
+          <option value="AGGRESSIVE">🚀 Aggressive (High growth, stocks, crypto)</option>
+        </select>
+        <p className="text-[10px] text-zinc-500 font-medium">
+          Used by Xarela AI to tailor financial advice and investment recommendations to your preference.
+        </p>
       </div>
 
       {/* Messages */}

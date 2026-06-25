@@ -86,12 +86,14 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.currency = user.currency || "IDR";
         token.language = user.language || "en";
         token.hasCompletedOnboarding = user.hasCompletedOnboarding || false;
+        token.riskProfile = user.riskProfile || "MODERATE";
       }
       if (trigger === "update" && session) {
         if (session.name) token.name = session.name;
         if (session.currency) token.currency = session.currency;
         if (session.language) token.language = session.language;
         if (session.hasCompletedOnboarding !== undefined) token.hasCompletedOnboarding = session.hasCompletedOnboarding;
+        if (session.riskProfile) token.riskProfile = session.riskProfile;
       }
       return token;
     },
@@ -101,6 +103,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.currency = (token.currency as string) || "IDR";
         session.user.language = (token.language as string) || "en";
         session.user.hasCompletedOnboarding = (token.hasCompletedOnboarding as boolean) || false;
+        session.user.riskProfile = (token.riskProfile as "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE") || "MODERATE";
       }
       return session;
     },

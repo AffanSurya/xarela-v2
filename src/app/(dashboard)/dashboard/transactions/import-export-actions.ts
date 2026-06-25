@@ -105,7 +105,7 @@ export async function importTransactionsExcel(formData: FormData) {
             })
             .returning({ id: walletsTable.id });
           walletId = newWallet.id;
-          walletMap.set(walletKey, { id: walletId, name: row["Wallet Name"].trim(), userId, balance: "0", currency: "IDR", isDefault: false, createdAt: new Date() });
+          walletMap.set(walletKey, { id: walletId, name: row["Wallet Name"].trim(), userId, balance: "0", currency: "IDR", isDefault: false, isLiquid: true, createdAt: new Date() });
         }
 
         // 2. Resolve Category (Auto-create if not exists)

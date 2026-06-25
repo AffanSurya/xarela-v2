@@ -52,7 +52,7 @@ export async function createWalletAction(
       };
     }
 
-    const { name, currency, balance, isDefault } = parsed.data;
+    const { name, currency, balance, isDefault, isLiquid } = parsed.data;
     const userId = session.user.id;
 
     const newWallet = await db.transaction(async (tx) => {
@@ -72,6 +72,7 @@ export async function createWalletAction(
           currency,
           balance: balance.toFixed(2),
           isDefault,
+          isLiquid,
         })
         .returning();
 

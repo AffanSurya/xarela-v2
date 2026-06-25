@@ -42,6 +42,7 @@ export async function getSavingsGoalsAction() {
         priority: savingsGoals.priority,
         targetDate: savingsGoals.targetDate,
         color: savingsGoals.color,
+        goalType: savingsGoals.goalType,
         createdAt: savingsGoals.createdAt,
         walletBalance: wallets.balance,
       })

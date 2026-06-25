@@ -13,6 +13,8 @@ import {
 import { sql } from "drizzle-orm";
 import type { AdapterAccount } from "@auth/core/adapters";
 
+export const riskProfileEnum = pgEnum("risk_profile", ["CONSERVATIVE", "MODERATE", "AGGRESSIVE"]);
+
 export const users = pgTable("users", {
   id: text("id")
     .primaryKey()
@@ -26,6 +28,7 @@ export const users = pgTable("users", {
   language: text("language").default("en").notNull(),
   monthlyBudgetLimit: numeric("monthly_budget_limit", { precision: 12, scale: 2 }).default("5000000").notNull(),
   hasCompletedOnboarding: boolean("has_completed_onboarding").default(false).notNull(),
+  riskProfile: riskProfileEnum("risk_profile").default("MODERATE").notNull(),
 });
 
 export const accounts = pgTable(
@@ -88,6 +91,7 @@ export const wallets = pgTable(
     currency: text("currency").default("IDR").notNull(),
     balance: numeric("balance", { precision: 12, scale: 2 }).default("0").notNull(),
     isDefault: boolean("is_default").default(false).notNull(),
+    isLiquid: boolean("is_liquid").default(true).notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),
   },
   (table) => ({
@@ -149,6 +153,8 @@ export const transactions = pgTable(
   })
 );
 
+export const obligationTypeEnum = pgEnum("obligation_type", ["DISCRETIONARY", "MANDATORY", "TAX"]);
+
 export const subscriptions = pgTable("subscriptions", {
   id: text("id")
     .primaryKey()
@@ -163,6 +169,7 @@ export const subscriptions = pgTable("subscriptions", {
   amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
   frequency: text("frequency").default("MONTHLY").notNull(),
   nextBillingDate: timestamp("next_billing_date", { mode: "date" }).notNull(),
+  obligationType: obligationTypeEnum("obligation_type").default("DISCRETIONARY").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
@@ -237,6 +244,8 @@ export const passiveIncome = pgTable("passive_income", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const goalTypeEnum = pgEnum("goal_type", ["USER", "SYSTEM"]);
+
 export const savingsGoals = pgTable("savings_goals", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
@@ -247,6 +256,7 @@ export const savingsGoals = pgTable("savings_goals", {
   priority: integer("priority").default(0).notNull(),
   targetDate: timestamp("target_date", { mode: "date" }),
   color: text("color").default("blue"),
+  goalType: goalTypeEnum("goal_type").default("USER").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 

@@ -106,6 +106,13 @@
       "when": 1781580322512,
       "tag": "0014_salty_junta",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1782392087778,
+      "tag": "0015_little_nick_fury",
+      "breakpoints": true
     }
   ]
 }

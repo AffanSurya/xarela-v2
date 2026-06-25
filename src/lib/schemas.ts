@@ -5,6 +5,7 @@ export const CreateWalletSchema = z.object({
   currency: z.string().length(3, "Currency must be 3 characters").default("IDR"),
   balance: z.coerce.number().min(0, "Balance cannot be negative").default(0),
   isDefault: z.boolean().default(false),
+  isLiquid: z.boolean().default(true),
 });
 
 export const UpdateWalletSchema = z.object({
@@ -60,6 +61,7 @@ export const CreateSubscriptionSchema = z.object({
   amount: z.coerce.number().positive("Billing amount must be a positive number"),
   frequency: z.enum(["DAILY", "WEEKLY", "MONTHLY", "YEARLY"]).default("MONTHLY"),
   nextBillingDate: z.coerce.date(),
+  obligationType: z.enum(["DISCRETIONARY", "MANDATORY", "TAX"]).default("DISCRETIONARY"),
 });
 
 // Authentication Schemas
