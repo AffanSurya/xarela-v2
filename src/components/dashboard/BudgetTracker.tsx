@@ -55,9 +55,8 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
     .filter((t) => t.type === "EXPENSE")
     .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
 
-  const availableBudget = budgetLimit - lockedSavings;
-  const remainingBudget = availableBudget - monthlyExpense;
-  const progress = availableBudget > 0 ? (monthlyExpense / availableBudget) * 100 : 0;
+  const remainingBudget = budgetLimit - monthlyExpense;
+  const progress = budgetLimit > 0 ? (monthlyExpense / budgetLimit) * 100 : 0;
 
   // Determine colors based on budget thresholds
   let colorClass = "bg-emerald-500 text-emerald-400";
