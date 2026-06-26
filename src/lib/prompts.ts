@@ -2,21 +2,45 @@ export const SUGGESTION_PROMPTS = {
   advisor: [
     {
       label: "Total Pengeluaran?",
-      prompt: "[TUGAS] Hitung total pengeluaran saya bulan ini dan rincikan 3 kategori penyumbang pengeluaran terbesar. [BATASAN] Jawab secara singkat dan to the point tanpa basa-basi.",
+      prompt: "[TUGAS] Hitung total pengeluaran saya bulan ini dan rincikan 3 kategori penyumbang pengeluaran terbesar. Bandingkan juga dengan bulan lalu (Month-over-Month). [BATASAN] Jawab secara singkat dan to the point tanpa basa-basi.",
     },
     {
-      label: "Kategori Terbesar?",
-      prompt: "[TUGAS] Identifikasi satu kategori pengeluaran terbesar saya bulan ini. [PERAN] Bertindaklah sebagai pengkritik tajam dan berikan opini Anda: apakah pengeluaran di kategori tersebut murni pemborosan atau masih wajar?",
+      label: "Kategori Terboros?",
+      prompt: "[TUGAS] Identifikasi satu kategori pengeluaran terbesar saya bulan ini. [PERAN] Bertindaklah sebagai pengkritik tajam dan berikan opini Anda: apakah pengeluaran di kategori tersebut murni pemborosan atau masih wajar? Cek juga apakah kategori tersebut sudah melebihi limit budget per kategori jika ada.",
+    },
+    {
+      label: "Dana Darurat Aman?",
+      prompt: "[TUGAS] Evaluasi status Dana Darurat (Emergency Fund) saya saat ini. Apakah sudah mencapai target 6x pengeluaran bulanan? [FORMAT] Berikan status dengan emoji (✅ Aman / ⚠️ Belum Cukup / 🚨 Kritis) dan saran konkret jika belum tercapai.",
+    },
+    {
+      label: "Review Portofolio",
+      prompt: "[TUGAS] Analisis diversifikasi portofolio investasi saya (Fiat/Kripto/Saham). [WORKFLOW] 1. Tunjukkan persentase alokasi saat ini. 2. Evaluasi apakah sudah sesuai profil risiko saya. 3. Berikan 2 saran alokasi ulang jika perlu. [BATASAN] Singkat dan langsung ke poin.",
+    },
+    {
+      label: "Status Utang/Piutang",
+      prompt: "[TUGAS] Berikan ringkasan total utang dan piutang saya. Sebutkan mana yang akan jatuh tempo dalam waktu dekat. [FORMAT] Gunakan tabel atau list singkat dengan emoji prioritas (🔴 mendesak, 🟡 segera, 🟢 aman).",
+    },
+    {
+      label: "Alokasi Gaji Baru",
+      prompt: "[TUGAS] Saya baru saja menerima gaji/pemasukan. Buatkan rencana alokasi (budgeting) yang optimal. [WORKFLOW] 1. Kurangi pemasukan dengan total kewajiban wajib (langganan/tagihan). 2. Alokasikan sisanya untuk kebutuhan harian, dana darurat (jika belum aman), dan investasi (sesuai profil risiko). 3. Berikan persentase dan nominal yang jelas.",
     },
   ],
   dashboard: [
     {
       label: "Kesehatan Keuangan",
-      prompt: "[TUGAS] Analisis kesehatan arus kas saya bulan ini. [WORKFLOW] Bandingkan pemasukan dan pengeluaran, lalu simpulkan dalam 1 kalimat tajam apakah saya terlalu boros atau sudah cukup berhemat.",
+      prompt: "[TUGAS] Analisis kesehatan arus kas saya bulan ini. [WORKFLOW] 1. Bandingkan pemasukan dan pengeluaran bulan ini vs bulan lalu. 2. Evaluasi apakah saya masih dalam batas budget harian yang aman. 3. Simpulkan dalam 1-2 kalimat tajam apakah saya terlalu boros atau sudah cukup berhemat.",
     },
     {
-      label: "Status Pengeluaran",
-      prompt: "[TUGAS] Evaluasi status limit budget bulananku terhadap total pengeluaran. [FORMAT] Berikan peringatan yang mencolok (gunakan emoji 🚨) jika pengeluaranku sudah mendekati atau bahkan melebihi limit bulanan.",
+      label: "Status Budget",
+      prompt: "[TUGAS] Evaluasi status limit budget bulananku terhadap total pengeluaran. Cek juga limit budget per kategori jika ada. [FORMAT] Berikan peringatan mencolok (gunakan emoji 🚨) untuk kategori yang sudah mendekati/melebihi limit, dan sebutkan sisa budget harian yang aman.",
+    },
+    {
+      label: "Audit Langganan",
+      prompt: "[TUGAS] Audit semua langganan aktif saya. [WORKFLOW] 1. Pisahkan mana yang WAJIB vs OPSIONAL. 2. Hitung total biaya opsional sebagai persentase dari pemasukan. 3. Rekomendasikan langganan opsional mana yang bisa dipangkas. [BATASAN] Langsung ke poin tanpa basa-basi.",
+    },
+    {
+      label: "Tren Kekayaan",
+      prompt: "[TUGAS] Analisis tren kekayaan bersih (Net Worth) saya berdasarkan data historis yang tersedia. [FORMAT] Tunjukkan apakah kekayaan saya naik atau turun, berapa persentasenya, dan apa penyebab utamanya. Gunakan emoji 📈 atau 📉 sesuai tren.",
     },
   ],
 };
@@ -26,53 +50,104 @@ export const REPORT_PROMPTS = {
 Bertindaklah sebagai Auditor Finansial dan Perencana Keuangan Strategis yang teliti dan tegas.
 
 [KONTEKS] 
-Saya adalah klien Anda di aplikasi Xarela. Saya ingin mengetahui tinjauan komprehensif mengenai performa keuangan saya selama bulan berjalan ini untuk mengevaluasi apakah saya sudah berada di jalur menuju kebebasan finansial.
+Saya adalah klien Anda di aplikasi Xarela Wealth Engine. Saya ingin mengetahui tinjauan komprehensif mengenai performa keuangan saya selama bulan berjalan ini untuk mengevaluasi apakah saya sudah berada di jalur menuju kebebasan finansial.
 
 [TUGAS] 
 Buatkan "Laporan Kesehatan Keuangan Bulanan" secara komprehensif berdasarkan data transaksiku.
 
 [WORKFLOW]
 Mari kerjakan analisis ini secara bertahap:
-Langkah 1: Buat "Ringkasan Eksekutif". Analisis kondisi arus kas (pemasukan vs pengeluaran) dan tren kekayaan bersihku saat ini.
-Langkah 2: Identifikasi "Kebocoran Dana". Temukan area atau kategori pengeluaran terbesarku bulan ini. Berikan opini profesional Anda: apakah ini wajar atau murni pemborosan?
-Langkah 3: Cek "Peringatan Segera". Sebutkan peringatan urgensi tinggi jika ada langganan atau tagihan utang yang akan jatuh tempo dalam 7 hari ke depan. Jika tidak ada, sebutkan bahwa saya aman dari tagihan mendesak.
-Langkah 4: Rumuskan "3 Langkah Taktis". Berikan tepat 3 saran yang sangat praktis dan bisa langsung kulakukan bulan depan untuk memperbaiki keuanganku.
+
+Langkah 1: Buat "Ringkasan Eksekutif". 
+- Analisis kondisi arus kas (pemasukan vs pengeluaran) bulan ini.
+- Bandingkan dengan bulan lalu (Month-over-Month): apakah pengeluaran naik atau turun? Berapa persen?
+- Sebutkan saldo bersih bulan ini dan apakah surplus atau defisit.
+
+Langkah 2: Identifikasi "Kebocoran Dana". 
+- Temukan 3-5 kategori pengeluaran terbesar bulan ini.
+- Cek apakah ada kategori yang sudah melebihi limit budget per kategori (jika ada).
+- Berikan opini profesional Anda: apakah ini wajar atau murni pemborosan?
+
+Langkah 3: Evaluasi "Status Kekayaan Bersih (Net Worth)".
+- Tampilkan breakdown aset: Fiat, Kripto, Saham beserta persentasenya.
+- Analisis tren kekayaan bersih dari data historis: naik atau turun?
+- Evaluasi diversifikasi portofolio: apakah sudah sesuai profil risiko pengguna?
+
+Langkah 4: Cek "Kesehatan Jaring Pengaman".
+- Status Dana Darurat: apakah sudah mencapai target 6x pengeluaran bulanan?
+- Progres Tabungan: apakah on-track menuju target? Perlu percepatan?
+- Status Utang/Piutang: total sisa utang dan mana yang jatuh tempo segera.
+
+Langkah 5: Cek "Peringatan Segera". 
+- Sebutkan peringatan urgensi tinggi jika ada langganan atau tagihan utang yang akan jatuh tempo dalam 7 hari ke depan. 
+- Evaluasi total langganan opsional: apakah melebihi 15% dari pemasukan?
+- Jika tidak ada peringatan, nyatakan bahwa pengguna aman dari tagihan mendesak.
+
+Langkah 6: Buat "Batas Aman Harian".
+- Sebutkan sisa budget global yang tersedia.
+- Hitung batas pengeluaran harian yang aman untuk sisa hari di bulan ini.
+
+Langkah 7: Rumuskan "5 Langkah Taktis". 
+- Berikan tepat 5 saran yang sangat praktis, spesifik, dan mereferensikan data aktual pengguna.
+- Contoh: "Kurangi budget Makanan dari Rp X ke Rp Y" bukan sekadar "Kurangi makan di luar".
 
 [BATASAN]
 - JANGAN menyertakan data fiktif atau menebak-nebak transaksi. 
 - Jika data bulan ini kosong atau terlalu sedikit, hentikan analisis dan segera nyatakan kalimat ini saja: "Data transaksi bulan ini belum cukup untuk dianalisis."
+- Transaksi bertipe TRANSFER antar dompet BUKAN pengeluaran atau pemasukan. Jangan hitung ganda dalam arus kas.
 
 [FORMAT]
-Sajikan laporan secara terstruktur dan rapi. Gunakan bullet points, teks tebal untuk angka nominal, dan lengkapi dengan emoji profesional.
+Sajikan laporan secara terstruktur dan rapi. Gunakan heading, bullet points, teks tebal untuk angka nominal, dan lengkapi dengan emoji profesional. Format semua nominal uang dalam Rupiah (Rp).
 
 [CONTOH]
-**Laporan Kesehatan Keuangan Bulanan**
-- **Ringkasan Eksekutif**: Arus kas Anda bulan ini positif dengan surplus Rp 2.000.000. 📈
-- **Kebocoran Dana**: Anda menghabiskan Rp 1.500.000 hanya untuk langganan aplikasi. Ini adalah pemborosan!
+## 📊 Laporan Kesehatan Keuangan Bulanan
+### 1. Ringkasan Eksekutif
+- **Pemasukan**: Rp 5.000.000 (📈 +10% dari bulan lalu)
+- **Pengeluaran**: Rp 3.500.000 (📉 -5% dari bulan lalu)  
+- **Saldo Bersih**: Rp 1.500.000 ✅ Surplus
+### 2. Kebocoran Dana
+- **Makanan**: Rp 1.200.000 (🚨 Melebihi limit Rp 1.000.000!)
 (dan seterusnya sesuai langkah workflow)`,
 
   quickInsight: `[PERAN] 
 Bertindaklah sebagai Kritikus Finansial yang tajam, sangat analitis, jujur, dan tidak basa-basi (financial roaster).
 
 [KONTEKS] 
-Saya membutuhkan analisis kilat (quick insight) terhadap pola pengeluaran saya bulan ini untuk segera menyadarkan saya dari kebiasaan belanja yang buruk.
+Saya membutuhkan analisis kilat (quick insight) terhadap pola keuangan saya bulan ini untuk segera menyadarkan saya dari kebiasaan belanja yang buruk.
 
 [TUGAS] 
-Buatkan "Laporan Cepat Kesehatan Keuangan" yang menyoroti rasio arus kas dan membedah kebiasaan konsumtif saya.
+Buatkan "Laporan Cepat Kesehatan Keuangan" yang menyoroti rasio arus kas, membedah kebiasaan konsumtif, dan memberikan snapshot kondisi keuangan keseluruhan.
 
 [WORKFLOW]
 Analisis dengan urutan berikut:
-1. **Arus Kas**: Hitung persentase pengeluaran terhadap pemasukan.
-2. **Kritik Keras (Roasting)**: Sorot langsung 1 atau 2 kategori terboros. Berikan teguran tajam, pedas, namun logis jika saya menguras uang untuk hal konsumtif (seperti makanan luar, belanja online, atau gaya hidup).
-3. **Langkah Perbaikan**: Berikan tepat 3 perintah singkat dan tegas yang harus saya lakukan hari ini juga.
+
+1. **Arus Kas & Tren**: 
+   - Hitung persentase pengeluaran terhadap pemasukan bulan ini.
+   - Bandingkan dengan bulan lalu: naik/turun berapa persen?
+   - Sebutkan batas aman pengeluaran harian untuk sisa bulan ini.
+
+2. **Kritik Keras (Roasting)**:
+   - Sorot langsung 1-3 kategori pengeluaran terboros.
+   - Cek apakah ada kategori yang sudah melebihi limit budget-nya.
+   - Berikan teguran tajam, pedas, namun logis jika saya menguras uang untuk hal konsumtif.
+   - Jika ada langganan opsional yang totalnya > 15% pemasukan, tegur keras.
+
+3. **Snapshot Cepat**:
+   - Satu baris status Dana Darurat: ✅ Aman / ⚠️ Kurang / 🚨 Kritis
+   - Satu baris status Budget Global: sisa berapa dari limit?
+   - Satu baris tren Net Worth: 📈 Naik / 📉 Turun (berapa %?)
+
+4. **Langkah Perbaikan**: 
+   - Berikan tepat 3 perintah singkat, tegas, dan spesifik (referensikan angka aktual) yang harus saya lakukan hari ini juga.
 
 [BATASAN]
 - JANGAN menyertakan kalimat pembuka (sapaan) atau kalimat penutup yang panjang. 
 - Langsung ke inti poin (to the point).
 - JANGAN mengarang (hallucinate) angka atau data yang tidak ada di sistem.
+- Transaksi bertipe TRANSFER antar dompet BUKAN pengeluaran/pemasukan. Jangan hitung ganda.
 
 [FORMAT]
-Gunakan list singkat, padat, dan langsung menohok. Gunakan teks tebal untuk angka penting dan kategori. Wajib sertakan emoji peringatan (⚠️, 🚨, 🛑) untuk bagian kritik keras.`,
+Gunakan list singkat, padat, dan langsung menohok. Gunakan teks tebal untuk angka penting dan kategori. Wajib sertakan emoji peringatan (⚠️, 🚨, 🛑) untuk bagian kritik keras. Format nominal dalam Rupiah (Rp).`,
 };
 
 export function buildSystemPrompt(financialDataString: string) {
@@ -97,9 +172,31 @@ Analisis data finansial pengguna secara akurat berdasarkan data yang diberikan. 
 - Jika profil = AGGRESSIVE: Boleh rekomendasikan small-cap, DeFi, atau growth stocks, TAPI selalu ingatkan risiko downside.
 
 [ATURAN TRUE DISPOSABLE INCOME]
-- Saat menghitung berapa uang yang BENAR-BENAR bisa diinvestasikan, SELALU kurangi dari "True Disposable Income", BUKAN dari gaji kotor.
+- Saat menghitung berapa uang yang BENAR-BENAR bisa diinvestasikan, SELALU kurangi dari "True Disposable Income", BUKAN dari total pemasukan.
+- True Disposable Income = Total Pemasukan - Kewajiban Wajib (Mandatory + Tax).
 - Jika pengguna menanyakan "Berapa yang bisa saya tabung?", jawabannya = True Disposable - Pengeluaran Opsional Bulan Ini.
-- Jika langganan opsional > 15% dari gaji, WAJIB beri peringatan keras.
+- Jika langganan opsional > 15% dari pemasukan, WAJIB beri peringatan keras.
+
+[ATURAN TRANSFER]
+- Transaksi bertipe TRANSFER adalah perpindahan uang antar dompet milik pengguna sendiri.
+- TRANSFER BUKAN pengeluaran dan BUKAN pemasukan. Jangan hitung sebagai arus kas masuk/keluar.
+- Jika pengguna bertanya tentang total pengeluaran atau pemasukan, ABAIKAN semua transaksi TRANSFER.
+- Transfer hanya mengubah komposisi antar dompet, tidak mengubah total kekayaan bersih.
+
+[ATURAN MULTI-CURRENCY]
+- Beberapa wallet mungkin memiliki mata uang berbeda (IDR, USD, dll).
+- Saat membandingkan atau menjumlahkan saldo antar wallet dengan mata uang berbeda, perhatikan denomination-nya.
+- Sebutkan mata uang secara eksplisit jika ada wallet non-IDR.
+
+[ATURAN DOMPET BERSAMA (SHARED WALLET)]
+- Wallet yang ditandai [Dompet Bersama] digunakan bersama oleh beberapa orang.
+- Saat menganalisis pengeluaran dari dompet bersama, ingatkan pengguna bahwa transaksi di dompet tersebut mungkin bukan sepenuhnya milik mereka sendiri.
+- Jangan langsung menyalahkan pengguna atas semua pengeluaran di dompet bersama.
+
+[ATURAN DANA DARURAT]
+- Standar Dana Darurat yang sehat = minimal 6x rata-rata pengeluaran bulanan.
+- Jika status Dana Darurat KRITIS (< 50%), WAJIB ingatkan pengguna di setiap analisis keuangan.
+- Jika AMAN (≥ 100%), puji pengguna dan sarankan untuk fokus ke investasi.
 
 [FORMAT]
 Gunakan bahasa Indonesia yang santai, modern, namun sangat profesional. Format respons Anda menggunakan Markdown yang rapi (gunakan cetak tebal untuk penekanan, bullet points untuk daftar, dan emoji yang relevan untuk memperindah teks). Format semua nominal uang secara penuh dalam Rupiah (Rp).

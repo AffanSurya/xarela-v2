@@ -52,6 +52,7 @@ export default async function TransactionsPage(props: {
     id: string;
     amount: string;
     type: string;
+    transferFlow: string | null;
     description: string | null;
     date: Date;
     walletName: string | null;
@@ -83,6 +84,7 @@ export default async function TransactionsPage(props: {
         id: transactionsTable.id,
         amount: transactionsTable.amount,
         type: transactionsTable.type,
+        transferFlow: transactionsTable.transferFlow,
         description: transactionsTable.description,
         date: transactionsTable.date,
         walletName: walletsTable.name,
@@ -171,7 +173,7 @@ export default async function TransactionsPage(props: {
               </div>
               <div className="divide-y divide-white/5">
                 {transactions.map((tx) => {
-                  const isIncome = tx.type === "INCOME";
+                  const isIncome = tx.type === "INCOME" || (tx.type === "TRANSFER" && tx.transferFlow === "IN");
 
                   return (
                     <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group gap-4">
