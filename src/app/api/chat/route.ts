@@ -4,7 +4,7 @@ import {
   wallets, transactions, categories, users, subscriptions, 
   cryptoConnections, cryptoAssets, stockAssets, passiveIncome, 
   historicalNetWorth, savingsGoals, debts, categoryBudgets,
-  priceAlerts, walletShares
+  priceAlerts, walletShares, mutualFundAssets
 } from "@/db/schema";
 import { eq, desc, asc, and, gte, lte, sum, sql, or, isNull } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
@@ -51,7 +51,8 @@ export async function POST(req: Request) {
     categoriesData,
     priceAlertsData,
     sharedWalletsData,
-    lastMonthAggregates
+    lastMonthAggregates,
+    mutualFundsData
   ] = await Promise.all([
     db.select({
       id: wallets.id,
@@ -138,7 +139,9 @@ export async function POST(req: Request) {
         lte(transactions.date, new Date(new Date().getFullYear() - (new Date().getMonth() === 0 ? 1 : 0), new Date().getMonth() === 0 ? 11 : new Date().getMonth() - 1 + 1, 0))
       )
     )
-    .groupBy(transactions.type)
+    .groupBy(transactions.type),
+    
+    db.select().from(mutualFundAssets).where(eq(mutualFundAssets.userId, userId))
   ]);
 
   const userTransactions = userTransactionsRaw.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
@@ -161,11 +164,13 @@ export async function POST(req: Request) {
   const fiatNetWorth = userWallets.reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
   const cryptoNetWorth = cryptoAssetsData.reduce((sum, a) => sum + parseFloat(a.crypto_assets.fiatValue || "0"), 0);
   const stockNetWorth = stockAssetsData.reduce((sum, a) => sum + (parseFloat(a.shares || "0") * parseFloat(a.currentPrice || "0")), 0);
+  const mutualFundNetWorth = mutualFundsData.reduce((sum, a) => sum + (Number(a.totalUnits) * Number(a.currentNav)), 0);
   
-  const totalNetWorth = fiatNetWorth + cryptoNetWorth + stockNetWorth;
+  const totalNetWorth = fiatNetWorth + cryptoNetWorth + stockNetWorth + mutualFundNetWorth;
   const fiatPct = totalNetWorth > 0 ? ((fiatNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
   const cryptoPct = totalNetWorth > 0 ? ((cryptoNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
   const stockPct = totalNetWorth > 0 ? ((stockNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
+  const mutualFundPct = totalNetWorth > 0 ? ((mutualFundNetWorth / totalNetWorth) * 100).toFixed(1) : 0;
 
   // Compute Net Worth Trend
   let netWorthTrendStr = "Tidak ada data historis yang cukup.";
@@ -303,6 +308,24 @@ export async function POST(req: Request) {
     ? passiveIncomeData.map(p => `- [${new Date(p.date).toLocaleDateString("id-ID")}] ${p.assetName} (${p.type}): Rp ${Math.round(parseFloat(p.amount || "0")).toLocaleString("id-ID")} -> ${p.status}`).join("\n")
     : "Belum ada riwayat pendapatan pasif.";
 
+  const mutualFundsSummary = mutualFundsData.length > 0
+    ? mutualFundsData.map(a => {
+        const marketValue = Number(a.totalUnits) * Number(a.currentNav);
+        const pnl = marketValue - Number(a.totalInvested);
+        const pnlPct = Number(a.totalInvested) > 0
+          ? (pnl / Number(a.totalInvested) * 100).toFixed(2) : "0";
+        const typeLabels: Record<string, string> = {
+          PASAR_UANG: "RDPU", PENDAPATAN_TETAP: "RDPT",
+          CAMPURAN: "Campuran", SAHAM: "RD Saham", INDEX: "Index"
+        };
+        return `- ${a.fundName} (${typeLabels[a.fundType] || a.fundType}): ` +
+          `${a.totalUnits} unit × NAB Rp ${Number(a.currentNav).toLocaleString("id-ID")} = ` +
+          `Rp ${Math.round(marketValue).toLocaleString("id-ID")} | ` +
+          `PnL: ${pnl >= 0 ? '+' : ''}${pnlPct}% (Rp ${Math.round(pnl).toLocaleString("id-ID")}) | ` +
+          `Platform: ${a.platform}`;
+      }).join("\n")
+    : "Belum ada aset reksadana.";
+
   // New Data Summaries
   const regularSavings = savingsData.filter(s => s.goalType !== "SYSTEM");
   const systemSavings = savingsData.filter(s => s.goalType === "SYSTEM");
@@ -374,6 +397,7 @@ ${netWorthTrendStr}
   - 🔒 Dana Terkunci (Pensiun/Deposito): Rp ${Math.round(fiatNetWorth - liquidFiat).toLocaleString("id-ID")}
 - Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")} (${cryptoPct}%)
 - Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")} (${stockPct}%)
+- Reksadana: Rp ${Math.round(mutualFundNetWorth).toLocaleString("id-ID")} (${mutualFundPct}%)
 
 📈 Rekam Jejak Kekayaan (Maks 6 Bulan Terakhir):
 ${netWorthHistorySummary}
@@ -392,6 +416,9 @@ ${cryptoSummary}
 
 📈 Portofolio Saham:
 ${stockSummary}
+
+🏦 Portofolio Reksadana:
+${mutualFundsSummary}
 
 📅 Ringkasan Bulan Ini (${now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}):
 Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")} (Bulan lalu: Rp ${Math.round(lastMonthIncome).toLocaleString("id-ID")} | ${incomeMomPct > 0 ? '+' : ''}${incomeMomPct.toFixed(1)}%)

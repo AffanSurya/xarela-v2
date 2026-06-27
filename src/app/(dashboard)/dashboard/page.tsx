@@ -40,7 +40,8 @@ import {
   getCachedUserRecord, 
   getCachedHistoricalNetWorth, 
   getCachedCryptoSummary, 
-  getCachedStockSummary 
+  getCachedStockSummary,
+  getCachedMutualFundSummary
 } from "@/data/dashboard-cache";
 
 export const dynamic = "force-dynamic";
@@ -188,7 +189,7 @@ async function getConvertedBalance(userCurrency: string) {
 }
 
 async function OverviewSection({ userId, userCurrency, month, year }: { userId: string, userCurrency: string, month?: number, year?: number }) {
-  const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary, categoriesRes] = await Promise.all([
+  const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary, mutualFundSummary, categoriesRes] = await Promise.all([
     getConvertedBalance(userCurrency),
     getCachedDebts(),
     getCachedTransactions(month, year),
@@ -196,6 +197,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
     getCachedSavingsGoals(),
     getCachedCryptoSummary(userId),
     getCachedStockSummary(userId),
+    getCachedMutualFundSummary(userId),
     getCachedCategories(),
   ]);
 
@@ -218,6 +220,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
         convertedTotalBalance={currentBalance}
         cryptoTotal={cryptoSummary?.totalFiatValue || 0}
         stockTotal={stockSummary?.totalMarketValue || 0}
+        mutualFundTotal={mutualFundSummary?.totalMarketValue || 0}
       />
       
       <BentoCard className="flex flex-col justify-between min-h-[200px]">
@@ -243,7 +246,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
       
       <CategoryBudgetList userCurrency={userCurrency} />
       
-      <WealthOverviewCard fiatTotal={currentBalance} crypto={cryptoSummary} stocks={stockSummary} userCurrency={userCurrency} />
+      <WealthOverviewCard fiatTotal={currentBalance} crypto={cryptoSummary} stocks={stockSummary} mutualFunds={mutualFundSummary} userCurrency={userCurrency} />
     </>
   );
 }
