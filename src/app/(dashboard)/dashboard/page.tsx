@@ -241,7 +241,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
 
       <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
       
-      <CategoryBudgetList />
+      <CategoryBudgetList userCurrency={userCurrency} />
       
       <WealthOverviewCard fiatTotal={currentBalance} crypto={cryptoSummary} stocks={stockSummary} userCurrency={userCurrency} />
     </>

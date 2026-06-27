@@ -8,6 +8,8 @@ import * as LucideIcons from "lucide-react";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import Link from "next/link";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { formatCurrency } from "@/lib/format";
+import { PrivacyMask } from "@/components/shared/PrivacyMask";
 
 type BudgetData = {
   id: string;
@@ -18,7 +20,7 @@ type BudgetData = {
   spent: number;
 };
 
-export function CategoryBudgetList() {
+export function CategoryBudgetList({ userCurrency = "IDR" }: { userCurrency?: string }) {
   const { t } = useI18n();
   const [budgets, setBudgets] = useState<BudgetData[]>([]);
   const [loading, setLoading] = useState(true);
@@ -123,8 +125,11 @@ export function CategoryBudgetList() {
                       <AlertTriangle className={`h-3 w-3 ${isDanger ? 'text-rose-500' : 'text-amber-500'}`} />
                     )}
                     <span className={`text-xs font-bold ${textClass}`}>
-                      {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(b.spent)} 
-                      <span className="text-zinc-500 font-medium"> / {new Intl.NumberFormat('id-ID', { style: 'currency', currency: 'IDR', maximumFractionDigits: 0 }).format(limit)}</span>
+                      <PrivacyMask value={formatCurrency(b.spent, userCurrency)} />
+                      <span className="text-zinc-500 font-medium">
+                        {" / "}
+                        <PrivacyMask value={formatCurrency(limit, userCurrency)} />
+                      </span>
                     </span>
                   </div>
                 </div>
