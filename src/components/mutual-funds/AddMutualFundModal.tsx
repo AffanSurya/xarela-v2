@@ -126,7 +126,7 @@ export function AddMutualFundModal() {
           </div>
 
           <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-300">NAB/Unit Terkini</label>
+            <label className="text-sm font-medium text-zinc-300">NAB/Unit Terkini </label>
             <CurrencyInput name="currentNav" decimals placeholder="e.g. 1250.5432" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
           </div>
           
