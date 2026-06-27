@@ -7,7 +7,7 @@ import { getSavingsGoalsAction } from "@/actions/savings";
 import { getDebtsAction } from "@/actions/debt";
 import { getHistoricalNetWorthAction, ensureDailySnapshotAction } from "@/actions/wealth";
 import { db } from "@/db";
-import { users, cryptoConnections, cryptoAssets, stockAssets } from "@/db/schema";
+import { users, cryptoConnections, cryptoAssets, stockAssets, mutualFundAssets } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { auth } from "@/auth";
 
@@ -85,3 +85,16 @@ export const getCachedStockSummary = cache(async (userId: string) => {
     count: sAssets.length,
   };
 });
+
+export const getCachedMutualFundSummary = cache(async (userId: string) => {
+  const mfAssets = await db.select()
+    .from(mutualFundAssets)
+    .where(eq(mutualFundAssets.userId, userId));
+
+  return {
+    totalMarketValue: mfAssets.reduce((sum, a) => sum + Number(a.totalUnits) * Number(a.currentNav), 0),
+    totalInvested: mfAssets.reduce((sum, a) => sum + Number(a.totalInvested), 0),
+    count: mfAssets.length,
+  };
+});
+

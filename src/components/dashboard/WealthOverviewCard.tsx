@@ -3,7 +3,7 @@
 import React from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
-import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown } from "lucide-react";
+import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown, Landmark } from "lucide-react";
 import Link from "next/link";
 import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
@@ -12,6 +12,12 @@ import { useI18n } from "@/components/providers/I18nProvider";
 interface StockSummary {
   totalMarketValue: number;
   totalInvestment: number;
+  count: number;
+}
+
+interface MutualFundSummary {
+  totalMarketValue: number;
+  totalInvested: number;
   count: number;
 }
 
@@ -24,6 +30,7 @@ interface WealthOverviewCardProps {
   fiatTotal: number;
   crypto: CryptoSummary;
   stocks: StockSummary;
+  mutualFunds: MutualFundSummary;
   userCurrency?: string;
 }
 
@@ -31,14 +38,20 @@ export function WealthOverviewCard({
   fiatTotal,
   crypto,
   stocks,
+  mutualFunds,
   userCurrency = "IDR",
 }: WealthOverviewCardProps) {
   const { t } = useI18n();
   const { isPrivate } = usePrivacy();
-  const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue;
+  const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue + mutualFunds.totalMarketValue;
+  
   const stockPnL = stocks.totalMarketValue - stocks.totalInvestment;
   const stockPnLPct = stocks.totalInvestment > 0 ? (stockPnL / stocks.totalInvestment) * 100 : 0;
   const isStockProfit = stockPnL >= 0;
+
+  const mfPnL = mutualFunds.totalMarketValue - mutualFunds.totalInvested;
+  const mfPnLPct = mutualFunds.totalInvested > 0 ? (mfPnL / mutualFunds.totalInvested) * 100 : 0;
+  const isMfProfit = mfPnL >= 0;
 
   const pillars = [
     {
@@ -71,6 +84,17 @@ export function WealthOverviewCard({
       badge: stocks.count > 0 ? `${stocks.count} tickers` : null,
       pnl: stocks.totalInvestment > 0 ? { value: stockPnL, pct: stockPnLPct, isProfit: isStockProfit } : null,
     },
+    {
+      label: "Reksadana",
+      icon: <Landmark className="h-4 w-4" />,
+      value: mutualFunds.totalMarketValue,
+      color: "text-teal-400",
+      bgColor: "bg-teal-500/10 border-teal-500/20",
+      iconBg: "bg-teal-500/15",
+      href: "/dashboard/mutual-funds",
+      badge: mutualFunds.count > 0 ? `${mutualFunds.count} produk` : null,
+      pnl: mutualFunds.totalInvested > 0 ? { value: mfPnL, pct: mfPnLPct, isProfit: isMfProfit } : null,
+    },
   ];
 
   return (
@@ -98,8 +122,8 @@ export function WealthOverviewCard({
         </div>
       </div>
 
-      {/* 3-Column Pillars */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-4">
+      {/* Pillars */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 mt-4">
         {pillars.map((pillar) => (
           <Link
             key={pillar.label}

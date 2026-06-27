@@ -219,12 +219,55 @@ export const stockAssets = pgTable("stock_assets", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const mutualFundTypeEnum = pgEnum("mutual_fund_type", [
+  "PASAR_UANG",
+  "PENDAPATAN_TETAP",
+  "CAMPURAN",
+  "SAHAM",
+  "INDEX",
+]);
+
+export const mutualFundAssets = pgTable("mutual_fund_assets", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  fundName: text("fund_name").notNull(),
+  managerName: text("manager_name"),
+  fundType: mutualFundTypeEnum("fund_type").notNull(),
+  platform: text("platform").default("Bibit"),
+  totalUnits: numeric("total_units", { precision: 20, scale: 4 }).default("0").notNull(),
+  totalInvested: numeric("total_invested", { precision: 20, scale: 2 }).default("0").notNull(),
+  currentNav: numeric("current_nav", { precision: 20, scale: 4 }).default("0").notNull(),
+  navDate: timestamp("nav_date", { mode: "date" }),
+  currency: text("currency").default("IDR").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at").defaultNow().notNull(),
+});
+
+export const mutualFundTransactionTypeEnum = pgEnum("mutual_fund_transaction_type", ["BUY", "SELL"]);
+
+export const mutualFundTransactions = pgTable("mutual_fund_transactions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  assetId: text("asset_id")
+    .notNull()
+    .references(() => mutualFundAssets.id, { onDelete: "cascade" }),
+  type: mutualFundTransactionTypeEnum("type").notNull(),
+  units: numeric("units", { precision: 20, scale: 4 }).notNull(),
+  pricePerUnit: numeric("price_per_unit", { precision: 20, scale: 4 }).notNull(),
+  feeAmount: numeric("fee_amount", { precision: 20, scale: 2 }).default("0").notNull(),
+  totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  date: timestamp("date", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const historicalNetWorth = pgTable("historical_net_worth", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
   fiatTotal: numeric("fiat_total", { precision: 20, scale: 2 }).default("0").notNull(),
   cryptoTotal: numeric("crypto_total", { precision: 20, scale: 2 }).default("0").notNull(),
   stockTotal: numeric("stock_total", { precision: 20, scale: 2 }).default("0").notNull(),
+  mutualFundTotal: numeric("mutual_fund_total", { precision: 20, scale: 2 }).default("0").notNull(),
   grandTotal: numeric("grand_total", { precision: 20, scale: 2 }).default("0").notNull(),
   date: timestamp("date", { mode: "date" }).defaultNow().notNull(),
 });
@@ -292,7 +335,7 @@ export const debts = pgTable("debts", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const assetTypeEnum = pgEnum("asset_type", ["CRYPTO", "STOCK"]);
+export const assetTypeEnum = pgEnum("asset_type", ["CRYPTO", "STOCK", "MUTUAL_FUND"]);
 export const alertConditionEnum = pgEnum("alert_condition", ["ABOVE", "BELOW"]);
 
 export const priceAlerts = pgTable("price_alerts", {

@@ -1,0 +1,281 @@
+"use server";
+
+import { auth } from "@/auth";
+import { db } from "@/db";
+import { mutualFundAssets, mutualFundTransactions } from "@/db/schema";
+import { eq, and, sql } from "drizzle-orm";
+import { revalidatePath } from "next/cache";
+import { z } from "zod";
+
+export type ActionResponse<T> =
+  | { success: true; data?: T }
+  | { success: false; error: { code: string; message: string; fields?: Record<string, string> } };
+
+function getErrorMessage(err: unknown): string {
+  return err instanceof Error ? err.message : "An unexpected error occurred.";
+}
+
+const AddMutualFundSchema = z.object({
+  fundName: z.string().min(1, "Nama produk wajib diisi"),
+  managerName: z.string().optional(),
+  fundType: z.enum(["PASAR_UANG", "PENDAPATAN_TETAP", "CAMPURAN", "SAHAM", "INDEX"]),
+  platform: z.string().default("Bibit"),
+  totalUnits: z.coerce.number().positive("Unit harus lebih dari 0"),
+  totalInvested: z.coerce.number().positive("Investasi harus lebih dari 0"),
+  currentNav: z.coerce.number().positive("NAB harus lebih dari 0"),
+});
+
+const UpdateMutualFundSchema = z.object({
+  id: z.string(),
+  totalUnits: z.coerce.number().positive("Unit harus lebih dari 0"),
+  totalInvested: z.coerce.number().positive("Investasi harus lebih dari 0"),
+  currentNav: z.coerce.number().positive("NAB harus lebih dari 0"),
+});
+
+export async function addMutualFundAction(
+  rawData: z.infer<typeof AddMutualFundSchema>
+): Promise<ActionResponse<typeof mutualFundAssets.$inferSelect>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    const parsed = AddMutualFundSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    const mf = await db.transaction(async (tx) => {
+      const [newMf] = await tx
+        .insert(mutualFundAssets)
+        .values({
+          userId: session.user.id,
+          fundName: parsed.data.fundName,
+          managerName: parsed.data.managerName || null,
+          fundType: parsed.data.fundType,
+          platform: parsed.data.platform,
+          totalUnits: parsed.data.totalUnits.toString(),
+          totalInvested: parsed.data.totalInvested.toString(),
+          currentNav: parsed.data.currentNav.toString(),
+          navDate: new Date(),
+        })
+        .returning();
+
+      if (parsed.data.totalUnits > 0 && parsed.data.totalInvested > 0) {
+        // Create initial BUY transaction
+        await tx.insert(mutualFundTransactions).values({
+          assetId: newMf.id,
+          type: "BUY",
+          units: parsed.data.totalUnits.toString(),
+          pricePerUnit: (parsed.data.totalInvested / parsed.data.totalUnits).toString(),
+          totalAmount: parsed.data.totalInvested.toString(),
+          feeAmount: "0",
+          date: new Date(),
+        });
+      }
+
+      return newMf;
+    });
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true, data: mf };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function updateMutualFundAction(
+  rawData: z.infer<typeof UpdateMutualFundSchema>
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    const parsed = UpdateMutualFundSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    await db
+      .update(mutualFundAssets)
+      .set({
+        totalUnits: parsed.data.totalUnits.toString(),
+        totalInvested: parsed.data.totalInvested.toString(),
+        currentNav: parsed.data.currentNav.toString(),
+        navDate: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(mutualFundAssets.id, parsed.data.id), eq(mutualFundAssets.userId, session.user.id)));
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function removeMutualFundAction(id: string): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    await db
+      .delete(mutualFundAssets)
+      .where(and(eq(mutualFundAssets.id, id), eq(mutualFundAssets.userId, session.user.id)));
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function updateNavAction(id: string, newNav: number): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    if (newNav <= 0) {
+        return { success: false, error: { code: "VALIDATION_ERROR", message: "NAV must be positive" } };
+    }
+
+    await db
+      .update(mutualFundAssets)
+      .set({
+        currentNav: newNav.toString(),
+        navDate: new Date(),
+        updatedAt: new Date(),
+      })
+      .where(and(eq(mutualFundAssets.id, id), eq(mutualFundAssets.userId, session.user.id)));
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function bulkUpdateNavAction(
+  updates: { id: string; nav: number }[]
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    await db.transaction(async (tx) => {
+      for (const update of updates) {
+        if (update.nav > 0) {
+            await tx
+            .update(mutualFundAssets)
+            .set({
+                currentNav: update.nav.toString(),
+                navDate: new Date(),
+                updatedAt: new Date(),
+            })
+            .where(and(eq(mutualFundAssets.id, update.id), eq(mutualFundAssets.userId, session.user.id)));
+        }
+      }
+    });
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+const MutualFundTransactionSchema = z.object({
+  assetId: z.string(),
+  type: z.enum(["BUY", "SELL"]),
+  units: z.coerce.number().positive("Unit harus lebih dari 0"),
+  pricePerUnit: z.coerce.number().positive("Harga per unit harus lebih dari 0"),
+  feeAmount: z.coerce.number().min(0, "Biaya admin tidak boleh negatif").default(0),
+  date: z.coerce.date(),
+});
+
+export async function addMutualFundTransactionAction(
+  rawData: z.infer<typeof MutualFundTransactionSchema>
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    const parsed = MutualFundTransactionSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    const { assetId, type, units, pricePerUnit, feeAmount, date } = parsed.data;
+    const totalAmount = units * pricePerUnit;
+
+    await db.transaction(async (tx) => {
+      // 1. Verify asset belongs to user
+      const asset = await tx.query.mutualFundAssets.findFirst({
+        where: and(eq(mutualFundAssets.id, assetId), eq(mutualFundAssets.userId, session.user.id)),
+      });
+
+      if (!asset) {
+        throw new Error("Reksadana tidak ditemukan");
+      }
+
+      if (type === "SELL" && Number(asset.totalUnits) < units) {
+        throw new Error("Unit yang dijual melebihi saldo yang dimiliki");
+      }
+
+      // 2. Insert transaction
+      await tx.insert(mutualFundTransactions).values({
+        assetId,
+        type,
+        units: units.toString(),
+        pricePerUnit: pricePerUnit.toString(),
+        feeAmount: feeAmount.toString(),
+        totalAmount: totalAmount.toString(),
+        date,
+      });
+
+      // 3. Update asset totals
+      const currentUnits = Number(asset.totalUnits);
+      const currentInvested = Number(asset.totalInvested);
+
+      let newUnits = currentUnits;
+      let newInvested = currentInvested;
+
+      if (type === "BUY") {
+        newUnits = currentUnits + units;
+        newInvested = currentInvested + totalAmount;
+      } else if (type === "SELL") {
+        newUnits = currentUnits - units;
+        
+        if (newUnits <= 0) {
+          // Complete exit
+          newUnits = 0;
+          newInvested = 0;
+        } else {
+          // Proportional reduction
+          const avgCost = currentInvested / currentUnits;
+          newInvested = currentInvested - (avgCost * units);
+          if (newInvested < 0) newInvested = 0;
+        }
+      }
+
+      await tx
+        .update(mutualFundAssets)
+        .set({
+          totalUnits: newUnits.toString(),
+          totalInvested: newInvested.toString(),
+          updatedAt: new Date(),
+        })
+        .where(eq(mutualFundAssets.id, assetId));
+    });
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}

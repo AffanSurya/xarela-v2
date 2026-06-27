@@ -46,6 +46,7 @@ interface BalanceCardProps {
   convertedTotalBalance?: number;
   cryptoTotal?: number;
   stockTotal?: number;
+  mutualFundTotal?: number;
 }
 
 export function BalanceCard({ 
@@ -54,7 +55,8 @@ export function BalanceCard({
   userCurrency = "IDR", 
   convertedTotalBalance = 0,
   cryptoTotal = 0,
-  stockTotal = 0
+  stockTotal = 0,
+  mutualFundTotal = 0
 }: BalanceCardProps) {
   const { t } = useI18n();
   const { isPrivate } = usePrivacy();
@@ -83,7 +85,7 @@ export function BalanceCard({
   const totalReceivable = activeDebts.filter(d => d.type === "RECEIVABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
   const totalPayable = activeDebts.filter(d => d.type === "PAYABLE").reduce((sum, d) => sum + Number(d.remainingAmount), 0);
 
-  const totalNetWorth = optTotalWalletBalance + totalReceivable - totalPayable + cryptoTotal + stockTotal;
+  const totalNetWorth = optTotalWalletBalance + totalReceivable - totalPayable + cryptoTotal + stockTotal + mutualFundTotal;
 
   const handleAdjustBalance = async (e: React.FormEvent) => {
     e.preventDefault();

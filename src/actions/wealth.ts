@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { historicalNetWorth, passiveIncome, wallets, cryptoConnections, cryptoAssets, stockAssets, users } from "@/db/schema";
+import { historicalNetWorth, passiveIncome, wallets, cryptoConnections, cryptoAssets, stockAssets, mutualFundAssets, users } from "@/db/schema";
 import { eq, desc, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -97,13 +97,20 @@ export async function captureSnapshotAction(): Promise<ActionResponse<boolean>> 
     const sAssets = await db.select().from(stockAssets).where(eq(stockAssets.userId, userId));
     const stockTotal = sAssets.reduce((sum, a) => sum + (Number(a.shares) * Number(a.currentPrice)), 0);
 
-    const grandTotal = fiatTotal + cryptoTotal + stockTotal;
+    const mfAssets = await db.select()
+      .from(mutualFundAssets)
+      .where(eq(mutualFundAssets.userId, userId));
+    const mutualFundTotal = mfAssets.reduce((sum, a) =>
+      sum + Number(a.totalUnits) * Number(a.currentNav), 0);
+
+    const grandTotal = fiatTotal + cryptoTotal + stockTotal + mutualFundTotal;
 
     await db.insert(historicalNetWorth).values({
       userId,
       fiatTotal: fiatTotal.toString(),
       cryptoTotal: cryptoTotal.toString(),
       stockTotal: stockTotal.toString(),
+      mutualFundTotal: mutualFundTotal.toString(),
       grandTotal: grandTotal.toString(),
     });
 
