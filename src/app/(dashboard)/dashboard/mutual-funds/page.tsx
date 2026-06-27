@@ -4,8 +4,10 @@ import { mutualFundAssets } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AddMutualFundModal } from "@/components/mutual-funds/AddMutualFundModal";
+import { ImportCsvModal } from "@/components/mutual-funds/ImportCsvModal";
 import { UpdateNavModal } from "@/components/mutual-funds/UpdateNavModal";
 import { RemoveMutualFundButton } from "@/components/mutual-funds/RemoveMutualFundButton";
+import { MutualFundTransactionModal } from "@/components/mutual-funds/MutualFundTransactionModal";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase, Landmark } from "lucide-react";
@@ -66,6 +68,7 @@ export default async function MutualFundsPage() {
           </p>
         </div>
         <div className="flex items-center gap-3">
+          <ImportCsvModal />
           <AddMutualFundModal />
         </div>
       </div>
@@ -158,7 +161,8 @@ export default async function MutualFundsPage() {
                       </div>
                     </div>
                     
-                    <div className="flex items-center">
+                    <div className="flex items-center gap-2">
+                      <MutualFundTransactionModal assetId={asset.id} fundName={asset.fundName} />
                       <UpdateNavModal 
                         id={asset.id} 
                         fundName={asset.fundName} 

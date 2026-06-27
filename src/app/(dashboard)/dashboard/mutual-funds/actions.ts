@@ -2,8 +2,8 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { mutualFundAssets } from "@/db/schema";
-import { eq, and } from "drizzle-orm";
+import { mutualFundAssets, mutualFundTransactions } from "@/db/schema";
+import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 
@@ -44,20 +44,37 @@ export async function addMutualFundAction(
       return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
     }
 
-    const [mf] = await db
-      .insert(mutualFundAssets)
-      .values({
-        userId: session.user.id,
-        fundName: parsed.data.fundName,
-        managerName: parsed.data.managerName || null,
-        fundType: parsed.data.fundType,
-        platform: parsed.data.platform,
-        totalUnits: parsed.data.totalUnits.toString(),
-        totalInvested: parsed.data.totalInvested.toString(),
-        currentNav: parsed.data.currentNav.toString(),
-        navDate: new Date(), // Set nav date to now initially
-      })
-      .returning();
+    const mf = await db.transaction(async (tx) => {
+      const [newMf] = await tx
+        .insert(mutualFundAssets)
+        .values({
+          userId: session.user.id,
+          fundName: parsed.data.fundName,
+          managerName: parsed.data.managerName || null,
+          fundType: parsed.data.fundType,
+          platform: parsed.data.platform,
+          totalUnits: parsed.data.totalUnits.toString(),
+          totalInvested: parsed.data.totalInvested.toString(),
+          currentNav: parsed.data.currentNav.toString(),
+          navDate: new Date(),
+        })
+        .returning();
+
+      if (parsed.data.totalUnits > 0 && parsed.data.totalInvested > 0) {
+        // Create initial BUY transaction
+        await tx.insert(mutualFundTransactions).values({
+          assetId: newMf.id,
+          type: "BUY",
+          units: parsed.data.totalUnits.toString(),
+          pricePerUnit: (parsed.data.totalInvested / parsed.data.totalUnits).toString(),
+          totalAmount: parsed.data.totalInvested.toString(),
+          feeAmount: "0",
+          date: new Date(),
+        });
+      }
+
+      return newMf;
+    });
 
     revalidatePath("/dashboard/mutual-funds");
     revalidatePath("/dashboard");
@@ -161,6 +178,98 @@ export async function bulkUpdateNavAction(
             .where(and(eq(mutualFundAssets.id, update.id), eq(mutualFundAssets.userId, session.user.id)));
         }
       }
+    });
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+const MutualFundTransactionSchema = z.object({
+  assetId: z.string(),
+  type: z.enum(["BUY", "SELL"]),
+  units: z.coerce.number().positive("Unit harus lebih dari 0"),
+  pricePerUnit: z.coerce.number().positive("Harga per unit harus lebih dari 0"),
+  feeAmount: z.coerce.number().min(0, "Biaya admin tidak boleh negatif").default(0),
+  date: z.coerce.date(),
+});
+
+export async function addMutualFundTransactionAction(
+  rawData: z.infer<typeof MutualFundTransactionSchema>
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    const parsed = MutualFundTransactionSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    const { assetId, type, units, pricePerUnit, feeAmount, date } = parsed.data;
+    const totalAmount = units * pricePerUnit;
+
+    await db.transaction(async (tx) => {
+      // 1. Verify asset belongs to user
+      const asset = await tx.query.mutualFundAssets.findFirst({
+        where: and(eq(mutualFundAssets.id, assetId), eq(mutualFundAssets.userId, session.user.id)),
+      });
+
+      if (!asset) {
+        throw new Error("Reksadana tidak ditemukan");
+      }
+
+      if (type === "SELL" && Number(asset.totalUnits) < units) {
+        throw new Error("Unit yang dijual melebihi saldo yang dimiliki");
+      }
+
+      // 2. Insert transaction
+      await tx.insert(mutualFundTransactions).values({
+        assetId,
+        type,
+        units: units.toString(),
+        pricePerUnit: pricePerUnit.toString(),
+        feeAmount: feeAmount.toString(),
+        totalAmount: totalAmount.toString(),
+        date,
+      });
+
+      // 3. Update asset totals
+      const currentUnits = Number(asset.totalUnits);
+      const currentInvested = Number(asset.totalInvested);
+
+      let newUnits = currentUnits;
+      let newInvested = currentInvested;
+
+      if (type === "BUY") {
+        newUnits = currentUnits + units;
+        newInvested = currentInvested + totalAmount;
+      } else if (type === "SELL") {
+        newUnits = currentUnits - units;
+        
+        if (newUnits <= 0) {
+          // Complete exit
+          newUnits = 0;
+          newInvested = 0;
+        } else {
+          // Proportional reduction
+          const avgCost = currentInvested / currentUnits;
+          newInvested = currentInvested - (avgCost * units);
+          if (newInvested < 0) newInvested = 0;
+        }
+      }
+
+      await tx
+        .update(mutualFundAssets)
+        .set({
+          totalUnits: newUnits.toString(),
+          totalInvested: newInvested.toString(),
+          updatedAt: new Date(),
+        })
+        .where(eq(mutualFundAssets.id, assetId));
     });
 
     revalidatePath("/dashboard/mutual-funds");

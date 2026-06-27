@@ -245,6 +245,22 @@ export const mutualFundAssets = pgTable("mutual_fund_assets", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
+export const mutualFundTransactionTypeEnum = pgEnum("mutual_fund_transaction_type", ["BUY", "SELL"]);
+
+export const mutualFundTransactions = pgTable("mutual_fund_transactions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  assetId: text("asset_id")
+    .notNull()
+    .references(() => mutualFundAssets.id, { onDelete: "cascade" }),
+  type: mutualFundTransactionTypeEnum("type").notNull(),
+  units: numeric("units", { precision: 20, scale: 4 }).notNull(),
+  pricePerUnit: numeric("price_per_unit", { precision: 20, scale: 4 }).notNull(),
+  feeAmount: numeric("fee_amount", { precision: 20, scale: 2 }).default("0").notNull(),
+  totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  date: timestamp("date", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const historicalNetWorth = pgTable("historical_net_worth", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   userId: text("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
