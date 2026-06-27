@@ -79,7 +79,7 @@ export async function syncEmergencyFundAction() {
       // Create new SYSTEM goal
       await db.insert(savingsGoals).values({
         userId,
-        name: encryptDeterministic("🆘 Emergency Fund"),
+        name: "🆘 Emergency Fund",
         targetAmount: targetEmergencyFund.toString(),
         currentAmount: currentEmergencyFund.toString(),
         goalType: "SYSTEM",

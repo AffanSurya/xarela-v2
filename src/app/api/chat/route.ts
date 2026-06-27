@@ -6,7 +6,7 @@ import {
   historicalNetWorth, savingsGoals, debts, categoryBudgets,
   priceAlerts, walletShares
 } from "@/db/schema";
-import { eq, desc, and, gte, lte, sum, sql, or, isNull } from "drizzle-orm";
+import { eq, desc, asc, and, gte, lte, sum, sql, or, isNull } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
 import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
@@ -96,9 +96,11 @@ export async function POST(req: Request) {
       linkedWalletId: savingsGoals.linkedWalletId,
       walletBalance: wallets.balance,
       goalType: savingsGoals.goalType,
+      priority: savingsGoals.priority,
     }).from(savingsGoals)
       .leftJoin(wallets, eq(savingsGoals.linkedWalletId, wallets.id))
-      .where(eq(savingsGoals.userId, userId)),
+      .where(eq(savingsGoals.userId, userId))
+      .orderBy(asc(savingsGoals.priority)),
     
     db.select().from(debts).where(eq(debts.userId, userId)),
     
@@ -142,7 +144,7 @@ export async function POST(req: Request) {
   const userTransactions = userTransactionsRaw.map(t => ({ ...t, description: t.description ? decryptDeterministic(t.description) : null }));
   const savingsData = savingsDataRaw.map(s => {
     const actualAmount = s.linkedWalletId && s.walletBalance !== null ? s.walletBalance : s.currentAmount;
-    return { ...s, currentAmount: actualAmount, name: decryptDeterministic(s.name) };
+    return { ...s, currentAmount: actualAmount };
   });
   const debtsData = debtsDataRaw.map(d => ({ ...d, name: decryptDeterministic(d.name) }));
 
@@ -306,9 +308,9 @@ export async function POST(req: Request) {
   const systemSavings = savingsData.filter(s => s.goalType === "SYSTEM");
 
   const savingsSummary = regularSavings.length > 0
-    ? regularSavings.map(s => {
+    ? regularSavings.map((s, index) => {
         const pct = Math.round((parseFloat(s.currentAmount || "0") / parseFloat(s.targetAmount || "1")) * 100);
-        return `- ${s.name}: Terkumpul Rp ${Math.round(parseFloat(s.currentAmount || "0")).toLocaleString("id-ID")} dari target Rp ${Math.round(parseFloat(s.targetAmount || "0")).toLocaleString("id-ID")} (${pct}%) - Target: ${s.targetDate ? new Date(s.targetDate).toLocaleDateString("id-ID") : 'Tidak ada'}`;
+        return `- [Prioritas ${index + 1}] ${s.name}: Terkumpul Rp ${Math.round(parseFloat(s.currentAmount || "0")).toLocaleString("id-ID")} dari target Rp ${Math.round(parseFloat(s.targetAmount || "0")).toLocaleString("id-ID")} (${pct}%) - Target: ${s.targetDate ? new Date(s.targetDate).toLocaleDateString("id-ID") : 'Tidak ada'}`;
       }).join("\n")
     : "Belum ada target tabungan.";
 

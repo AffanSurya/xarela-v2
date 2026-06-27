@@ -56,7 +56,6 @@ export async function getSavingsGoalsAction() {
       const actualAmount = g.linkedWalletId && g.walletBalance !== null ? g.walletBalance : g.currentAmount;
       return { 
         ...g, 
-        name: decryptDeterministic(g.name),
         currentAmount: actualAmount
       };
     });
@@ -93,7 +92,7 @@ export async function createSavingsGoalAction(
       .insert(savingsGoals)
       .values({
         userId: session.user.id,
-        name: encryptDeterministic(parsed.data.name),
+        name: parsed.data.name,
         targetAmount: parsed.data.targetAmount.toString(),
         currentAmount: parsed.data.currentAmount.toString(),
         color: parsed.data.color || "blue",
