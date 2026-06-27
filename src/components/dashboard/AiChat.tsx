@@ -13,6 +13,7 @@ import {
   User,
   Bot,
   Loader2,
+  Download,
 } from "lucide-react";
 import { SUGGESTION_PROMPTS } from "@/lib/prompts";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -78,6 +79,33 @@ export function AiChat() {
     setMessages([]);
   };
 
+  const exportChat = () => {
+    if (messages.length === 0) return;
+    
+    let content = "# Xarela AI Chat Export\n\n";
+    messages.forEach((m) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const parts = m.parts as any[];
+      const textParts = parts?.filter((p) => p.type === "text" || p.type === "reasoning") || [];
+      const textContent = textParts.map((p) => p.text).join("\n");
+      
+      if (!textContent) return;
+      
+      const role = m.role === "user" ? "Anda" : "Xarela AI";
+      content += `### ${role}\n${textContent}\n\n`;
+    });
+
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `xarela-chat-${new Date().toISOString().split("T")[0]}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <BentoCard className="flex flex-col h-[600px] xl:h-[calc(100vh-100px)] xl:max-h-[850px] w-full">
       {/* Header */}
@@ -101,15 +129,28 @@ export function AiChat() {
             ))}
           </select>
           {messages.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearChat}
-              className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
-            >
-              <Trash2 className="h-3 w-3" />
-              {t("common.clear") || "Clear"}
-            </Button>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={exportChat}
+                className="h-7 text-[10px] text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors rounded-lg flex items-center gap-1.5"
+                title="Export chat to text file"
+              >
+                <Download className="h-3 w-3" />
+                {t("common.export") || "Export"}
+              </Button>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearChat}
+                className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
+                title="Clear chat history"
+              >
+                <Trash2 className="h-3 w-3" />
+                {t("common.clear") || "Clear"}
+              </Button>
+            </div>
           )}
         </div>
       </div>

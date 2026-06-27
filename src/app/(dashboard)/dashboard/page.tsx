@@ -211,7 +211,14 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
 
   return (
     <>
-      <BalanceCard wallets={wallets} debts={debts} userCurrency={userCurrency} convertedTotalBalance={currentBalance} />
+      <BalanceCard 
+        wallets={wallets} 
+        debts={debts} 
+        userCurrency={userCurrency} 
+        convertedTotalBalance={currentBalance}
+        cryptoTotal={cryptoSummary?.totalFiatValue || 0}
+        stockTotal={stockSummary?.totalMarketValue || 0}
+      />
       
       <BentoCard className="flex flex-col justify-between min-h-[200px]">
         <div className="space-y-2">
