@@ -11,6 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { createCategoryAction } from "@/actions/category";
+import { IconPicker } from "@/components/shared/IconPicker";
 
 export function CreateCategoryModal({ children }: { children?: React.ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -103,13 +104,10 @@ export function CreateCategoryModal({ children }: { children?: React.ReactNode }
                 Browse Icons ↗
               </a>
             </div>
-            <input
-              type="text"
-              placeholder="e.g. 🛒, 🍔, ShoppingCart, globe"
+            <IconPicker
               value={icon}
-              onChange={(e) => setIcon(e.target.value)}
+              onChange={setIcon}
               disabled={isPending}
-              className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500/50 transition-all placeholder:text-zinc-700"
             />
           </div>
 

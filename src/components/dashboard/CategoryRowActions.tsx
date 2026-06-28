@@ -19,6 +19,7 @@ import {
 import { updateCategoryAction, deleteCategoryAction } from "@/actions/category";
 import { setCategoryBudgetAction } from "@/actions/category-budget";
 import { CurrencyInput } from "@/components/ui/currency-input";
+import { IconPicker } from "@/components/shared/IconPicker";
 
 interface CategoryRowActionsProps {
   categoryId: string;
@@ -153,12 +154,9 @@ export function CategoryRowActions({ categoryId, categoryName, categoryIcon, cat
                   Browse Icons ↗
                 </a>
               </div>
-              <input
-                type="text"
-                placeholder="e.g. 🛒, ShoppingCart"
-                className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500/50"
+              <IconPicker
                 value={newIcon}
-                onChange={(e) => setNewIcon(e.target.value)}
+                onChange={setNewIcon}
                 disabled={isPending}
               />
             </div>
