@@ -4,7 +4,6 @@ import React, { useEffect, useState } from "react";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { getCategoryBudgetsAction } from "@/actions/category-budget";
 import { Target, ArrowRight, AlertTriangle } from "lucide-react";
-import * as LucideIcons from "lucide-react";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
 import Link from "next/link";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -79,14 +78,14 @@ export function CategoryBudgetList({ userCurrency = "IDR" }: { userCurrency?: st
   return (
     <BentoCard className="col-span-1 p-6 border-white/5 flex flex-col justify-between">
       <div>
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex flex-wrap items-center justify-between mb-5 gap-2">
           <div className="flex items-center gap-2">
-            <div className="p-2 rounded-xl bg-blue-500/10 border border-blue-500/20">
-              <Target className="h-5 w-5 text-blue-400" />
+            <div className="p-1.5 rounded-xl bg-blue-500/10 border border-blue-500/20 shrink-0">
+              <Target className="h-4 w-4 text-blue-400" />
             </div>
-            <h2 className="text-lg font-bold text-zinc-100">{t("dashboard.category_budget.title") || "Category Budgets"}</h2>
+            <h2 className="text-base font-bold text-zinc-100 leading-tight">{t("dashboard.category_budget.title") || "Category Budgets"}</h2>
           </div>
-          <Link href="/dashboard/settings/categories" className="text-xs font-semibold text-zinc-400 hover:text-zinc-100 flex items-center gap-1 transition-colors">
+          <Link href="/dashboard/settings/categories" className="text-[11px] font-semibold text-zinc-400 hover:text-zinc-100 flex items-center gap-1 transition-colors shrink-0">
             {t("common.view_all") || "View All"}
             <ArrowRight className="h-3 w-3" />
           </Link>
@@ -115,12 +114,12 @@ export function CategoryBudgetList({ userCurrency = "IDR" }: { userCurrency?: st
 
             return (
               <div key={b.id} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <CategoryIcon icon={b.categoryIcon} className="h-4 w-4 text-zinc-400" />
-                    <span className="text-sm font-semibold text-zinc-300">{b.categoryName}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <CategoryIcon icon={b.categoryIcon} className="h-4 w-4 text-zinc-400 shrink-0" />
+                    <span className="text-sm font-semibold text-zinc-300 truncate">{b.categoryName}</span>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 shrink-0">
                     {(isDanger || isWarning) && (
                       <AlertTriangle className={`h-3 w-3 ${isDanger ? 'text-rose-500' : 'text-amber-500'}`} />
                     )}

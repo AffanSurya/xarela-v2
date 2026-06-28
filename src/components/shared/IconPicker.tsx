@@ -43,10 +43,10 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
   // Icon preview
   let IconPreview = null;
   if (value) {
-    IconPreview = (LucideIcons as any)[value];
+    IconPreview = (LucideIcons as unknown as Record<string, React.ElementType>)[value];
     if (!IconPreview) {
       const pascal = value.split(/[-_ ]+/).map(w => w.charAt(0).toUpperCase() + w.slice(1)).join('');
-      IconPreview = (LucideIcons as any)[pascal];
+      IconPreview = (LucideIcons as unknown as Record<string, React.ElementType>)[pascal];
     }
   }
 
@@ -86,7 +86,7 @@ export function IconPicker({ value, onChange, disabled }: IconPickerProps) {
           {filteredIcons.length > 0 ? (
             <div className="grid grid-cols-6 gap-1">
               {filteredIcons.map((iconName) => {
-                const IconComp = (LucideIcons as any)[iconName];
+                const IconComp = (LucideIcons as unknown as Record<string, React.ElementType>)[iconName];
                 if (!IconComp) return null;
                 return (
                   <button
