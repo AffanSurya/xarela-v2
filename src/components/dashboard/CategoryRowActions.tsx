@@ -147,10 +147,15 @@ export function CategoryRowActions({ categoryId, categoryName, categoryIcon, cat
             </div>
             
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">Emoji / Icon</label>
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-semibold text-zinc-400">Emoji / Lucide Icon</label>
+                <a href="https://lucide.dev/icons" target="_blank" rel="noreferrer" className="text-[10px] text-blue-400 hover:underline">
+                  Browse Icons ↗
+                </a>
+              </div>
               <input
                 type="text"
-                maxLength={2}
+                placeholder="e.g. 🛒, ShoppingCart"
                 className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-blue-500/50"
                 value={newIcon}
                 onChange={(e) => setNewIcon(e.target.value)}
