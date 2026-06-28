@@ -117,17 +117,17 @@ export function AddMutualFundModal() {
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">Total Unit Penyertaan</label>
-              <CurrencyInput name="totalUnits" decimals placeholder="e.g. 1523.4567" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <CurrencyInput name="totalUnits" decimals placeholder=" e.g. 1523.4567" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
             </div>
             <div className="space-y-2">
               <label className="text-sm font-medium text-zinc-300">Total Investasi (Rp)</label>
-              <CurrencyInput name="totalInvested" placeholder="e.g. 5000000" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+              <CurrencyInput name="totalInvested" placeholder=" e.g. 5000000" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
             </div>
           </div>
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-zinc-300">NAB/Unit Terkini </label>
-            <CurrencyInput name="currentNav" decimals placeholder="e.g. 1250.5432" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+            <CurrencyInput name="currentNav" decimals placeholder=" e.g. 1250.5432" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
           </div>
           
           <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-xl">
