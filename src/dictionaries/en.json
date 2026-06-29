@@ -12,7 +12,8 @@
     "clear": "Clear",
     "send": "Send",
     "close": "Close",
-    "save_preferences": "Save Preferences"
+    "save_preferences": "Save Preferences",
+    "export": "Export"
   },
   "navigation": {
     "dashboard": "Dashboard",

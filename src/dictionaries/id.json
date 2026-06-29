@@ -12,7 +12,8 @@
     "clear": "Bersihkan",
     "send": "Kirim",
     "close": "Tutup",
-    "save_preferences": "Simpan Preferensi"
+    "save_preferences": "Simpan Preferensi",
+    "export": "Ekspor"
   },
   "navigation": {
     "dashboard": "Dasbor",
