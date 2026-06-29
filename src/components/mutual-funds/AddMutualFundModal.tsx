@@ -9,12 +9,13 @@ import { Plus, Loader2 } from "lucide-react";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
 
-export function AddMutualFundModal() {
+export function AddMutualFundModal({ wallets = [] }: { wallets?: { id: string, name: string, balance: string, currency: string }[] }) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [fundType, setFundType] = useState<"PASAR_UANG" | "PENDAPATAN_TETAP" | "CAMPURAN" | "SAHAM" | "INDEX">("PASAR_UANG");
   const [platform, setPlatform] = useState("Bibit");
+  const [isAutoDeduct, setIsAutoDeduct] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -29,6 +30,7 @@ export function AddMutualFundModal() {
       totalUnits: Number(formData.get("totalUnits")),
       totalInvested: Number(formData.get("totalInvested")),
       currentNav: Number(formData.get("currentNav")),
+      deductWalletId: isAutoDeduct ? (formData.get("deductWalletId") as string) : undefined,
     };
     
     const res = await addMutualFundAction(payload);
@@ -134,6 +136,41 @@ export function AddMutualFundModal() {
             <p className="text-xs text-blue-400">
               ℹ️ Masukkan data persis seperti yang tertera di aplikasi Bibit atau platform investasi Anda.
             </p>
+          </div>
+
+          <div className="space-y-3 p-3 bg-zinc-900/50 rounded-xl border border-white/5">
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="autoDeductMf"
+                checked={isAutoDeduct}
+                onChange={(e) => setIsAutoDeduct(e.target.checked)}
+                className="rounded border-white/10 bg-zinc-950 text-blue-600 focus:ring-blue-600 focus:ring-offset-zinc-900"
+              />
+              <label htmlFor="autoDeductMf" className="text-sm text-zinc-300">
+                Catat otomatis sebagai pengeluaran dari dompet
+              </label>
+            </div>
+            {isAutoDeduct && wallets.length > 0 && (
+              <div className="space-y-2 pl-6">
+                <label className="text-xs font-medium text-zinc-400">Pilih Dompet Sumber Dana</label>
+                <select
+                  name="deductWalletId"
+                  className="w-full bg-zinc-950 border border-white/10 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-600"
+                  required={isAutoDeduct}
+                >
+                  <option value="">Pilih Dompet...</option>
+                  {wallets.map((w) => (
+                    <option key={w.id} value={w.id}>
+                      {w.name} ({w.currency} {Number(w.balance).toLocaleString('id-ID')})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+            {isAutoDeduct && wallets.length === 0 && (
+              <p className="text-xs text-rose-400 pl-6">Anda belum memiliki dompet. Silakan buat dompet terlebih dahulu.</p>
+            )}
           </div>
 
           <div className="pt-2 flex justify-end gap-2">

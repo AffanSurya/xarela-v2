@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { mutualFundAssets } from "@/db/schema";
+import { mutualFundAssets, wallets } from "@/db/schema";
 import { eq, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AddMutualFundModal } from "@/components/mutual-funds/AddMutualFundModal";
@@ -24,11 +24,19 @@ export default async function MutualFundsPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const assets = await db
-    .select()
-    .from(mutualFundAssets)
-    .where(eq(mutualFundAssets.userId, session.user.id))
-    .orderBy(desc(mutualFundAssets.createdAt));
+  const [assets, userWallets] = await Promise.all([
+    db
+      .select()
+      .from(mutualFundAssets)
+      .where(eq(mutualFundAssets.userId, session.user.id))
+      .orderBy(desc(mutualFundAssets.createdAt)),
+    db.select({
+      id: wallets.id,
+      name: wallets.name,
+      balance: wallets.balance,
+      currency: wallets.currency,
+    }).from(wallets).where(eq(wallets.userId, session.user.id))
+  ]);
 
   let totalInvestment = 0;
   let totalMarketValue = 0;
@@ -69,7 +77,7 @@ export default async function MutualFundsPage() {
         </div>
         <div className="flex items-center gap-3">
           <ImportCsvModal />
-          <AddMutualFundModal />
+          <AddMutualFundModal wallets={userWallets} />
         </div>
       </div>
 
@@ -186,7 +194,7 @@ export default async function MutualFundsPage() {
                   Tambahkan portofolio reksadana Anda dari Bibit atau platform investasi lainnya.
                 </p>
                 <div className="mt-4">
-                  <AddMutualFundModal />
+                  <AddMutualFundModal wallets={userWallets} />
                 </div>
               </div>
             )}

@@ -1,6 +1,6 @@
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { stockAssets, priceAlerts } from "@/db/schema";
+import { stockAssets, priceAlerts, wallets } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AddStockModal } from "@/components/stocks/AddStockModal";
@@ -23,12 +23,18 @@ export default async function StocksPage() {
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
-  const [assets, userAlerts] = await Promise.all([
+  const [assets, userAlerts, userWallets] = await Promise.all([
     db.select().from(stockAssets).where(eq(stockAssets.userId, session.user.id)),
     db.select()
       .from(priceAlerts)
       .where(and(eq(priceAlerts.userId, session.user.id), eq(priceAlerts.assetType, "STOCK")))
-      .orderBy(desc(priceAlerts.createdAt))
+      .orderBy(desc(priceAlerts.createdAt)),
+    db.select({
+      id: wallets.id,
+      name: wallets.name,
+      balance: wallets.balance,
+      currency: wallets.currency,
+    }).from(wallets).where(eq(wallets.userId, session.user.id))
   ]);
 
   let totalInvestment = 0;
@@ -60,7 +66,7 @@ export default async function StocksPage() {
         </div>
         <div className="flex items-center gap-3">
           <SyncStockButton />
-          <AddStockModal />
+          <AddStockModal wallets={userWallets} />
         </div>
       </div>
 

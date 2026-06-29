@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { mutualFundAssets, mutualFundTransactions } from "@/db/schema";
+import { mutualFundAssets, mutualFundTransactions, wallets, transactions, categories } from "@/db/schema";
 import { eq, and, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
@@ -23,6 +23,7 @@ const AddMutualFundSchema = z.object({
   totalUnits: z.coerce.number().positive("Unit harus lebih dari 0"),
   totalInvested: z.coerce.number().positive("Investasi harus lebih dari 0"),
   currentNav: z.coerce.number().positive("NAB harus lebih dari 0"),
+  deductWalletId: z.string().optional(),
 });
 
 const UpdateMutualFundSchema = z.object({
@@ -71,6 +72,53 @@ export async function addMutualFundAction(
           feeAmount: "0",
           date: new Date(),
         });
+
+        // Handle Wallet Deduction if requested
+        if (parsed.data.deductWalletId) {
+          const totalCost = parsed.data.totalInvested;
+          
+          const [wallet] = await tx
+            .select()
+            .from(wallets)
+            .where(and(eq(wallets.id, parsed.data.deductWalletId), eq(wallets.userId, session.user.id)))
+            .limit(1);
+
+          if (!wallet) throw new Error("Dompet tidak ditemukan.");
+          if (Number(wallet.balance) < totalCost) {
+            throw new Error(`Saldo dompet tidak mencukupi untuk transaksi ini. Saldo: ${wallet.balance}, Dibutuhkan: ${totalCost}`);
+          }
+
+          // Get or Create "Investasi" Category
+          const existingCats = await tx.select().from(categories).where(
+            and(eq(categories.userId, session.user.id), eq(categories.name, "Investasi"), eq(categories.type, "EXPENSE"))
+          ).limit(1);
+          
+          let categoryId = existingCats.length > 0 ? existingCats[0].id : null;
+          if (!categoryId) {
+            const [newCat] = await tx.insert(categories).values({
+              userId: session.user.id,
+              name: "Investasi",
+              type: "EXPENSE",
+              icon: "📈",
+            }).returning();
+            categoryId = newCat.id;
+          }
+
+          // Deduct Balance
+          await tx.update(wallets)
+            .set({ balance: sql`${wallets.balance} - ${totalCost.toFixed(2)}` })
+            .where(eq(wallets.id, parsed.data.deductWalletId));
+
+          // Insert Transaction
+          await tx.insert(transactions).values({
+            walletId: parsed.data.deductWalletId,
+            categoryId,
+            amount: totalCost.toFixed(2),
+            type: "EXPENSE",
+            description: `Pembelian Reksadana: ${parsed.data.fundName}`,
+            date: new Date(),
+          });
+        }
       }
 
       return newMf;
