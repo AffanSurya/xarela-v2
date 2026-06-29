@@ -60,7 +60,7 @@ export default async function WalletsPage() {
                 Total Liquidity
               </span>
             </div>
-            <h2 className="text-5xl font-black tracking-tight text-white mt-4 font-mono">
+            <h2 className="text-4xl md:text-5xl font-black tracking-tight text-white mt-4 font-mono truncate">
               <PrivacyMask value={formatCurrency(totalBalance, userCurrency)} />
             </h2>
             <p className="text-sm text-zinc-400 font-medium">
@@ -113,7 +113,7 @@ export default async function WalletsPage() {
               </div>
             </div>
             
-            <div className="absolute bottom-4 right-4 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+            <div className="absolute bottom-4 right-4 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity duration-300">
               <WalletCardActions 
                 walletId={wallet.id}
                 walletName={wallet.name}
