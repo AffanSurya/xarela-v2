@@ -14,6 +14,7 @@ import {
   Bot,
   Loader2,
   FileText,
+  Download,
 } from "lucide-react";
 import { SUGGESTION_PROMPTS, REPORT_PROMPTS } from "@/lib/prompts";
 
@@ -79,6 +80,33 @@ export default function ChatInterface() {
     setMessages([]);
   };
 
+  const exportChat = () => {
+    if (messages.length === 0) return;
+    
+    let content = "# Xarela AI Chat Export\n\n";
+    messages.forEach((m) => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const parts = m.parts as any[];
+      const textParts = parts?.filter((p) => p.type === "text" || p.type === "reasoning") || [];
+      const textContent = textParts.map((p) => p.text).join("\n");
+      
+      if (!textContent) return;
+      
+      const role = m.role === "user" ? "Anda" : "Xarela AI";
+      content += `### ${role}\n${textContent}\n\n`;
+    });
+
+    const blob = new Blob([content], { type: "text/markdown;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `xarela-advisor-chat-${new Date().toISOString().split("T")[0]}.md`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  };
+
   const generateReport = () => {
     if (isLoading) return;
     sendMessage({
@@ -122,17 +150,27 @@ export default function ChatInterface() {
             <FileText className="h-3 w-3" />
             Generate Report
           </Button>
-          {messages.length > 0 && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={clearChat}
-              className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
-            >
-              <Trash2 className="h-3 w-3" />
-              Clear
-            </Button>
-          )}
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={exportChat}
+            disabled={messages.length === 0}
+            className="h-7 text-[10px] text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors rounded-lg flex items-center gap-1.5 disabled:opacity-30"
+            title="Export chat to text file"
+          >
+            <Download className="h-3 w-3" />
+            Export
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={clearChat}
+            disabled={messages.length === 0}
+            className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5 disabled:opacity-30"
+          >
+            <Trash2 className="h-3 w-3" />
+            Clear
+          </Button>
         </div>
       </div>
 

@@ -130,30 +130,30 @@ export function AiChat() {
               </option>
             ))}
           </select>
-          {messages.length > 0 && (
-            <div className="flex items-center gap-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={exportChat}
-                className="h-7 text-[10px] text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors rounded-lg flex items-center gap-1.5"
-                title="Export chat to text file"
-              >
-                <Download className="h-3 w-3" />
-                {t("common.export") || "Export"}
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={clearChat}
-                className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5"
-                title="Clear chat history"
-              >
-                <Trash2 className="h-3 w-3" />
-                {t("common.clear") || "Clear"}
-              </Button>
-            </div>
-          )}
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={exportChat}
+              disabled={messages.length === 0}
+              className="h-7 text-[10px] text-zinc-500 hover:text-emerald-400 hover:bg-emerald-500/10 transition-colors rounded-lg flex items-center gap-1.5 disabled:opacity-30"
+              title="Export chat to text file"
+            >
+              <Download className="h-3 w-3" />
+              {t("common.export") || "Export"}
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={clearChat}
+              disabled={messages.length === 0}
+              className="h-7 text-[10px] text-zinc-500 hover:text-rose-400 hover:bg-rose-500/10 transition-colors rounded-lg flex items-center gap-1.5 disabled:opacity-30"
+              title="Clear chat history"
+            >
+              <Trash2 className="h-3 w-3" />
+              {t("common.clear") || "Clear"}
+            </Button>
+          </div>
         </div>
       </div>
 
