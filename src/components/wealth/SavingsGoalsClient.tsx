@@ -190,7 +190,7 @@ export function SavingsGoalsClient({ initialGoals, userCurrency, wallets }: Savi
                 <AlertTriangle className="h-4 w-4" /> {ef.name}
               </h4>
               <span className="text-xs font-semibold text-rose-300">
-                {formatCurrency(current)} / {formatCurrency(target)}
+                <PrivacyMask value={<>{formatCurrency(current)} / {formatCurrency(target)}</>} />
               </span>
             </div>
             <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-rose-500/20 mb-2">
@@ -199,10 +199,14 @@ export function SavingsGoalsClient({ initialGoals, userCurrency, wallets }: Savi
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <p className="text-xs text-rose-300/80 mb-2">
+            <p className="text-xs text-rose-300/80 mb-2 flex flex-wrap items-center gap-1">
               {isSafe 
                 ? "✅ Aman! Dana darurat sudah cukup (6x Pengeluaran Bulanan)." 
-                : `⚠️ Belum cukup! Kumpulkan setidaknya ${formatCurrency(target)} (6x Rata-rata pengeluaran bulanan).`}
+                : (
+                  <>
+                    ⚠️ Belum cukup! Kumpulkan setidaknya <PrivacyMask value={formatCurrency(target)} /> (6x Rata-rata pengeluaran bulanan).
+                  </>
+                )}
             </p>
             {!ef.linkedWalletId && (
               <p className="text-xs text-amber-400 mb-2 font-medium bg-amber-400/10 p-1.5 rounded border border-amber-400/20">
