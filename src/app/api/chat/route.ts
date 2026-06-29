@@ -477,7 +477,9 @@ ${recentTxns || "Belum ada transaksi tercatat."}
     const result = streamText({
       model: aiModel,
       system: systemPrompt,
-    messages: modelMessages,
+      // @ts-ignore
+      maxTokens: 4000,
+      messages: modelMessages,
     tools: {
       recordTransaction: tool({
         description: "Catat transaksi baru (Pengeluaran atau Pemasukan) ke dalam dompet pengguna. Panggil tool ini JIKA pengguna secara eksplisit meminta Anda untuk mencatat, menyimpan, atau menambahkan pengeluaran/pemasukan.",
