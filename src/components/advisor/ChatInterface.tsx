@@ -18,12 +18,14 @@ import {
 import { SUGGESTION_PROMPTS, REPORT_PROMPTS } from "@/lib/prompts";
 
 const AVAILABLE_MODELS = [
-  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron-3 Ultra 550B (Default)" },
-  { id: "openrouter/owl-alpha", name: "OWL Alpha" },
-  { id: "poolside/laguna-m.1:free", name: "Laguna M.1" },
-  { id: "nvidia/nemotron-3-super-120b-a12b:free", name: "Nemotron-3 Super 120B" },
-  { id: "openai/gpt-oss-120b:free", name: "GPT OSS 120B" },
-  { id: "openai/gpt-oss-20b:free", name: "GPT OSS 20B" },
+  { id: "gemini-1.5-flash", name: "Gemini 1.5 Flash (Google AI)" },
+  { id: "gemini-1.5-pro", name: "Gemini 1.5 Pro (Google AI)" },
+  { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron-3 Ultra (OpenRouter)" },
+  { id: "openrouter/owl-alpha", name: "OWL Alpha (OpenRouter)" },
+  { id: "poolside/laguna-m.1:free", name: "Laguna M.1 (OpenRouter)" },
+  { id: "nvidia/nemotron-3-super-120b-a12b:free", name: "Nemotron-3 Super (OpenRouter)" },
+  { id: "openai/gpt-oss-120b:free", name: "GPT OSS 120B (OpenRouter)" },
+  { id: "openai/gpt-oss-20b:free", name: "GPT OSS 20B (OpenRouter)" },
 ];
 
 export default function ChatInterface() {

@@ -8,6 +8,7 @@ import {
 } from "@/db/schema";
 import { eq, desc, asc, and, gte, lte, sum, sql, or, isNull } from "drizzle-orm";
 import { createOpenRouter } from "@openrouter/ai-sdk-provider";
+import { google } from "@ai-sdk/google";
 import { streamText, convertToModelMessages, UIMessage, tool } from "ai";
 import { z } from "zod";
 import { createTransactionAction } from "@/actions/transaction";
@@ -465,9 +466,16 @@ ${recentTxns || "Belum ada transaksi tercatat."}
 
   const modelMessages = await convertToModelMessages(uiMessages);
 
+  let aiModel;
+  if (selectedModelId.startsWith("gemini-")) {
+    aiModel = google(selectedModelId);
+  } else {
+    aiModel = openrouter(selectedModelId);
+  }
+
   try {
     const result = streamText({
-      model: openrouter(selectedModelId),
+      model: aiModel,
       system: systemPrompt,
     messages: modelMessages,
     tools: {
