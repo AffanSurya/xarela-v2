@@ -9,17 +9,28 @@ import { Loader2, Plus, Minus } from "lucide-react";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
 
+interface Wallet {
+  id: string;
+  name: string;
+  balance: string;
+  currency: string;
+}
+
 interface MutualFundTransactionModalProps {
   assetId: string;
   fundName: string;
+  currency: string;
+  wallets: Wallet[];
   triggerElement?: React.ReactElement;
 }
 
-export function MutualFundTransactionModal({ assetId, fundName, triggerElement }: MutualFundTransactionModalProps) {
+export function MutualFundTransactionModal({ assetId, fundName, currency, wallets, triggerElement }: MutualFundTransactionModalProps) {
   const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [type, setType] = useState<"BUY" | "SELL">("BUY");
+
+  const [isAutoDeduct, setIsAutoDeduct] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -33,6 +44,7 @@ export function MutualFundTransactionModal({ assetId, fundName, triggerElement }
       pricePerUnit: Number(formData.get("pricePerUnit")),
       feeAmount: Number(formData.get("feeAmount") || 0),
       date: new Date(formData.get("date") as string),
+      addToWalletId: type === "SELL" && isAutoDeduct ? (formData.get("walletId") as string) : undefined,
     };
     
     const res = await addMutualFundTransactionAction(payload);
@@ -106,6 +118,40 @@ export function MutualFundTransactionModal({ assetId, fundName, triggerElement }
             <label className="text-sm font-medium text-zinc-300">Biaya Admin / Pajak (Opsional)</label>
             <CurrencyInput name="feeAmount" placeholder="0" className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
           </div>
+
+          {type === "SELL" && (
+            <div className="space-y-3 p-3 bg-zinc-900/50 rounded-xl border border-white/5 mt-4">
+              <div className="flex items-center gap-2">
+                <input
+                  type="checkbox"
+                  id={`autoAddWallet-${assetId}`}
+                  checked={isAutoDeduct}
+                  onChange={(e) => setIsAutoDeduct(e.target.checked)}
+                  className="rounded border-white/10 bg-zinc-950 text-emerald-600 focus:ring-emerald-600 focus:ring-offset-zinc-900"
+                />
+                <label htmlFor={`autoAddWallet-${assetId}`} className="text-sm text-zinc-300">
+                  Cairkan hasil penjualan ke dompet
+                </label>
+              </div>
+              {isAutoDeduct && wallets.length > 0 && (
+                <div className="space-y-2 pl-6">
+                  <label className="text-xs font-medium text-zinc-400">Pilih Dompet Tujuan</label>
+                  <select
+                    name="walletId"
+                    className="w-full bg-zinc-950 border border-white/10 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    required={isAutoDeduct}
+                  >
+                    <option value="">Pilih Dompet...</option>
+                    {wallets.map((w) => (
+                      <option key={w.id} value={w.id}>
+                        {w.name} ({w.currency} {Number(w.balance).toLocaleString('id-ID')})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
           
           <div className="pt-2 flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={() => setOpen(false)} className="text-zinc-400 hover:text-white">

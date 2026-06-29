@@ -23,6 +23,7 @@ const AddMutualFundSchema = z.object({
   totalUnits: z.coerce.number().positive("Unit harus lebih dari 0"),
   totalInvested: z.coerce.number().positive("Investasi harus lebih dari 0"),
   currentNav: z.coerce.number().positive("NAB harus lebih dari 0"),
+  fundCode: z.string().optional(),
   deductWalletId: z.string().optional(),
 });
 
@@ -54,6 +55,7 @@ export async function addMutualFundAction(
           managerName: parsed.data.managerName || null,
           fundType: parsed.data.fundType,
           platform: parsed.data.platform,
+          fundCode: parsed.data.fundCode || null,
           totalUnits: parsed.data.totalUnits.toString(),
           totalInvested: parsed.data.totalInvested.toString(),
           currentNav: parsed.data.currentNav.toString(),
@@ -243,6 +245,7 @@ const MutualFundTransactionSchema = z.object({
   pricePerUnit: z.coerce.number().positive("Harga per unit harus lebih dari 0"),
   feeAmount: z.coerce.number().min(0, "Biaya admin tidak boleh negatif").default(0),
   date: z.coerce.date(),
+  addToWalletId: z.string().optional(),
 });
 
 export async function addMutualFundTransactionAction(
@@ -318,6 +321,50 @@ export async function addMutualFundTransactionAction(
           updatedAt: new Date(),
         })
         .where(eq(mutualFundAssets.id, assetId));
+
+      // 4. Handle Wallet Addition for SELL (Reverse Flow)
+      if (type === "SELL" && parsed.data.addToWalletId) {
+        const netPayout = totalAmount - feeAmount;
+
+        const [wallet] = await tx
+          .select()
+          .from(wallets)
+          .where(and(eq(wallets.id, parsed.data.addToWalletId), eq(wallets.userId, session.user.id)))
+          .limit(1);
+
+        if (!wallet) throw new Error("Dompet tujuan tidak ditemukan.");
+
+        // Cari atau buat kategori "Pencairan Reksadana"
+        const existingCats = await tx.select().from(categories).where(
+          and(eq(categories.userId, session.user.id), eq(categories.name, "Pencairan Reksadana"), eq(categories.type, "INCOME"))
+        ).limit(1);
+        
+        let categoryId = existingCats.length > 0 ? existingCats[0].id : null;
+        if (!categoryId) {
+          const [newCat] = await tx.insert(categories).values({
+            userId: session.user.id,
+            name: "Pencairan Reksadana",
+            type: "INCOME",
+            icon: "💸",
+          }).returning();
+          categoryId = newCat.id;
+        }
+
+        // Tambah Saldo (Aset fiat naik)
+        await tx.update(wallets)
+          .set({ balance: sql`${wallets.balance} + ${netPayout.toFixed(2)}` })
+          .where(eq(wallets.id, parsed.data.addToWalletId));
+
+        // Catat transaksi INCOME
+        await tx.insert(transactions).values({
+          walletId: parsed.data.addToWalletId,
+          categoryId,
+          amount: netPayout.toFixed(2),
+          type: "INCOME",
+          description: `Jual Reksadana: ${asset.fundName}`,
+          date,
+        });
+      }
     });
 
     revalidatePath("/dashboard/mutual-funds");

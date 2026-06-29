@@ -27,6 +27,7 @@ export function AddMutualFundModal({ wallets = [] }: { wallets?: { id: string, n
       managerName: formData.get("managerName") as string,
       fundType,
       platform,
+      fundCode: formData.get("fundCode") as string | undefined,
       totalUnits: Number(formData.get("totalUnits")),
       totalInvested: Number(formData.get("totalInvested")),
       currentNav: Number(formData.get("currentNav")),
@@ -65,7 +66,12 @@ export function AddMutualFundModal({ wallets = [] }: { wallets?: { id: string, n
         <form onSubmit={onSubmit} className="space-y-4 pt-4">
           
           <div className="space-y-2">
-            <label className="text-sm font-medium text-zinc-300">Platform</label>
+            <label className="text-sm font-medium text-zinc-300">Kode Produk / URL (Opsional)</label>
+            <Input name="fundCode" placeholder="Kode untuk Auto-Sync NAV (Misal: SUCOR_MM)" className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-zinc-300">Platform Pembelian</label>
             <div className="flex gap-2">
               {["Bibit", "Bareksa", "Ajaib", "Lainnya"].map(p => (
                 <button

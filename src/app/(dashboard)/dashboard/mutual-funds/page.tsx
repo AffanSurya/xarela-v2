@@ -8,11 +8,13 @@ import { ImportCsvModal } from "@/components/mutual-funds/ImportCsvModal";
 import { UpdateNavModal } from "@/components/mutual-funds/UpdateNavModal";
 import { RemoveMutualFundButton } from "@/components/mutual-funds/RemoveMutualFundButton";
 import { MutualFundTransactionModal } from "@/components/mutual-funds/MutualFundTransactionModal";
+import { MutualFundDividendModal } from "@/components/mutual-funds/MutualFundDividendModal";
 import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase, Landmark } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
+import { DonutChart } from "@tremor/react";
 
 export const dynamic = "force-dynamic";
 
@@ -55,14 +57,31 @@ export default async function MutualFundsPage() {
 
   const getFundColorInfo = (type: string) => {
     switch (type) {
-      case "PASAR_UANG": return { bg: "bg-emerald-500/10", text: "text-emerald-400", label: "RDPU" };
-      case "PENDAPATAN_TETAP": return { bg: "bg-amber-500/10", text: "text-amber-400", label: "RDPT" };
-      case "CAMPURAN": return { bg: "bg-orange-500/10", text: "text-orange-400", label: "Campuran" };
-      case "SAHAM": return { bg: "bg-rose-500/10", text: "text-rose-400", label: "Saham" };
-      case "INDEX": return { bg: "bg-blue-500/10", text: "text-blue-400", label: "Index" };
-      default: return { bg: "bg-zinc-800", text: "text-zinc-400", label: "Unknown" };
+      case "PASAR_UANG": return { bg: "bg-emerald-500/10", text: "text-emerald-400", label: "RDPU", color: "emerald" };
+      case "PENDAPATAN_TETAP": return { bg: "bg-blue-500/10", text: "text-blue-400", label: "RDPT", color: "blue" };
+      case "CAMPURAN": return { bg: "bg-rose-500/10", text: "text-rose-400", label: "Campuran", color: "rose" };
+      case "SAHAM": return { bg: "bg-rose-500/10", text: "text-rose-400", label: "Saham", color: "rose" };
+      case "INDEX": return { bg: "bg-cyan-500/10", text: "text-cyan-400", label: "Index", color: "cyan" };
+      default: return { bg: "bg-zinc-800", text: "text-zinc-400", label: "Unknown", color: "gray" };
     }
   };
+
+  const aggregated = new Map<string, { value: number; color: string }>();
+  for (const asset of assets) {
+    const typeInfo = getFundColorInfo(asset.fundType);
+    const marketVal = Number(asset.totalUnits) * Number(asset.currentNav);
+    const existing = aggregated.get(typeInfo.label);
+    if (existing) {
+      existing.value += marketVal;
+    } else {
+      aggregated.set(typeInfo.label, { value: marketVal, color: typeInfo.color });
+    }
+  }
+
+  const chartData = Array.from(aggregated.entries()).map(([name, data]) => ({ name, value: data.value }));
+  const chartColors = Array.from(aggregated.values()).map((d) => d.color);
+
+  const valueFormatter = (number: number) => formatCurrency(number.toString(), userCurrency);
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
@@ -106,6 +125,27 @@ export default async function MutualFundsPage() {
             {assets.length}
           </div>
           <p className="text-sm text-zinc-500 mt-2">Produk Aktif</p>
+        </BentoCard>
+
+        <BentoCard className="p-6 border-white/5 bg-zinc-950/50 flex flex-col justify-center lg:col-span-3">
+          <h3 className="text-sm font-medium text-zinc-400 mb-6">ALOKASI ASET REKSADANA</h3>
+          {chartData.length > 0 ? (
+            <div className="flex items-center justify-center h-52">
+              <DonutChart
+                data={chartData}
+                category="value"
+                index="name"
+                valueFormatter={valueFormatter}
+                colors={chartColors}
+                className="w-full h-full"
+                variant="pie"
+              />
+            </div>
+          ) : (
+            <div className="h-52 flex items-center justify-center text-sm text-zinc-600">
+              Belum ada data alokasi
+            </div>
+          )}
         </BentoCard>
       </div>
 
@@ -170,7 +210,13 @@ export default async function MutualFundsPage() {
                     </div>
                     
                     <div className="flex items-center gap-2">
-                      <MutualFundTransactionModal assetId={asset.id} fundName={asset.fundName} />
+                      <MutualFundDividendModal 
+                        assetId={asset.id} 
+                        fundName={asset.fundName} 
+                        currency={asset.currency} 
+                        wallets={userWallets} 
+                      />
+                      <MutualFundTransactionModal assetId={asset.id} fundName={asset.fundName} currency={asset.currency} wallets={userWallets} />
                       <UpdateNavModal 
                         id={asset.id} 
                         fundName={asset.fundName} 

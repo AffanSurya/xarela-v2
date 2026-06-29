@@ -236,6 +236,7 @@ export const mutualFundAssets = pgTable("mutual_fund_assets", {
   managerName: text("manager_name"),
   fundType: mutualFundTypeEnum("fund_type").notNull(),
   platform: text("platform").default("Bibit"),
+  fundCode: text("fund_code"), // Added for Auto-Sync NAV
   totalUnits: numeric("total_units", { precision: 20, scale: 4 }).default("0").notNull(),
   totalInvested: numeric("total_invested", { precision: 20, scale: 2 }).default("0").notNull(),
   currentNav: numeric("current_nav", { precision: 20, scale: 4 }).default("0").notNull(),
