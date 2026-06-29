@@ -166,3 +166,137 @@ export async function updateStockAssetAction(formData: FormData) {
     return { success: false, error: error instanceof Error ? error.message : String(error) };
   }
 }
+
+import { z } from "zod";
+import { stockTransactions } from "@/db/schema";
+
+const StockTransactionSchema = z.object({
+  assetId: z.string(),
+  type: z.enum(["BUY", "SELL"]),
+  shares: z.coerce.number().positive("Jumlah lembar harus lebih dari 0"),
+  pricePerShare: z.coerce.number().positive("Harga per lembar harus lebih dari 0"),
+  feeAmount: z.coerce.number().min(0).default(0),
+  date: z.coerce.date(),
+  walletId: z.string().optional(),
+});
+
+export async function addStockTransactionAction(
+  rawData: z.infer<typeof StockTransactionSchema>
+) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Unauthorized");
+
+    const parsed = StockTransactionSchema.safeParse(rawData);
+    if (!parsed.success) {
+      throw new Error("Invalid input");
+    }
+
+    const { assetId, type, shares, pricePerShare, feeAmount, date, walletId } = parsed.data;
+    const grossAmount = shares * pricePerShare;
+    
+    // For BUY: total cost = shares * price + fee
+    // For SELL: total payout = shares * price - fee
+    const totalAmount = type === "BUY" ? grossAmount + feeAmount : grossAmount - feeAmount;
+
+    await db.transaction(async (tx) => {
+      // 1. Verify asset
+      const asset = await tx.query.stockAssets.findFirst({
+        where: and(eq(stockAssets.id, assetId), eq(stockAssets.userId, session.user.id)),
+      });
+
+      if (!asset) throw new Error("Saham tidak ditemukan");
+
+      const currentShares = Number(asset.shares);
+      const currentAvgPrice = Number(asset.averageBuyPrice);
+
+      if (type === "SELL" && currentShares < shares) {
+        throw new Error("Jumlah lembar yang dijual melebihi yang dimiliki");
+      }
+
+      // 2. Insert transaction
+      await tx.insert(stockTransactions).values({
+        assetId,
+        type,
+        shares: shares.toString(),
+        pricePerShare: pricePerShare.toString(),
+        feeAmount: feeAmount.toString(),
+        totalAmount: totalAmount.toString(),
+        date,
+      });
+
+      // 3. Update stock asset and handle wallet transfers
+      let newShares = currentShares;
+      let newAvgPrice = currentAvgPrice;
+
+      if (type === "BUY") {
+        newShares = currentShares + shares;
+        // WAC formula
+        const currentInvested = currentShares * currentAvgPrice;
+        const newInvested = shares * pricePerShare;
+        newAvgPrice = (currentInvested + newInvested) / newShares;
+
+        // Deduct from wallet
+        if (walletId) {
+          const [wallet] = await tx.select().from(wallets).where(and(eq(wallets.id, walletId), eq(wallets.userId, session.user.id))).limit(1);
+          if (!wallet) throw new Error("Dompet tidak ditemukan");
+          if (Number(wallet.balance) < totalAmount) throw new Error("Saldo tidak mencukupi");
+
+          const existingCats = await tx.select().from(categories).where(and(eq(categories.userId, session.user.id), eq(categories.name, "Investasi"), eq(categories.type, "EXPENSE"))).limit(1);
+          let categoryId = existingCats.length > 0 ? existingCats[0].id : null;
+          if (!categoryId) {
+            const [newCat] = await tx.insert(categories).values({ userId: session.user.id, name: "Investasi", type: "EXPENSE", icon: "📈" }).returning();
+            categoryId = newCat.id;
+          }
+
+          await tx.update(wallets).set({ balance: sql`${wallets.balance} - ${totalAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+          await tx.insert(transactions).values({
+            walletId,
+            categoryId,
+            amount: totalAmount.toFixed(2),
+            type: "EXPENSE",
+            description: `Beli Saham: ${asset.ticker}`,
+            date,
+          });
+        }
+      } else if (type === "SELL") {
+        newShares = currentShares - shares;
+        // If entirely sold, leave avgPrice as is (or set to 0, but usually we leave it to keep historical data intact before deletion if ever)
+        if (newShares === 0) {
+           newAvgPrice = 0; // optional, but standard
+        }
+
+        // Add to wallet
+        if (walletId) {
+          const existingCats = await tx.select().from(categories).where(and(eq(categories.userId, session.user.id), eq(categories.name, "Penjualan Saham"), eq(categories.type, "INCOME"))).limit(1);
+          let categoryId = existingCats.length > 0 ? existingCats[0].id : null;
+          if (!categoryId) {
+            const [newCat] = await tx.insert(categories).values({ userId: session.user.id, name: "Penjualan Saham", type: "INCOME", icon: "💸" }).returning();
+            categoryId = newCat.id;
+          }
+
+          await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${totalAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
+          await tx.insert(transactions).values({
+            walletId,
+            categoryId,
+            amount: totalAmount.toFixed(2),
+            type: "INCOME",
+            description: `Jual Saham: ${asset.ticker}`,
+            date,
+          });
+        }
+      }
+
+      await tx.update(stockAssets).set({
+        shares: newShares.toString(),
+        averageBuyPrice: newAvgPrice.toString(),
+        updatedAt: new Date(),
+      }).where(eq(stockAssets.id, assetId));
+    });
+
+    revalidatePath("/dashboard/stocks");
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  }
+}

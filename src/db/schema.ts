@@ -219,6 +219,22 @@ export const stockAssets = pgTable("stock_assets", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
+export const stockTransactionTypeEnum = pgEnum("stock_transaction_type", ["BUY", "SELL"]);
+
+export const stockTransactions = pgTable("stock_transactions", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  assetId: text("asset_id")
+    .notNull()
+    .references(() => stockAssets.id, { onDelete: "cascade" }),
+  type: stockTransactionTypeEnum("type").notNull(),
+  shares: numeric("shares", { precision: 20, scale: 4 }).notNull(),
+  pricePerShare: numeric("price_per_share", { precision: 20, scale: 4 }).notNull(),
+  feeAmount: numeric("fee_amount", { precision: 20, scale: 2 }).default("0").notNull(),
+  totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  date: timestamp("date", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const mutualFundTypeEnum = pgEnum("mutual_fund_type", [
   "PASAR_UANG",
   "PENDAPATAN_TETAP",

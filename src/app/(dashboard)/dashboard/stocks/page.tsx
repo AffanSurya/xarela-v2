@@ -7,8 +7,10 @@ import { AddStockModal } from "@/components/stocks/AddStockModal";
 import { DividendModal } from "@/components/stocks/DividendModal";
 import { SyncStockButton } from "@/components/stocks/SyncStockButton";
 import { RemoveStockButton } from "@/components/stocks/RemoveStockButton";
+import { StockTransactionModal } from "@/components/stocks/StockTransactionModal";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { BentoCard } from "@/components/shared/BentoCard";
+import { DonutChart } from "@tremor/react";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
@@ -54,6 +56,13 @@ export default async function StocksPage() {
   const totalPnLPercentage = totalInvestment > 0 ? (totalPnL / totalInvestment) * 100 : 0;
   const isProfit = totalPnL >= 0;
 
+  const chartData = assets.map(asset => ({
+    name: asset.ticker,
+    value: Number(asset.shares) * Number(asset.currentPrice)
+  })).sort((a, b) => b.value - a.value);
+  
+  const valueFormatter = (number: number) => formatCurrency(number.toString(), userCurrency);
+
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -96,6 +105,27 @@ export default async function StocksPage() {
             {assets.length}
           </div>
           <p className="text-sm text-zinc-500 mt-2">{dict.dashboard?.wealth?.tracked_companies || "Tracked Companies"}</p>
+        </BentoCard>
+
+        <BentoCard className="p-6 border-white/5 bg-zinc-950/50 flex flex-col justify-center lg:col-span-3">
+          <h3 className="text-sm font-medium text-zinc-400 mb-6">ALOKASI ASET SAHAM</h3>
+          {chartData.length > 0 ? (
+            <div className="flex items-center justify-center h-52">
+              <DonutChart
+                data={chartData}
+                category="value"
+                index="name"
+                valueFormatter={valueFormatter}
+                colors={["blue", "cyan", "indigo", "violet", "purple", "fuchsia"]}
+                className="w-full h-full"
+                variant="pie"
+              />
+            </div>
+          ) : (
+            <div className="h-52 flex items-center justify-center text-sm text-zinc-600">
+              Belum ada data alokasi
+            </div>
+          )}
         </BentoCard>
       </div>
 
@@ -155,6 +185,12 @@ export default async function StocksPage() {
                         market={asset.currency === "IDR" ? "IDX" : "US"}
                         currency={asset.currency}
                         wallets={userWallets}
+                      />
+                      <StockTransactionModal 
+                        assetId={asset.id} 
+                        ticker={asset.ticker} 
+                        currency={asset.currency} 
+                        wallets={userWallets} 
                       />
                       <RemoveStockButton id={asset.id} />
                     </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { db } from "@/db";
 import { mutualFundAssets } from "@/db/schema";
-import { fetchNavFromPublicSource } from "@/lib/mutual-fund-api";
+import { fetchNav } from "@/lib/mutual-fund-api";
 import { eq } from "drizzle-orm";
 
 // Max duration for the Vercel cron job to prevent timeouts (Hobby tier is 10s usually, Pro is 60s/300s)
@@ -27,23 +27,28 @@ export async function GET(req: Request) {
       return NextResponse.json({ success: true, message: "No funds to sync" });
     }
 
-    // Group by unique fundName to reduce duplicated API calls if multiple users own the same fund
-    const uniqueFunds = Array.from(new Set(funds.map((f) => f.fundName)));
+    // Group by unique fundName to reduce duplicated API calls
+    const uniqueFunds = new Map<string, { fundCode: string | null; fundName: string }>();
+    for (const f of funds) {
+      if (!uniqueFunds.has(f.fundName)) {
+        uniqueFunds.set(f.fundName, { fundCode: f.fundCode, fundName: f.fundName });
+      }
+    }
+    
     const updatedNavs = new Map<string, number>();
 
     // Process in small batches or sequentially with a delay to respect API rate limits / timeout
-    // Using simple sequential loop here. 
-    for (const fundName of uniqueFunds) {
+    for (const fund of uniqueFunds.values()) {
       try {
-        const result = await fetchNavFromPublicSource(fundName);
+        const result = await fetchNav(fund.fundCode, fund.fundName);
         if (result && result.nav > 0) {
-          updatedNavs.set(fundName, result.nav);
+          updatedNavs.set(fund.fundName, result.nav);
         }
       } catch (err) {
-        console.error(`Error syncing ${fundName}:`, err);
+        console.error(`Error syncing ${fund.fundName}:`, err);
       }
       
-      // Artificial delay (e.g., 200ms) to be polite to the scraped server
+      // Artificial delay (e.g., 200ms) to be polite to the server
       await new Promise(resolve => setTimeout(resolve, 200));
     }
 
