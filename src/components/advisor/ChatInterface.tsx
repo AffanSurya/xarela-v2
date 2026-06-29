@@ -19,8 +19,8 @@ import {
 import { SUGGESTION_PROMPTS, REPORT_PROMPTS } from "@/lib/prompts";
 
 const AVAILABLE_MODELS = [
-  { id: "google/gemini-3.5-flash", name: "Gemini 3.5 Flash (Google AI)" },
-  { id: "google/gemini-3.5-pro", name: "Gemini 3.5 Pro (Google AI)" },
+  { id: "google/gemini-1.5-flash", name: "Gemini 1.5 Flash (Google AI)" },
+  { id: "google/gemini-1.5-pro", name: "Gemini 1.5 Pro (Google AI)" },
   { id: "nvidia/nemotron-3-ultra-550b-a55b:free", name: "Nemotron-3 Ultra (OpenRouter)" },
   { id: "openrouter/owl-alpha", name: "OWL Alpha (OpenRouter)" },
   { id: "poolside/laguna-m.1:free", name: "Laguna M.1 (OpenRouter)" },
