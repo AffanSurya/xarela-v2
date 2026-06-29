@@ -467,7 +467,9 @@ ${recentTxns || "Belum ada transaksi tercatat."}
   const modelMessages = await convertToModelMessages(uiMessages);
 
   let aiModel;
-  if (selectedModelId.startsWith("gemini-")) {
+  if (selectedModelId.startsWith("google/gemini-")) {
+    aiModel = google(selectedModelId.replace("google/", ""));
+  } else if (selectedModelId.startsWith("gemini-")) {
     aiModel = google(selectedModelId);
   } else {
     aiModel = openrouter(selectedModelId);
