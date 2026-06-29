@@ -69,7 +69,7 @@ export function AiChat() {
   useEffect(() => {
     if (textareaRef.current) {
       textareaRef.current.style.height = "auto";
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+      textareaRef.current.style.height = `${textareaRef.current.scrollHeight}px`;
     }
   }, [input]);
 
@@ -317,8 +317,8 @@ export function AiChat() {
           placeholder={t("dashboard.ai.placeholder") || "Tanya soal keuanganmu..."}
           disabled={isLoading}
           rows={1}
-          className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors resize-none overflow-y-auto"
-          style={{ minHeight: "44px", maxHeight: "200px" }}
+          className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors resize-none overflow-hidden"
+          style={{ minHeight: "44px" }}
         />
         <Button
           type="submit"
