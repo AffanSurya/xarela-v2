@@ -219,7 +219,7 @@ export const stockAssets = pgTable("stock_assets", {
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
 
-export const stockTransactionTypeEnum = pgEnum("stock_transaction_type", ["BUY", "SELL"]);
+export const stockTransactionTypeEnum = pgEnum("stock_transaction_type", ["BUY", "SELL", "SPLIT", "REVERSE_SPLIT"]);
 
 export const stockTransactions = pgTable("stock_transactions", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -231,6 +231,7 @@ export const stockTransactions = pgTable("stock_transactions", {
   pricePerShare: numeric("price_per_share", { precision: 20, scale: 4 }).notNull(),
   feeAmount: numeric("fee_amount", { precision: 20, scale: 2 }).default("0").notNull(),
   totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  realizedPnl: numeric("realized_pnl", { precision: 20, scale: 2 }), // Snapshot of net PnL realized at the moment of SELL
   date: timestamp("date", { mode: "date" }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });
@@ -262,7 +263,7 @@ export const mutualFundAssets = pgTable("mutual_fund_assets", {
   updatedAt: timestamp("updated_at").defaultNow().notNull(),
 });
 
-export const mutualFundTransactionTypeEnum = pgEnum("mutual_fund_transaction_type", ["BUY", "SELL"]);
+export const mutualFundTransactionTypeEnum = pgEnum("mutual_fund_transaction_type", ["BUY", "SELL", "SPLIT", "REVERSE_SPLIT"]);
 
 export const mutualFundTransactions = pgTable("mutual_fund_transactions", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -274,6 +275,7 @@ export const mutualFundTransactions = pgTable("mutual_fund_transactions", {
   pricePerUnit: numeric("price_per_unit", { precision: 20, scale: 4 }).notNull(),
   feeAmount: numeric("fee_amount", { precision: 20, scale: 2 }).default("0").notNull(),
   totalAmount: numeric("total_amount", { precision: 20, scale: 2 }).notNull(),
+  realizedPnl: numeric("realized_pnl", { precision: 20, scale: 2 }), // Snapshot of net PnL realized at the moment of SELL
   date: timestamp("date", { mode: "date" }).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
 });

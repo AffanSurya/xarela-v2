@@ -277,27 +277,19 @@ export async function addMutualFundTransactionAction(
         throw new Error("Unit yang dijual melebihi saldo yang dimiliki");
       }
 
-      // 2. Insert transaction
-      await tx.insert(mutualFundTransactions).values({
-        assetId,
-        type,
-        units: units.toString(),
-        pricePerUnit: pricePerUnit.toString(),
-        feeAmount: feeAmount.toString(),
-        totalAmount: totalAmount.toString(),
-        date,
-      });
-
-      // 3. Update asset totals
+      // 2. Calculate WAC, new totals, and Realized PnL
       const currentUnits = Number(asset.totalUnits);
       const currentInvested = Number(asset.totalInvested);
+      const avgCost = currentUnits > 0 ? currentInvested / currentUnits : 0;
 
       let newUnits = currentUnits;
       let newInvested = currentInvested;
+      let realizedPnl: number | null = null;
 
       if (type === "BUY") {
         newUnits = currentUnits + units;
-        newInvested = currentInvested + totalAmount;
+        // Include fee in cost basis (Opsi A)
+        newInvested = currentInvested + totalAmount + feeAmount;
       } else if (type === "SELL") {
         newUnits = currentUnits - units;
         
@@ -306,12 +298,26 @@ export async function addMutualFundTransactionAction(
           newUnits = 0;
           newInvested = 0;
         } else {
-          // Proportional reduction
-          const avgCost = currentInvested / currentUnits;
+          // Proportional reduction based on WAC
           newInvested = currentInvested - (avgCost * units);
           if (newInvested < 0) newInvested = 0;
         }
+
+        // Calculate Realized PnL
+        realizedPnl = ((pricePerUnit - avgCost) * units) - feeAmount;
       }
+
+      // 3. Insert transaction
+      await tx.insert(mutualFundTransactions).values({
+        assetId,
+        type,
+        units: units.toString(),
+        pricePerUnit: pricePerUnit.toString(),
+        feeAmount: feeAmount.toString(),
+        totalAmount: totalAmount.toString(),
+        realizedPnl: realizedPnl !== null ? realizedPnl.toString() : null,
+        date,
+      });
 
       await tx
         .update(mutualFundAssets)
@@ -374,3 +380,75 @@ export async function addMutualFundTransactionAction(
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
   }
 }
+
+const MutualFundSplitSchema = z.object({
+  assetId: z.string(),
+  type: z.enum(["SPLIT", "REVERSE_SPLIT"]),
+  ratioMultiplier: z.coerce.number().positive(),
+  date: z.coerce.date(),
+});
+
+export async function addMutualFundSplitAction(
+  rawData: z.infer<typeof MutualFundSplitSchema>
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
+
+    const parsed = MutualFundSplitSchema.safeParse(rawData);
+    if (!parsed.success) {
+      return { success: false, error: { code: "VALIDATION_ERROR", message: "Invalid input" } };
+    }
+
+    const { assetId, type, ratioMultiplier, date } = parsed.data;
+
+    await db.transaction(async (tx) => {
+      const asset = await tx.query.mutualFundAssets.findFirst({
+        where: and(eq(mutualFundAssets.id, assetId), eq(mutualFundAssets.userId, session.user.id)),
+      });
+
+      if (!asset) {
+        throw new Error("Reksadana tidak ditemukan");
+      }
+
+      const currentUnits = Number(asset.totalUnits);
+      const currentInvested = Number(asset.totalInvested);
+      const avgCost = currentUnits > 0 ? currentInvested / currentUnits : 0;
+
+      let newUnits = currentUnits;
+      let newAvgCost = avgCost;
+
+      if (type === "SPLIT") {
+        newUnits = currentUnits * ratioMultiplier;
+        newAvgCost = avgCost / ratioMultiplier;
+      } else if (type === "REVERSE_SPLIT") {
+        newUnits = currentUnits / ratioMultiplier;
+        newAvgCost = avgCost * ratioMultiplier;
+      }
+
+      // Invested amount remains the same, because newUnits * newAvgCost = currentInvested
+
+      await tx.insert(mutualFundTransactions).values({
+        assetId,
+        type,
+        units: currentUnits.toString(), // We can store the old units here or 0, let's use old units as reference
+        pricePerUnit: avgCost.toString(),
+        feeAmount: "0",
+        totalAmount: "0",
+        date,
+      });
+
+      await tx.update(mutualFundAssets).set({
+        totalUnits: newUnits.toString(),
+        updatedAt: new Date(),
+      }).where(eq(mutualFundAssets.id, assetId));
+    });
+
+    revalidatePath("/dashboard/mutual-funds");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+

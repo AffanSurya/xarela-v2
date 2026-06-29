@@ -214,6 +214,20 @@ export async function addStockTransactionAction(
         throw new Error("Jumlah lembar yang dijual melebihi yang dimiliki");
       }
 
+      let newShares = currentShares;
+      let newAvgPrice = currentAvgPrice;
+      let realizedPnl: number | null = null;
+
+      if (type === "BUY") {
+        newShares = currentShares + shares;
+        const currentInvested = currentShares * currentAvgPrice;
+        const newInvested = (shares * pricePerShare) + feeAmount;
+        newAvgPrice = (currentInvested + newInvested) / newShares;
+      } else if (type === "SELL") {
+        newShares = currentShares - shares;
+        realizedPnl = ((pricePerShare - currentAvgPrice) * shares) - feeAmount;
+      }
+
       // 2. Insert transaction
       await tx.insert(stockTransactions).values({
         assetId,
@@ -222,21 +236,12 @@ export async function addStockTransactionAction(
         pricePerShare: pricePerShare.toString(),
         feeAmount: feeAmount.toString(),
         totalAmount: totalAmount.toString(),
+        realizedPnl: realizedPnl !== null ? realizedPnl.toString() : null,
         date,
       });
 
-      // 3. Update stock asset and handle wallet transfers
-      let newShares = currentShares;
-      let newAvgPrice = currentAvgPrice;
-
+      // 3. Handle wallet transfers
       if (type === "BUY") {
-        newShares = currentShares + shares;
-        // WAC formula
-        const currentInvested = currentShares * currentAvgPrice;
-        const newInvested = shares * pricePerShare;
-        newAvgPrice = (currentInvested + newInvested) / newShares;
-
-        // Deduct from wallet
         if (walletId) {
           const [wallet] = await tx.select().from(wallets).where(and(eq(wallets.id, walletId), eq(wallets.userId, session.user.id))).limit(1);
           if (!wallet) throw new Error("Dompet tidak ditemukan");
@@ -261,32 +266,36 @@ export async function addStockTransactionAction(
         }
       } else if (type === "SELL") {
         newShares = currentShares - shares;
-        // If entirely sold, leave avgPrice as is (or set to 0, but usually we leave it to keep historical data intact before deletion if ever)
-        if (newShares === 0) {
-           newAvgPrice = 0; // optional, but standard
-        }
+        // WAC remains the same on SELL.
+        
+        // Calculate Realized PnL: ((Sell Price - WAC) * Shares) - Fee
+        realizedPnl = ((pricePerShare - currentAvgPrice) * shares) - feeAmount;
 
         // Add to wallet
         if (walletId) {
-          const existingCats = await tx.select().from(categories).where(and(eq(categories.userId, session.user.id), eq(categories.name, "Penjualan Saham"), eq(categories.type, "INCOME"))).limit(1);
+          const [wallet] = await tx.select().from(wallets).where(and(eq(wallets.id, walletId), eq(wallets.userId, session.user.id))).limit(1);
+          if (!wallet) throw new Error("Dompet tidak ditemukan");
+
+          const existingCats = await tx.select().from(categories).where(and(eq(categories.userId, session.user.id), eq(categories.name, "Pencairan Investasi"), eq(categories.type, "INCOME"))).limit(1);
           let categoryId = existingCats.length > 0 ? existingCats[0].id : null;
           if (!categoryId) {
-            const [newCat] = await tx.insert(categories).values({ userId: session.user.id, name: "Penjualan Saham", type: "INCOME", icon: "💸" }).returning();
+            const [newCat] = await tx.insert(categories).values({ userId: session.user.id, name: "Pencairan Investasi", type: "INCOME", icon: "💰" }).returning();
             categoryId = newCat.id;
           }
 
-          await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${totalAmount.toFixed(2)}` }).where(eq(wallets.id, walletId));
           await tx.insert(transactions).values({
             walletId,
             categoryId,
-            amount: totalAmount.toFixed(2),
             type: "INCOME",
-            description: `Jual Saham: ${asset.ticker}`,
+            amount: totalAmount.toString(),
             date,
+            description: `Jual ${shares} lbr Saham ${asset.ticker}`,
           });
+          await tx.update(wallets).set({ balance: (Number(wallet.balance) + totalAmount).toString() }).where(eq(wallets.id, walletId));
         }
       }
 
+      // 4. Update stock asset
       await tx.update(stockAssets).set({
         shares: newShares.toString(),
         averageBuyPrice: newAvgPrice.toString(),
@@ -296,7 +305,75 @@ export async function addStockTransactionAction(
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: unknown) {
-    return { success: false, error: error instanceof Error ? error.message : String(error) };
+  } catch (error: any) {
+    console.error("Error adding stock transaction:", error);
+    return { success: false, error: { code: "TRANSACTION_FAILED", message: error.message || "Gagal menambahkan transaksi" } };
+  }
+}
+
+const StockSplitSchema = z.object({
+  assetId: z.string(),
+  type: z.enum(["SPLIT", "REVERSE_SPLIT"]),
+  ratioMultiplier: z.coerce.number().positive(),
+  date: z.coerce.date(),
+});
+
+export async function addStockSplitAction(
+  rawData: z.infer<typeof StockSplitSchema>
+) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) throw new Error("Unauthorized");
+
+    const parsed = StockSplitSchema.safeParse(rawData);
+    if (!parsed.success) throw new Error("Invalid input");
+
+    const { assetId, type, ratioMultiplier, date } = parsed.data;
+
+    await db.transaction(async (tx) => {
+      const asset = await tx.query.stockAssets.findFirst({
+        where: and(eq(stockAssets.id, assetId), eq(stockAssets.userId, session.user.id)),
+      });
+
+      if (!asset) throw new Error("Saham tidak ditemukan");
+
+      const currentShares = Number(asset.shares);
+      const currentAvgPrice = Number(asset.averageBuyPrice);
+
+      let newShares = currentShares;
+      let newAvgPrice = currentAvgPrice;
+
+      if (type === "SPLIT") {
+        newShares = currentShares * ratioMultiplier;
+        newAvgPrice = currentAvgPrice / ratioMultiplier;
+      } else if (type === "REVERSE_SPLIT") {
+        newShares = currentShares / ratioMultiplier;
+        newAvgPrice = currentAvgPrice * ratioMultiplier;
+      }
+
+      // Record this as a corporate action transaction
+      await tx.insert(stockTransactions).values({
+        assetId,
+        type,
+        shares: currentShares.toString(),
+        pricePerShare: currentAvgPrice.toString(),
+        feeAmount: "0",
+        totalAmount: "0",
+        date,
+      });
+
+      await tx.update(stockAssets).set({
+        shares: newShares.toString(),
+        averageBuyPrice: newAvgPrice.toString(),
+        updatedAt: new Date(),
+      }).where(eq(stockAssets.id, assetId));
+    });
+
+    revalidatePath("/dashboard/stocks");
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (error: any) {
+    console.error("Error adding stock split:", error);
+    return { success: false, error: { code: "TRANSACTION_FAILED", message: error.message || "Gagal menambahkan corporate action" } };
   }
 }
