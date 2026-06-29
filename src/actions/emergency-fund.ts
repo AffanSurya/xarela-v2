@@ -46,21 +46,7 @@ export async function syncEmergencyFundAction() {
       targetEmergencyFund = 5000000; // Provide a sensible default of 5M IDR if no data
     }
 
-    // 3. Calculate current amount from liquid wallets
-    const liquidWalletsAgg = await db.select({
-      totalLiquid: sum(wallets.balance).mapWith(Number)
-    })
-    .from(wallets)
-    .where(
-      and(
-        eq(wallets.userId, userId),
-        eq(wallets.isLiquid, true)
-      )
-    );
-
-    const currentEmergencyFund = liquidWalletsAgg[0]?.totalLiquid || 0;
-
-    // 4. Find or create SYSTEM type Savings Goal
+    // 3. Find or create SYSTEM type Savings Goal
     const existing = await db.select().from(savingsGoals)
       .where(and(
         eq(savingsGoals.userId, userId),
@@ -68,20 +54,17 @@ export async function syncEmergencyFundAction() {
       )).limit(1);
 
     if (existing.length > 0) {
-      // Update target and current amount
+      // Update ONLY the target amount (keep the currentAmount protected)
       await db.update(savingsGoals)
-        .set({ 
-          targetAmount: targetEmergencyFund.toString(),
-          currentAmount: currentEmergencyFund.toString()
-        })
+        .set({ targetAmount: targetEmergencyFund.toString() })
         .where(eq(savingsGoals.id, existing[0].id));
     } else {
-      // Create new SYSTEM goal
+      // Create new SYSTEM goal (initialize currentAmount to 0)
       await db.insert(savingsGoals).values({
         userId,
         name: "🆘 Emergency Fund",
         targetAmount: targetEmergencyFund.toString(),
-        currentAmount: currentEmergencyFund.toString(),
+        currentAmount: "0",
         goalType: "SYSTEM",
         priority: -1, // High priority so it sorts on top
       });
@@ -92,5 +75,42 @@ export async function syncEmergencyFundAction() {
   } catch (err) {
     console.error("Failed to sync emergency fund:", err);
     return { success: false };
+  }
+}
+
+export async function unlockEmergencyFundAction(goalId: string, reason: string) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { message: "Unauthorized" } };
+
+    const userId = session.user.id;
+
+    // Verify it's an emergency fund owned by the user
+    const goal = await db.select().from(savingsGoals)
+      .where(and(
+        eq(savingsGoals.id, goalId),
+        eq(savingsGoals.userId, userId),
+        eq(savingsGoals.goalType, "SYSTEM")
+      )).limit(1);
+
+    if (goal.length === 0) {
+      return { success: false, error: { message: "Emergency fund not found or unauthorized." } };
+    }
+
+    const currentGoal = goal[0];
+
+    // Detach wallet if it's linked, or reset currentAmount if virtual mingled
+    await db.update(savingsGoals)
+      .set({
+        linkedWalletId: null,
+        currentAmount: currentGoal.linkedWalletId ? currentGoal.currentAmount : "0"
+      })
+      .where(eq(savingsGoals.id, goalId));
+
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to unlock emergency fund:", err);
+    return { success: false, error: { message: "Failed to process emergency unlock." } };
   }
 }

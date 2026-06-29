@@ -9,6 +9,7 @@ import { Target, Trash2, GripVertical, CheckCircle2, Link2, AlertTriangle } from
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import { TopUpGoalModal } from "./TopUpGoalModal";
+import { EmergencyUnlockModal } from "./EmergencyUnlockModal";
 import Confetti from "react-confetti";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -196,11 +197,16 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                 style={{ width: `${pct}%` }}
               />
             </div>
-            <p className="text-xs text-rose-300/80">
+            <p className="text-xs text-rose-300/80 mb-2">
               {isSafe 
                 ? "✅ Aman! Dana darurat sudah cukup (6x Pengeluaran Bulanan)." 
                 : `⚠️ Belum cukup! Kumpulkan setidaknya ${formatCurrency(target)} (6x Rata-rata pengeluaran bulanan).`}
             </p>
+            {current > 0 && (
+              <div className="pt-2 border-t border-rose-500/20">
+                <EmergencyUnlockModal goalId={ef.id} />
+              </div>
+            )}
           </div>
         );
       })()}
