@@ -64,8 +64,27 @@ export function AiChat() {
     }
   }, [messages]);
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (textareaRef.current) {
+      textareaRef.current.style.height = "auto";
+      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`;
+    }
+  }, [input]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      if (input.trim() && !isLoading) {
+        const fakeEvent = { preventDefault: () => {} } as React.FormEvent;
+        handleSubmit(fakeEvent);
+      }
+    }
+  };
+
+  const handleSubmit = (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     if (!input.trim() || isLoading) return;
     const text = input;
     setInput("");
@@ -290,13 +309,16 @@ export function AiChat() {
         onSubmit={handleSubmit}
         className="shrink-0 flex items-center gap-2 pt-4 border-t border-white/5"
       >
-        <input
-          type="text"
+        <textarea
+          ref={textareaRef}
           value={input}
           onChange={(e) => setInput(e.target.value)}
+          onKeyDown={handleKeyDown}
           placeholder={t("dashboard.ai.placeholder") || "Tanya soal keuanganmu..."}
           disabled={isLoading}
-          className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors"
+          rows={1}
+          className="flex-1 bg-zinc-950 border border-white/10 rounded-xl px-4 py-2.5 text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-violet-500/40 text-sm transition-colors resize-none overflow-y-auto"
+          style={{ minHeight: "44px", maxHeight: "200px" }}
         />
         <Button
           type="submit"
