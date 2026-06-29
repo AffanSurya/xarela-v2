@@ -204,6 +204,19 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
   const debts = debtsRes.success ? (debtsRes.data || []) : [];
   const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
   const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
+  
+  const systemSavings = savingsGoals.filter(s => s.goalType === "SYSTEM");
+  const dedicatedWalletIds = systemSavings.filter(s => s.linkedWalletId).map(s => s.linkedWalletId as string);
+
+  const dedicatedWalletsBalance = wallets
+    .filter(w => dedicatedWalletIds.includes(w.id))
+    .reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
+
+  const mingledSavingsBalance = systemSavings
+    .filter(s => !s.linkedWalletId)
+    .reduce((sum, s) => sum + parseFloat(s.currentAmount || "0"), 0);
+
+  const protectedWealthTotal = dedicatedWalletsBalance + mingledSavingsBalance;
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
   const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
@@ -221,6 +234,8 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
         cryptoTotal={cryptoSummary?.totalFiatValue || 0}
         stockTotal={stockSummary?.totalMarketValue || 0}
         mutualFundTotal={mutualFundSummary?.totalMarketValue || 0}
+        protectedWealthTotal={protectedWealthTotal}
+        dedicatedWalletIds={dedicatedWalletIds}
       />
       
       <BentoCard className="flex flex-col justify-between min-h-[200px]">

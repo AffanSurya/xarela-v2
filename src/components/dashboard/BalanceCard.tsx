@@ -47,6 +47,8 @@ interface BalanceCardProps {
   cryptoTotal?: number;
   stockTotal?: number;
   mutualFundTotal?: number;
+  protectedWealthTotal?: number;
+  dedicatedWalletIds?: string[];
 }
 
 export function BalanceCard({ 
@@ -56,7 +58,9 @@ export function BalanceCard({
   convertedTotalBalance = 0,
   cryptoTotal = 0,
   stockTotal = 0,
-  mutualFundTotal = 0
+  mutualFundTotal = 0,
+  protectedWealthTotal = 0,
+  dedicatedWalletIds = []
 }: BalanceCardProps) {
   const { t } = useI18n();
   const { isPrivate } = usePrivacy();
@@ -267,6 +271,7 @@ export function BalanceCard({
           <div className="flex items-center gap-3">
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500 flex items-center gap-2">
               {defaultWallet.name} (Default)
+              {dedicatedWalletIds.includes(defaultWallet.id) && <span title="Dedicated Emergency Wallet">🔒</span>}
             </span>
             
             <ShareWalletModal walletId={defaultWallet.id} walletName={defaultWallet.name} />
@@ -353,13 +358,24 @@ export function BalanceCard({
           <span id="primary-wallet-balance" className="text-4xl md:text-5xl font-black tracking-tight text-white font-sans">
             <PrivacyMask value={formatCurrency(optDefaultBalance, userCurrency)} />
           </span>
-          <div className="flex items-center gap-1.5 mt-1.5">
-            <span className="text-xs text-zinc-400 font-medium">
-              {t("dashboard.balance.total_across").replace("{count}", wallets.length.toString())}
-            </span>
-            <span className="text-xs font-bold text-emerald-400 font-mono tracking-wide">
-              <PrivacyMask value={formatCurrency(optTotalWalletBalance, userCurrency)} />
-            </span>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 mt-3">
+            <div className="flex items-center gap-1.5 bg-zinc-900/50 px-2 py-1.5 rounded-md border border-white/5">
+              <span className="text-xs text-zinc-400 font-medium">Safe-to-Spend:</span>
+              <span className="text-xs font-bold text-emerald-400 font-mono tracking-wide">
+                <PrivacyMask value={formatCurrency(Math.max(0, optTotalWalletBalance - protectedWealthTotal), userCurrency)} />
+              </span>
+            </div>
+            
+            {protectedWealthTotal > 0 && (
+              <div className="flex items-center gap-1.5 bg-blue-950/30 px-2 py-1.5 rounded-md border border-blue-500/20">
+                <span className="text-[10px] text-blue-400 font-medium flex items-center gap-1 uppercase tracking-wider">
+                  🔒 Protected Wealth
+                </span>
+                <span className="text-xs font-bold text-blue-400 font-mono tracking-wide ml-1">
+                  <PrivacyMask value={formatCurrency(protectedWealthTotal, userCurrency)} />
+                </span>
+              </div>
+            )}
           </div>
         </div>
       </div>

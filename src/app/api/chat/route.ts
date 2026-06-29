@@ -274,15 +274,30 @@ export async function POST(req: Request) {
     return `- [${date}] ${type}: Rp ${Math.round(parseFloat(t.amount || "0")).toLocaleString("id-ID")} | Kategori: ${cat} | Keterangan: ${desc}`;
   }).join("\n");
 
-  const walletSummary = userWallets.map((w) => {
-    const isShared = sharedWalletsData.some(sw => sw.walletId === w.id);
-    const liquidTag = w.isLiquid ? '' : ' [🔒 Terkunci]';
-    return `- ${w.name} ${isShared ? '[Dompet Bersama]' : ''}${liquidTag}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`;
-  }).join("\n");
-  
-  const liquidFiat = userWallets
+  const systemSavings = savingsData.filter(s => s.goalType === "SYSTEM");
+  const dedicatedWalletIds = systemSavings.filter(s => s.linkedWalletId).map(s => s.linkedWalletId);
+
+  const rawLiquidFiat = userWallets
     .filter(w => w.isLiquid)
     .reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
+
+  const dedicatedWalletsBalance = userWallets
+    .filter(w => dedicatedWalletIds.includes(w.id))
+    .reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
+
+  const mingledSavingsBalance = systemSavings
+    .filter(s => !s.linkedWalletId)
+    .reduce((sum, s) => sum + parseFloat(s.currentAmount || "0"), 0);
+
+  const protectedWealthTotal = dedicatedWalletsBalance + mingledSavingsBalance;
+  const liquidFiat = Math.max(0, rawLiquidFiat - protectedWealthTotal);
+
+  const walletSummary = userWallets.map((w) => {
+    const isShared = sharedWalletsData.some(sw => sw.walletId === w.id);
+    const isDedicated = dedicatedWalletIds.includes(w.id);
+    const liquidTag = w.isLiquid && !isDedicated ? '' : ' [🔒 Terkunci]';
+    return `- ${w.name} ${isShared ? '[Dompet Bersama]' : ''}${liquidTag}: Rp ${Math.round(parseFloat(w.balance || "0")).toLocaleString("id-ID")}`;
+  }).join("\n");
   
   const subscriptionsSummary = subscriptionsData.length > 0
     ? subscriptionsData.map(s => `- [${s.obligationType === 'MANDATORY' ? '🔴 Wajib' : s.obligationType === 'TAX' ? '🟡 Pajak' : '🟢 Opsional'}] ${s.name}: Rp ${Math.round(parseFloat(s.amount || "0")).toLocaleString("id-ID")} (Next: ${new Date(s.nextBillingDate).toLocaleDateString("id-ID")})`).join("\n")
@@ -329,7 +344,6 @@ export async function POST(req: Request) {
 
   // New Data Summaries
   const regularSavings = savingsData.filter(s => s.goalType !== "SYSTEM");
-  const systemSavings = savingsData.filter(s => s.goalType === "SYSTEM");
 
   const savingsSummary = regularSavings.length > 0
     ? regularSavings.map((s, index) => {
@@ -395,7 +409,8 @@ Total Keseluruhan: Rp ${Math.round(totalNetWorth).toLocaleString("id-ID")}
 ${netWorthTrendStr}
 - Fiat (Uang Tunai/Bank): Rp ${Math.round(fiatNetWorth).toLocaleString("id-ID")} (${fiatPct}%)
   - 💰 Uang Cair (Safe-to-Spend): Rp ${Math.round(liquidFiat).toLocaleString("id-ID")}
-  - 🔒 Dana Terkunci (Pensiun/Deposito): Rp ${Math.round(fiatNetWorth - liquidFiat).toLocaleString("id-ID")}
+  - 🛡️ Dana Darurat Terproteksi: Rp ${Math.round(protectedWealthTotal).toLocaleString("id-ID")}
+  - 🔒 Dana Terkunci (Pensiun/Deposito): Rp ${Math.round(fiatNetWorth - rawLiquidFiat).toLocaleString("id-ID")}
 - Kripto: Rp ${Math.round(cryptoNetWorth).toLocaleString("id-ID")} (${cryptoPct}%)
 - Saham: Rp ${Math.round(stockNetWorth).toLocaleString("id-ID")} (${stockPct}%)
 - Reksadana: Rp ${Math.round(mutualFundNetWorth).toLocaleString("id-ID")} (${mutualFundPct}%)
