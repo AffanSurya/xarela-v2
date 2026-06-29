@@ -4,6 +4,7 @@ import { stockAssets, priceAlerts, wallets } from "@/db/schema";
 import { eq, and, desc } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { AddStockModal } from "@/components/stocks/AddStockModal";
+import { DividendModal } from "@/components/stocks/DividendModal";
 import { SyncStockButton } from "@/components/stocks/SyncStockButton";
 import { RemoveStockButton } from "@/components/stocks/RemoveStockButton";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
@@ -147,7 +148,16 @@ export default async function StocksPage() {
                         {assetProfit ? '+' : '-'}<PrivacyMask value={`${formatCurrency(Math.abs(pnl).toString(), asset.currency)} (${Math.abs(pnlPct).toFixed(2)}%)`} />
                       </div>
                     </div>
-                    <RemoveStockButton id={asset.id} />
+                    <div className="flex items-center gap-2 mt-2 md:mt-0">
+                      <DividendModal
+                        assetName={asset.ticker}
+                        sharesOwned={shares}
+                        market={asset.currency === "IDR" ? "IDX" : "US"}
+                        currency={asset.currency}
+                        wallets={userWallets}
+                      />
+                      <RemoveStockButton id={asset.id} />
+                    </div>
                   </div>
                 </div>
               );
