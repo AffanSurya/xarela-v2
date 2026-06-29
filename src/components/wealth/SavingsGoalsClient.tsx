@@ -10,6 +10,7 @@ import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CreateGoalModal } from "./CreateGoalModal";
 import { TopUpGoalModal } from "./TopUpGoalModal";
 import { EmergencyUnlockModal } from "./EmergencyUnlockModal";
+import { LinkEmergencyWalletModal } from "./LinkEmergencyWalletModal";
 import Confetti from "react-confetti";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -30,9 +31,10 @@ export interface SavingsGoal {
 interface SavingsGoalsClientProps {
   initialGoals: SavingsGoal[];
   userCurrency: string;
+  wallets: any[];
 }
 
-export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsClientProps) {
+export function SavingsGoalsClient({ initialGoals, userCurrency, wallets }: SavingsGoalsClientProps) {
   const { t } = useI18n();
   const [optGoals, setOptGoals] = useOptimistic(
     initialGoals,
@@ -202,11 +204,18 @@ export function SavingsGoalsClient({ initialGoals, userCurrency }: SavingsGoalsC
                 ? "✅ Aman! Dana darurat sudah cukup (6x Pengeluaran Bulanan)." 
                 : `⚠️ Belum cukup! Kumpulkan setidaknya ${formatCurrency(target)} (6x Rata-rata pengeluaran bulanan).`}
             </p>
-            {current > 0 && (
-              <div className="pt-2 border-t border-rose-500/20">
-                <EmergencyUnlockModal goalId={ef.id} />
-              </div>
+            {!ef.linkedWalletId && (
+              <p className="text-xs text-amber-400 mb-2 font-medium bg-amber-400/10 p-1.5 rounded border border-amber-400/20">
+                💡 Rekomendasi: Tautkan ke satu rekening khusus agar dana tidak tercampur.
+              </p>
             )}
+            
+            <div className="pt-2 border-t border-rose-500/20 flex flex-col gap-2">
+              <LinkEmergencyWalletModal goalId={ef.id} wallets={wallets} currentLinkedWalletId={ef.linkedWalletId} />
+              {current > 0 && (
+                <EmergencyUnlockModal goalId={ef.id} />
+              )}
+            </div>
           </div>
         );
       })()}

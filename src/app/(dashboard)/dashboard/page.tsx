@@ -342,9 +342,13 @@ async function SubscriptionListSection({ userCurrency }: { userCurrency: string 
 }
 
 async function SavingsSection({ userCurrency }: { userCurrency: string }) {
-  const savingsRes = await getCachedSavingsGoals();
+  const [savingsRes, walletsRes] = await Promise.all([
+    getCachedSavingsGoals(),
+    getCachedWallets(),
+  ]);
   const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
-  return <SavingsGoals userCurrency={userCurrency} initialGoals={savingsGoals} />;
+  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
+  return <SavingsGoals userCurrency={userCurrency} initialGoals={savingsGoals} wallets={wallets} />;
 }
 
 async function DebtSection({ userCurrency }: { userCurrency: string }) {

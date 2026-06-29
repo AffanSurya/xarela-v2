@@ -114,3 +114,40 @@ export async function unlockEmergencyFundAction(goalId: string, reason: string) 
     return { success: false, error: { message: "Failed to process emergency unlock." } };
   }
 }
+
+export async function linkEmergencyWalletAction(goalId: string, walletId: string | null) {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) return { success: false, error: { message: "Unauthorized" } };
+
+    const userId = session.user.id;
+
+    // Verify it's an emergency fund owned by the user
+    const goal = await db.select().from(savingsGoals)
+      .where(and(
+        eq(savingsGoals.id, goalId),
+        eq(savingsGoals.userId, userId),
+        eq(savingsGoals.goalType, "SYSTEM")
+      )).limit(1);
+
+    if (goal.length === 0) {
+      return { success: false, error: { message: "Emergency fund not found or unauthorized." } };
+    }
+
+    // Update the linked wallet
+    await db.update(savingsGoals)
+      .set({
+        linkedWalletId: walletId,
+        // If unlinking, keep the currentAmount as is (it transitions to virtual mingling)
+        // If linking, the currentAmount will dynamically take the wallet's balance in the frontend/chat, 
+        // but we don't need to change currentAmount here since linkedWalletId supersedes it.
+      })
+      .where(eq(savingsGoals.id, goalId));
+
+    revalidatePath("/dashboard");
+    return { success: true };
+  } catch (err) {
+    console.error("Failed to link emergency fund wallet:", err);
+    return { success: false, error: { message: "Failed to link wallet." } };
+  }
+}
