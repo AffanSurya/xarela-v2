@@ -20,17 +20,11 @@ export const CurrencyInput = React.forwardRef<HTMLInputElement, CurrencyInputPro
       }
     }, [value]);
 
-    // Simple heuristic: if className contains standard Shadcn classes or no specific custom bg, we might use Input.
-    // However, the easiest is to just use 'input' for native inputs with tailwind classes (like in the app)
-    // and Input from Shadcn if needed. In this app, many inputs use raw <input className="...">
-    // So if it doesn't look like Shadcn Input, fallback to standard input
-    const isShadcn = !className?.includes("bg-zinc-");
-
     return (
       <>
         <NumericFormat
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          customInput={isShadcn ? Input : ("input" as any)}
+          customInput={Input as any}
           thousandSeparator={decimals ? "," : "."}
           decimalSeparator={decimals ? "." : ","}
           allowNegative={false}
