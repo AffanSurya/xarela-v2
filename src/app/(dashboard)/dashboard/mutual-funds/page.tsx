@@ -14,7 +14,7 @@ import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase, Landmark } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
-import { DonutChart } from "@tremor/react";
+import { MutualFundAllocationChart } from "@/components/mutual-funds/MutualFundAllocationChart";
 
 export const dynamic = "force-dynamic";
 
@@ -81,8 +81,6 @@ export default async function MutualFundsPage() {
   const chartData = Array.from(aggregated.entries()).map(([name, data]) => ({ name, value: data.value }));
   const chartColors = Array.from(aggregated.values()).map((d) => d.color);
 
-  const valueFormatter = (number: number) => formatCurrency(number.toString(), userCurrency);
-
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -131,14 +129,10 @@ export default async function MutualFundsPage() {
           <h3 className="text-sm font-medium text-zinc-400 mb-6">ALOKASI ASET REKSADANA</h3>
           {chartData.length > 0 ? (
             <div className="flex items-center justify-center h-52">
-              <DonutChart
-                data={chartData}
-                category="value"
-                index="name"
-                valueFormatter={valueFormatter}
-                colors={chartColors}
-                className="w-full h-full"
-                variant="pie"
+              <MutualFundAllocationChart
+                chartData={chartData}
+                chartColors={chartColors}
+                userCurrency={userCurrency}
               />
             </div>
           ) : (
