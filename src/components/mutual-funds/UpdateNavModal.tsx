@@ -12,9 +12,10 @@ interface UpdateNavModalProps {
   fundName: string;
   currentNav: number;
   navDate: Date | null;
+  fundCode?: string | null;
 }
 
-export function UpdateNavModal({ id, fundName, currentNav, navDate }: UpdateNavModalProps) {
+export function UpdateNavModal({ id, fundName, currentNav, navDate, fundCode }: UpdateNavModalProps) {
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
 
@@ -23,8 +24,9 @@ export function UpdateNavModal({ id, fundName, currentNav, navDate }: UpdateNavM
     setLoading(true);
     const formData = new FormData(e.currentTarget);
     const newNav = Number(formData.get("newNav"));
+    const newFundCode = formData.get("fundCode") as string;
     
-    const res = await updateNavAction(id, newNav);
+    const res = await updateNavAction(id, newNav, newFundCode);
     setLoading(false);
     
     if (res.success) {
@@ -61,7 +63,19 @@ export function UpdateNavModal({ id, fundName, currentNav, navDate }: UpdateNavM
 
           <div className="space-y-2">
             <label className="text-sm font-medium text-zinc-300">NAB Baru (Rp)</label>
-            <CurrencyInput name="newNav" decimals placeholder="e.g. 1255.1234" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+            <CurrencyInput name="newNav" decimals defaultValue={currentNav} placeholder="e.g. 1255.1234" required className="bg-zinc-900 border-white/10 text-white placeholder:text-zinc-500" />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-sm font-medium text-zinc-300">URL Auto-Sync (Opsional)</label>
+            <input 
+              type="text" 
+              name="fundCode" 
+              defaultValue={fundCode || ""} 
+              placeholder="Paste URL halaman reksadana (Misal: https://bibit.id/...)" 
+              className="flex h-10 w-full rounded-md border border-white/10 bg-zinc-900 px-3 py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none focus:ring-2 focus:ring-teal-600" 
+            />
+            <p className="text-[10px] text-zinc-500">Jika diisi dengan URL Bibit, NAB akan otomatis diperbarui setiap hari.</p>
           </div>
           
           <div className="pt-2 flex justify-end gap-2">

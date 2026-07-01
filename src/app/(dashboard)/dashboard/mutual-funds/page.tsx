@@ -216,6 +216,7 @@ export default async function MutualFundsPage() {
                         fundName={asset.fundName} 
                         currentNav={nav} 
                         navDate={asset.navDate} 
+                        fundCode={asset.fundCode}
                       />
                       <RemoveMutualFundButton id={asset.id} />
                     </div>

@@ -182,7 +182,7 @@ export async function removeMutualFundAction(id: string): Promise<ActionResponse
   }
 }
 
-export async function updateNavAction(id: string, newNav: number): Promise<ActionResponse<void>> {
+export async function updateNavAction(id: string, newNav: number, fundCode?: string): Promise<ActionResponse<void>> {
   try {
     const session = await auth();
     if (!session?.user?.id) return { success: false, error: { code: "UNAUTHORIZED", message: "Not logged in" } };
@@ -191,13 +191,19 @@ export async function updateNavAction(id: string, newNav: number): Promise<Actio
         return { success: false, error: { code: "VALIDATION_ERROR", message: "NAV must be positive" } };
     }
 
+    const updateData: any = {
+      currentNav: newNav.toString(),
+      navDate: new Date(),
+      updatedAt: new Date(),
+    };
+
+    if (fundCode !== undefined) {
+      updateData.fundCode = fundCode === "" ? null : fundCode;
+    }
+
     await db
       .update(mutualFundAssets)
-      .set({
-        currentNav: newNav.toString(),
-        navDate: new Date(),
-        updatedAt: new Date(),
-      })
+      .set(updateData)
       .where(and(eq(mutualFundAssets.id, id), eq(mutualFundAssets.userId, session.user.id)));
 
     revalidatePath("/dashboard/mutual-funds");
