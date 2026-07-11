@@ -257,7 +257,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
         </div>
       </BentoCard>
 
-      <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} />
+      <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} month={month} year={year} />
       
       <CategoryBudgetList userCurrency={userCurrency} />
       

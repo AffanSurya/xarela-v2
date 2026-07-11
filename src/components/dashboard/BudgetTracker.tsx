@@ -31,9 +31,11 @@ interface BudgetTrackerProps {
   userCurrency: string;
   initialBudget: number;
   lockedSavings?: number;
+  month?: number;
+  year?: number;
 }
 
-export function BudgetTracker({ transactions, userCurrency, initialBudget, lockedSavings = 0 }: BudgetTrackerProps) {
+export function BudgetTracker({ transactions, userCurrency, initialBudget, lockedSavings = 0, month, year }: BudgetTrackerProps) {
   const { t } = useI18n();
   const [budgetLimit, setBudgetLimit] = useState(initialBudget);
   const [isOpen, setIsOpen] = useState(false);
@@ -41,14 +43,14 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Filter current month's expenses
+  // Filter selected month's expenses
   const now = new Date();
-  const currentMonth = now.getMonth();
-  const currentYear = now.getFullYear();
+  const activeMonth = month !== undefined ? month - 1 : now.getMonth();
+  const activeYear = year !== undefined ? year : now.getFullYear();
 
   const currentMonthTxns = transactions.filter((t) => {
     const tDate = new Date(t.date);
-    return tDate.getMonth() === currentMonth && tDate.getFullYear() === currentYear;
+    return tDate.getMonth() === activeMonth && tDate.getFullYear() === activeYear;
   });
 
   const monthlyExpense = currentMonthTxns
