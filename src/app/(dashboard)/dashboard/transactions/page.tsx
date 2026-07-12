@@ -5,7 +5,7 @@ import { db } from "@/db";
 import { transactions as transactionsTable, wallets as walletsTable, categories as categoriesTable } from "@/db/schema";
 import { eq, desc, inArray, and, sql } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { History, ArrowUpRight, ArrowDownRight, Search } from "lucide-react";
+import { History, ArrowUpRight, ArrowDownRight, Search, Plus } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
@@ -127,7 +127,7 @@ export default async function TransactionsPage(props: {
   }, {} as Record<string, typeof recentTransactions>);
 
   return (
-    <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
+    <div className="space-y-6 sm:space-y-8 p-4 sm:p-6 md:p-8 animate-in fade-in duration-500">
       {/* Header Section */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
@@ -138,20 +138,31 @@ export default async function TransactionsPage(props: {
             Track and manage cash flow across all your wallets.
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           <Button variant="outline" className="border-white/10 text-zinc-300 hover:text-white bg-zinc-900/50 hidden md:flex">
             <Search className="h-4 w-4 mr-2" />
             Search
           </Button>
-          <TransactionFilters categories={allCategories} />
-          <ImportExportTransactions />
-          <CreateTransactionModal wallets={userWallets} categories={allCategories} />
+          <div className="flex gap-2 w-full sm:w-auto">
+            <div className="flex-1 sm:flex-initial">
+              <TransactionFilters categories={allCategories} />
+            </div>
+            <div className="flex-1 sm:flex-initial">
+              <ImportExportTransactions />
+            </div>
+          </div>
+          <CreateTransactionModal wallets={userWallets} categories={allCategories}>
+            <Button className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center justify-center gap-2">
+              <Plus className="h-4 w-4" />
+              Add Transaction
+            </Button>
+          </CreateTransactionModal>
         </div>
       </div>
 
       {/* Transactions List */}
       <BentoCard className="flex flex-col p-0 overflow-hidden border-white/5">
-        <div className="p-6 border-b border-white/5 bg-zinc-950/50 flex items-center justify-between">
+        <div className="p-4 sm:p-6 border-b border-white/5 bg-zinc-950/50 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <History className="h-5 w-5 text-zinc-400" />
             <h2 className="text-lg font-bold text-zinc-100">Transaction List</h2>
@@ -166,7 +177,7 @@ export default async function TransactionsPage(props: {
         <div className="divide-y divide-white/5">
           {Object.entries(groupedTransactions).map(([dateLabel, transactions]) => (
             <div key={dateLabel}>
-              <div className="bg-zinc-900/30 px-6 py-2.5 border-b border-white/5">
+              <div className="bg-zinc-900/30 px-4 sm:px-6 py-2.5 border-b border-white/5">
                 <h3 className="text-xs font-semibold text-zinc-500 uppercase tracking-wider">
                   {dateLabel}
                 </h3>
@@ -176,34 +187,34 @@ export default async function TransactionsPage(props: {
                   const isIncome = tx.type === "INCOME" || (tx.type === "TRANSFER" && tx.transferFlow === "IN");
 
                   return (
-                    <div key={tx.id} className="p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group gap-4">
-                      <div className="flex items-center gap-4 flex-1 min-w-0">
-                        <div className={`shrink-0 p-3 rounded-xl flex items-center justify-center border transition-colors ${
+                    <div key={tx.id} className="p-3 sm:p-4 md:p-6 flex items-center justify-between hover:bg-white/[0.02] transition-colors group gap-2.5 sm:gap-4">
+                      <div className="flex items-center gap-2.5 sm:gap-4 flex-1 min-w-0">
+                        <div className={`shrink-0 p-2 sm:p-3 rounded-xl flex items-center justify-center border transition-colors ${
                           isIncome 
                             ? "bg-emerald-500/5 border-emerald-500/10 text-emerald-500 group-hover:bg-emerald-500/10 group-hover:border-emerald-500/20" 
                             : "bg-rose-500/5 border-rose-500/10 text-rose-500 group-hover:bg-rose-500/10 group-hover:border-rose-500/20"
                         }`}>
-                          <CategoryIcon icon={tx.categoryIcon} type={tx.type} className="h-5 w-5" />
+                          <CategoryIcon icon={tx.categoryIcon} type={tx.type} className="h-4 w-4 sm:h-5 sm:w-5" />
                         </div>
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <h3 className="font-bold text-zinc-100 text-sm md:text-base truncate">
+                          <div className="flex items-center gap-1.5 sm:gap-2">
+                            <h3 className="font-bold text-zinc-100 text-sm sm:text-base truncate">
                               {tx.description || tx.categoryName || "Uncategorized"}
                             </h3>
                             {tx.categoryName && (
-                              <span className="hidden md:inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-zinc-400 border border-white/10">
+                              <span className="hidden sm:inline-flex shrink-0 items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-white/5 text-zinc-400 border border-white/10">
                                 {tx.categoryName}
                               </span>
                             )}
                           </div>
-                          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-1 truncate">
+                          <div className="flex items-center gap-2 text-xs text-zinc-500 mt-0.5 sm:mt-1 truncate">
                             <span>{tx.walletName}</span>
                           </div>
                         </div>
                       </div>
 
-                      <div className="flex items-center gap-4 shrink-0">
-                        <div className={`font-mono font-bold tracking-tight text-right tabular-nums ${
+                      <div className="flex items-center gap-2 sm:gap-4 shrink-0">
+                        <div className={`font-mono font-bold tracking-tight text-right tabular-nums text-sm sm:text-base ${
                           isIncome ? "text-emerald-500" : "text-rose-500"
                         }`}>
                           {isIncome ? "+" : "-"}<PrivacyMask value={formatCurrency(tx.amount, userCurrency)} />
