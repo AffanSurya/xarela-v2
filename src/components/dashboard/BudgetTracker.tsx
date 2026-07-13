@@ -54,7 +54,7 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
   });
 
   const monthlyExpense = currentMonthTxns
-    .filter((t) => t.type === "EXPENSE")
+    .filter((t) => t.type === "EXPENSE" && t.categoryName !== "Investasi")
     .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
 
   const remainingBudget = budgetLimit - monthlyExpense;
