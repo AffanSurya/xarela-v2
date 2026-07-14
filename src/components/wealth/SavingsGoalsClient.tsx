@@ -28,10 +28,16 @@ export interface SavingsGoal {
   createdAt: Date;
 }
 
+interface Wallet {
+  id: string;
+  name: string;
+  balance: string | number;
+}
+
 interface SavingsGoalsClientProps {
   initialGoals: SavingsGoal[];
   userCurrency: string;
-  wallets: any[];
+  wallets: Wallet[];
 }
 
 export function SavingsGoalsClient({ initialGoals, userCurrency, wallets }: SavingsGoalsClientProps) {

@@ -305,9 +305,10 @@ export async function addStockTransactionAction(
 
     revalidatePath("/dashboard/stocks");
     return { success: true };
-  } catch (error: any) {
-    console.error("Error adding stock transaction:", error);
-    return { success: false, error: { code: "TRANSACTION_FAILED", message: error.message || "Gagal menambahkan transaksi" } };
+  } catch (error) {
+    const err = error as Error;
+    console.error("Error adding stock transaction:", err);
+    return { success: false, error: { code: "TRANSACTION_FAILED", message: err.message || "Gagal menambahkan transaksi" } };
   }
 }
 
@@ -372,8 +373,9 @@ export async function addStockSplitAction(
     revalidatePath("/dashboard/stocks");
     revalidatePath("/dashboard");
     return { success: true };
-  } catch (error: any) {
-    console.error("Error adding stock split:", error);
-    return { success: false, error: { code: "TRANSACTION_FAILED", message: error.message || "Gagal menambahkan corporate action" } };
+  } catch (error) {
+    const err = error as Error;
+    console.error("Error adding stock split:", err);
+    return { success: false, error: { code: "TRANSACTION_FAILED", message: err.message || "Gagal menambahkan corporate action" } };
   }
 }

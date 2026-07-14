@@ -15,11 +15,10 @@ import {
   createWalletAction 
 } from "@/actions/wallet";
 import { formatCurrency } from "@/lib/format";
-import { Zap, Plus, AlertCircle, Loader2, Users, RefreshCw } from "lucide-react";
+import { Zap, Plus, AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { ShareWalletModal } from "./ShareWalletModal";
 import { ReconcileWalletModal } from "./ReconcileWalletModal";
 
-import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -64,7 +63,6 @@ export function BalanceCard({
   dedicatedWalletIds = []
 }: BalanceCardProps) {
   const { t } = useI18n();
-  const { isPrivate } = usePrivacy();
   const [isAdjustOpen, setIsAdjustOpen] = useState(false);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [actualBalanceInput, setActualBalanceInput] = useState("");

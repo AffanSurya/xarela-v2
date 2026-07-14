@@ -191,7 +191,12 @@ export async function updateNavAction(id: string, newNav: number, fundCode?: str
         return { success: false, error: { code: "VALIDATION_ERROR", message: "NAV must be positive" } };
     }
 
-    const updateData: any = {
+    const updateData: {
+      currentNav: string;
+      navDate: Date;
+      updatedAt: Date;
+      fundCode?: string | null;
+    } = {
       currentNav: newNav.toString(),
       navDate: new Date(),
       updatedAt: new Date(),

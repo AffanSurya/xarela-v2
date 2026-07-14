@@ -494,7 +494,7 @@ ${recentTxns || "Belum ada transaksi tercatat."}
     const result = streamText({
       model: aiModel,
       system: systemPrompt,
-      // @ts-ignore
+      // @ts-expect-error MaxTokens type config mismatch
       maxTokens: 4000,
       messages: modelMessages,
     tools: {

@@ -117,7 +117,7 @@ export function EmergencyUnlockModal({ goalId }: EmergencyUnlockModalProps) {
 
           <div className="space-y-1.5 pt-2 border-t border-white/5">
             <label className="text-xs font-semibold text-zinc-400">
-              Ketik <strong className="text-rose-400">"{CONFIRMATION_PHRASE}"</strong> untuk mencairkan:
+              Ketik <strong className="text-rose-400">&quot;{CONFIRMATION_PHRASE}&quot;</strong> untuk mencairkan:
             </label>
             <input
               type="text"
