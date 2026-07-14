@@ -118,6 +118,7 @@ export default async function WalletsPage() {
                 walletId={wallet.id}
                 walletName={wallet.name}
                 isDefault={wallet.isDefault}
+                isLiquid={wallet.isLiquid}
               />
             </div>
           </BentoCard>

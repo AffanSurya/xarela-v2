@@ -12,6 +12,7 @@ export const UpdateWalletSchema = z.object({
   id: z.string().min(1, "Wallet ID is required"),
   name: z.string().min(1, "Name is required").max(50, "Name must be under 50 characters"),
   isDefault: z.boolean(),
+  isLiquid: z.boolean().default(true),
 });
 
 export const AdjustBalanceSchema = z.object({

@@ -168,7 +168,7 @@ export async function updateWalletAction(
       };
     }
 
-    const { id, name, isDefault } = parsed.data;
+    const { id, name, isDefault, isLiquid } = parsed.data;
     const userId = session.user.id;
 
     // Verify wallet ownership
@@ -202,6 +202,7 @@ export async function updateWalletAction(
         .set({
           name,
           isDefault,
+          isLiquid,
         })
         .where(eq(wallets.id, id))
         .returning();

@@ -17,23 +17,26 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { updateWalletAction, deleteWalletAction } from "@/actions/wallet";
+import { Switch } from "@/components/ui/switch";
 
 interface WalletCardActionsProps {
   walletId: string;
   walletName: string;
   isDefault: boolean;
+  isLiquid: boolean;
 }
 
-export function WalletCardActions({ walletId, walletName, isDefault }: WalletCardActionsProps) {
+export function WalletCardActions({ walletId, walletName, isDefault, isLiquid }: WalletCardActionsProps) {
   const [isPending, startTransition] = useTransition();
   const [isRenameOpen, setIsRenameOpen] = useState(false);
   const [newName, setNewName] = useState(walletName);
+  const [newIsLiquid, setNewIsLiquid] = useState(isLiquid);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const handleSetPrimary = () => {
     if (isDefault) return;
     startTransition(async () => {
-      await updateWalletAction({ id: walletId, name: walletName, isDefault: true });
+      await updateWalletAction({ id: walletId, name: walletName, isDefault: true, isLiquid: isLiquid });
     });
   };
 
@@ -45,11 +48,11 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
     }
     setErrorMsg(null);
     startTransition(async () => {
-      const res = await updateWalletAction({ id: walletId, name: newName, isDefault });
+      const res = await updateWalletAction({ id: walletId, name: newName, isDefault, isLiquid: newIsLiquid });
       if (res.success) {
         setIsRenameOpen(false);
       } else {
-        setErrorMsg(res.error?.message || "Failed to rename");
+        setErrorMsg(res.error?.message || "Failed to update");
       }
     });
   };
@@ -88,7 +91,7 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
             disabled={isPending}
           >
             <Pencil className="h-4 w-4" />
-            Rename Wallet
+            Edit Wallet
           </DropdownMenuItem>
 
           <DropdownMenuSeparator className="bg-white/10" />
@@ -104,19 +107,31 @@ export function WalletCardActions({ walletId, walletName, isDefault }: WalletCar
         </DropdownMenuContent>
       </DropdownMenu>
 
-      <Dialog open={isRenameOpen} onOpenChange={(open) => { setIsRenameOpen(open); setErrorMsg(null); setNewName(walletName); }}>
+      <Dialog open={isRenameOpen} onOpenChange={(open) => { setIsRenameOpen(open); setErrorMsg(null); setNewName(walletName); setNewIsLiquid(isLiquid); }}>
         <DialogContent className="bg-zinc-900 border border-white/10 text-zinc-100 rounded-2xl max-w-sm">
           <DialogHeader>
-            <DialogTitle className="text-lg font-bold text-zinc-100">Rename Wallet</DialogTitle>
+            <DialogTitle className="text-lg font-bold text-zinc-100">Edit Wallet</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleRename} className="space-y-4 pt-2">
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-zinc-400">New Name</label>
+              <label className="text-xs font-semibold text-zinc-400">Wallet Name</label>
               <input
                 type="text"
                 className="w-full bg-black border border-white/10 rounded-xl px-4 py-2.5 text-sm text-zinc-100 focus:outline-none focus:border-emerald-500/50"
                 value={newName}
                 onChange={(e) => setNewName(e.target.value)}
+                disabled={isPending}
+              />
+            </div>
+            
+            <div className="flex items-center justify-between py-2 border border-white/5 bg-black/20 rounded-xl px-4">
+              <div className="space-y-0.5">
+                <label className="text-sm font-semibold text-zinc-200">Liquid Asset</label>
+                <p className="text-xs text-zinc-500">Include in total available balance</p>
+              </div>
+              <Switch
+                checked={newIsLiquid}
+                onCheckedChange={setNewIsLiquid}
                 disabled={isPending}
               />
             </div>
