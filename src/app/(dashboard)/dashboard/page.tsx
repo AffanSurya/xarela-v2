@@ -169,21 +169,20 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
 
 async function getConvertedBalance(userCurrency: string) {
   const walletsRes = await getCachedWallets();
-  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
-  let currentBalance = 0;
+  const rawWallets = walletsRes.success ? (walletsRes.data || []) : [];
   
   // Fetch exchange rates in parallel
-  const fxPromises = wallets.map(async (w) => {
+  const fxPromises = rawWallets.map(async (w) => {
     const val = parseFloat(w.balance || "0");
     if (w.currency !== userCurrency) {
       const converted = await convertCurrency(val, w.currency, userCurrency);
-      return converted;
+      return { ...w, convertedBalance: converted };
     }
-    return val;
+    return { ...w, convertedBalance: val };
   });
 
-  const balances = await Promise.all(fxPromises);
-  currentBalance = balances.reduce((sum, val) => sum + val, 0);
+  const wallets = await Promise.all(fxPromises);
+  const currentBalance = wallets.reduce((sum, w) => sum + w.convertedBalance, 0);
 
   return { wallets, currentBalance };
 }
@@ -210,13 +209,17 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
 
   const dedicatedWalletsBalance = wallets
     .filter(w => dedicatedWalletIds.includes(w.id))
-    .reduce((sum, w) => sum + parseFloat(w.balance || "0"), 0);
+    .reduce((sum, w) => sum + w.convertedBalance, 0);
+
+  const lockedWalletsBalance = wallets
+    .filter(w => !w.isLiquid && !dedicatedWalletIds.includes(w.id))
+    .reduce((sum, w) => sum + w.convertedBalance, 0);
 
   const mingledSavingsBalance = systemSavings
     .filter(s => !s.linkedWalletId)
     .reduce((sum, s) => sum + parseFloat(s.currentAmount || "0"), 0);
 
-  const protectedWealthTotal = dedicatedWalletsBalance + mingledSavingsBalance;
+  const protectedWealthTotal = dedicatedWalletsBalance + lockedWalletsBalance + mingledSavingsBalance;
   const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
 
   const categories = categoriesRes.success ? (categoriesRes.data || []) : [];

@@ -11,6 +11,7 @@ import { CreateWalletModal } from "@/components/dashboard/CreateWalletModal";
 import { WalletCardActions } from "@/components/dashboard/WalletCardActions";
 import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
+import { convertCurrency } from "@/lib/forex";
 
 export const dynamic = "force-dynamic";
 
@@ -28,10 +29,24 @@ export default async function WalletsPage() {
     .where(eq(walletsTable.userId, session.user.id))
     .orderBy(desc(walletsTable.isDefault), desc(walletsTable.createdAt));
 
-  const totalBalance = userWallets.reduce(
-    (sum, w) => sum + Number(w.balance),
-    0
-  );
+  const fxPromises = userWallets.map(async (w) => {
+    const val = Number(w.balance);
+    if (w.currency !== userCurrency) {
+      return convertCurrency(val, w.currency, userCurrency);
+    }
+    return val;
+  });
+  
+  const convertedBalances = await Promise.all(fxPromises);
+  const walletsWithFx = userWallets.map((w, i) => ({ ...w, convertedBalance: convertedBalances[i] }));
+
+  const liquidBalance = walletsWithFx
+    .filter((w) => w.isLiquid)
+    .reduce((sum, w) => sum + w.convertedBalance, 0);
+
+  const lockedBalance = walletsWithFx
+    .filter((w) => !w.isLiquid)
+    .reduce((sum, w) => sum + w.convertedBalance, 0);
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
@@ -57,13 +72,21 @@ export default async function WalletsPage() {
             <div className="flex items-center gap-2 text-emerald-400">
               <TrendingUp className="h-5 w-5" />
               <span className="text-xs uppercase font-bold tracking-widest">
-                Total Liquidity
+                Safe to Spend (Liquidity)
               </span>
             </div>
             <h2 className="text-4xl md:text-5xl font-black tracking-tight text-white mt-4 font-mono truncate">
-              <PrivacyMask value={formatCurrency(totalBalance, userCurrency)} />
+              <PrivacyMask value={formatCurrency(liquidBalance, userCurrency)} />
             </h2>
-            <p className="text-sm text-zinc-400 font-medium">
+            
+            {lockedBalance > 0 && (
+              <div className="mt-4 pt-4 border-t border-white/10 flex items-center justify-between">
+                 <span className="text-xs text-blue-400 uppercase font-bold tracking-widest flex items-center gap-1">🔒 Locked Assets</span>
+                 <span className="text-sm font-bold text-blue-400 font-mono"><PrivacyMask value={formatCurrency(lockedBalance, userCurrency)} /></span>
+              </div>
+            )}
+
+            <p className="text-sm text-zinc-400 font-medium mt-2">
               Combined value across {userWallets.length} connected wallet{userWallets.length !== 1 ? 's' : ''}
             </p>
           </div>

@@ -30,6 +30,7 @@ interface Wallet {
   name: string;
   balance: string;
   isDefault: boolean;
+  isLiquid: boolean;
   createdAt: Date;
 }
 
