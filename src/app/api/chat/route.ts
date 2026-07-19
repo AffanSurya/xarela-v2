@@ -204,6 +204,19 @@ export async function POST(req: Request) {
     .filter((t) => t.type === "EXPENSE")
     .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
 
+  // Keywords to detect investment-related expense categories
+  const INVESTMENT_KEYWORDS = [
+    "investasi", "invest", "saham", "reksa dana", "reksadana", "crypto", "kripto",
+    "bitcoin", "ethereum", "btc", "eth", "deposito", "obligasi", "sukuk", "etf",
+    "index fund", "beli aset", "top-up portofolio", "portofolio", "dca",
+    "dollar cost", "nabung saham", "rdpu", "rdpt", "campuran", "sbr", "ots",
+  ];
+  const isInvestmentCategory = (categoryName: string | null): boolean => {
+    if (!categoryName) return false;
+    const lower = categoryName.toLowerCase();
+    return INVESTMENT_KEYWORDS.some((kw) => lower.includes(kw));
+  };
+
   const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
   const daysLeftInMonth = daysInMonth - now.getDate() + 1;
   const remainingGlobalBudget = budgetLimit ? budgetLimit - monthlyExpense : 0;
@@ -211,19 +224,38 @@ export async function POST(req: Request) {
 
   const lastMonthIncome = lastMonthAggregates.find(a => a.type === 'INCOME')?.total || 0;
   const lastMonthExpense = lastMonthAggregates.find(a => a.type === 'EXPENSE')?.total || 0;
-  const expenseMomPct = lastMonthExpense > 0 ? (((monthlyExpense - lastMonthExpense) / lastMonthExpense) * 100) : 0;
   const incomeMomPct = lastMonthIncome > 0 ? (((monthlyIncome - lastMonthIncome) / lastMonthIncome) * 100) : 0;
 
-  // Aggregate expenses by category
+  // Aggregate expenses by category — split into lifestyle (konsumtif) vs investment (produktif)
   const categoryTotals: Record<string, number> = {};
+  const lifestyleCategoryTotals: Record<string, number> = {};
+  const investmentCategoryTotals: Record<string, number> = {};
+
   currentMonthTxns
     .filter((t) => t.type === "EXPENSE")
     .forEach((t) => {
       const cat = t.categoryName || "Lainnya";
       categoryTotals[cat] = (categoryTotals[cat] || 0) + parseFloat(t.amount || "0");
+      if (isInvestmentCategory(cat)) {
+        investmentCategoryTotals[cat] = (investmentCategoryTotals[cat] || 0) + parseFloat(t.amount || "0");
+      } else {
+        lifestyleCategoryTotals[cat] = (lifestyleCategoryTotals[cat] || 0) + parseFloat(t.amount || "0");
+      }
     });
 
-  const topCategories = Object.entries(categoryTotals)
+  const monthlyLifestyleExpense = Object.values(lifestyleCategoryTotals).reduce((s, v) => s + v, 0);
+  const monthlyInvestmentExpense = Object.values(investmentCategoryTotals).reduce((s, v) => s + v, 0);
+  const expenseMomPct = lastMonthExpense > 0 ? (((monthlyLifestyleExpense - lastMonthExpense) / lastMonthExpense) * 100) : 0;
+
+  // Top lifestyle (konsumtif) categories — investment categories excluded
+  const topCategories = Object.entries(lifestyleCategoryTotals)
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 5)
+    .map(([name, total]) => `${name}: Rp ${Math.round(total).toLocaleString("id-ID")}`)
+    .join("\n");
+
+  // Top investment categories from expense transactions
+  const topInvestmentCategories = Object.entries(investmentCategoryTotals)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([name, total]) => `${name}: Rp ${Math.round(total).toLocaleString("id-ID")}`)
@@ -438,7 +470,9 @@ ${mutualFundsSummary}
 
 📅 Ringkasan Bulan Ini (${now.toLocaleDateString("id-ID", { month: "long", year: "numeric" })}):
 Total Pemasukan: Rp ${Math.round(monthlyIncome).toLocaleString("id-ID")} (Bulan lalu: Rp ${Math.round(lastMonthIncome).toLocaleString("id-ID")} | ${incomeMomPct > 0 ? '+' : ''}${incomeMomPct.toFixed(1)}%)
-Total Pengeluaran: Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")} (Bulan lalu: Rp ${Math.round(lastMonthExpense).toLocaleString("id-ID")} | ${expenseMomPct > 0 ? '+' : ''}${expenseMomPct.toFixed(1)}%)
+Total Pengeluaran (Seluruhnya): Rp ${Math.round(monthlyExpense).toLocaleString("id-ID")}
+  ├─ Pengeluaran Konsumtif (Lifestyle): Rp ${Math.round(monthlyLifestyleExpense).toLocaleString("id-ID")} (MoM vs bulan lalu: ${expenseMomPct > 0 ? '+' : ''}${expenseMomPct.toFixed(1)}%)
+  └─ Pengeluaran Investasi (Produktif via Transaksi): Rp ${Math.round(monthlyInvestmentExpense).toLocaleString("id-ID")}
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
 Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")} | Sisa Budget: Rp ${Math.round(remainingGlobalBudget).toLocaleString("id-ID")}` : "Belum diatur"}
 Batas Aman Pengeluaran Harian (Sisa ${daysLeftInMonth} Hari): Rp ${Math.round(dailyBurnRate).toLocaleString("id-ID")}
@@ -446,8 +480,11 @@ Batas Aman Pengeluaran Harian (Sisa ${daysLeftInMonth} Hari): Rp ${Math.round(da
 📑 Daftar Kategori Tersedia:
 ${categoriesListSummary}
 
-📂 Top Kategori Pengeluaran Bulan Ini:
-${topCategories || "Belum ada data pengeluaran bulan ini."}
+📂 Top Kategori Konsumtif/Lifestyle Bulan Ini (BUKAN Investasi):
+${topCategories || "Belum ada data pengeluaran konsumtif bulan ini."}
+
+📈 Pengeluaran Investasi via Transaksi Bulan Ini (Kategori Produktif — JANGAN dikritik):
+${topInvestmentCategories || "Belum ada pengeluaran investasi yang tercatat via transaksi bulan ini."}
 
 💰 Top Sumber Pemasukan Bulan Ini:
 ${topIncomeCategories || "Belum ada data pemasukan bulan ini."}
