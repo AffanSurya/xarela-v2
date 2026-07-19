@@ -7,7 +7,7 @@ import {
   wallets as walletsTable,
   categories as categoriesTable,
 } from "@/db/schema";
-import { eq, inArray } from "drizzle-orm";
+import { eq, inArray, desc, ne, and } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import Papa from "papaparse";
 import { z } from "zod";
@@ -205,10 +205,12 @@ export async function exportTransactionsToExcel() {
       return { success: true, data: [] };
     }
 
-    // Fetch all transactions with wallet and category names
+    // Fetch all INCOME/EXPENSE transactions with wallet and category names
+    // TRANSFER transactions are excluded because they cannot be re-imported via CSV
     const allTransactions = await db
       .select({
         id: transactionsTable.id,
+        walletId: transactionsTable.walletId,
         amount: transactionsTable.amount,
         type: transactionsTable.type,
         description: transactionsTable.description,
@@ -219,13 +221,19 @@ export async function exportTransactionsToExcel() {
       .from(transactionsTable)
       .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
       .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
-      .where(inArray(transactionsTable.walletId, walletIds));
+      .where(
+        and(
+          inArray(transactionsTable.walletId, walletIds),
+          ne(transactionsTable.type, "TRANSFER")
+        )
+      )
+      .orderBy(desc(transactionsTable.date));
 
-    // Format data for Excel
+    // Format data for CSV (compatible with import template)
     const excelData = allTransactions.map((tx) => ({
       Date: new Intl.DateTimeFormat("en-CA").format(tx.date), // YYYY-MM-DD
       Type: tx.type,
-      "Wallet Name": tx.walletName,
+      "Wallet Name": tx.walletName ?? "Unknown",
       "Category Name": tx.categoryName || "Uncategorized",
       Amount: Number(tx.amount),
       Description: tx.description || "",
