@@ -10,26 +10,28 @@ interface PrivacyMaskProps {
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+{}|:<>?-=[];,./";
 
 function CipherText({ text }: { text: string }) {
-  const [display, setDisplay] = useState("••••••••");
   const [isHovered, setIsHovered] = useState(false);
-
-  useEffect(() => {
-    if (isHovered) {
-      setDisplay(text);
-    } else {
-      setDisplay("••••••••");
-    }
-  }, [text, isHovered]);
 
   return (
     <span 
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`transition-all duration-300 ${
-        isHovered ? "" : "text-zinc-500 cursor-pointer tracking-widest"
-      }`}
+      className="inline-grid cursor-pointer"
     >
-      {display}
+      <span 
+        className={`col-start-1 row-start-1 transition-opacity duration-300 ${
+          isHovered ? "opacity-100" : "opacity-0 pointer-events-none"
+        }`}
+      >
+        {text}
+      </span>
+      <span 
+        className={`col-start-1 row-start-1 text-zinc-500 tracking-widest transition-opacity duration-300 ${
+          isHovered ? "opacity-0 pointer-events-none" : "opacity-100"
+        }`}
+      >
+        ••••••••
+      </span>
     </span>
   );
 }
