@@ -10,40 +10,26 @@ interface PrivacyMaskProps {
 const CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+{}|:<>?-=[];,./";
 
 function CipherText({ text }: { text: string }) {
-  const [cipher, setCipher] = useState(text);
+  const [display, setDisplay] = useState("••••••••");
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
     if (isHovered) {
-      setCipher(text);
-      return;
+      setDisplay(text);
+    } else {
+      setDisplay("••••••••");
     }
-
-    const interval = setInterval(() => {
-      let scrambled = "";
-      for (let i = 0; i < text.length; i++) {
-        // Keep spaces and basic separators intact for formatting structure
-        if (text[i] === " " || text[i] === "," || text[i] === ".") {
-          scrambled += text[i];
-        } else {
-          scrambled += CHARS[Math.floor(Math.random() * CHARS.length)];
-        }
-      }
-      setCipher(scrambled);
-    }, 60); // Scramble every 60ms
-
-    return () => clearInterval(interval);
   }, [text, isHovered]);
 
   return (
     <span 
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
-      className={`font-mono transition-colors duration-300 ${
-        isHovered ? "" : "text-emerald-500 cursor-crosshair"
+      className={`transition-all duration-300 ${
+        isHovered ? "" : "text-zinc-500 cursor-pointer tracking-widest"
       }`}
     >
-      {cipher}
+      {display}
     </span>
   );
 }
@@ -61,8 +47,8 @@ export function PrivacyMask({ value }: PrivacyMaskProps) {
     }
     // Fallback if value is a complex ReactNode
     return (
-      <span className="font-mono text-emerald-500 cursor-crosshair">
-        {"!@#$%^&*".substring(0, 8)}
+      <span className="text-zinc-500 cursor-pointer tracking-widest">
+        ••••••••
       </span>
     );
   }

@@ -346,11 +346,6 @@ export function BalanceCard({
                 </form>
               </DialogContent>
             </Dialog>
-          </div>
-
-          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-950/40 text-emerald-400 border border-emerald-500/20">
-            {t("dashboard.balance.net_worth")} <PrivacyMask value={formatCurrency(totalNetWorth, userCurrency)} />
-          </span>
         </div>
         
         <div className="pt-2">
