@@ -54,3 +54,4 @@ next-env.d.ts
 /blob-report/
 /playwright/.local-browsers
 
+strix_runs
