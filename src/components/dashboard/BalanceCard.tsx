@@ -345,7 +345,8 @@ export function BalanceCard({
                   </div>
                 </form>
               </DialogContent>
-            </Dialog>
+              </Dialog>
+            </div>
         </div>
         
         <div className="pt-2">
