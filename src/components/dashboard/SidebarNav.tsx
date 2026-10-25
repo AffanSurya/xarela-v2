@@ -14,13 +14,15 @@ import {
   Bitcoin,
   TrendingUp,
   LineChart,
-  Landmark
+  Landmark,
+  CalendarDays
 } from "lucide-react";
 
 const navigation = [
   { nameKey: "dashboard", href: "/dashboard", icon: LayoutDashboard },
   { nameKey: "advisor", href: "/dashboard/advisor", icon: Sparkles },
   { nameKey: "wealth", href: "/dashboard/wealth", icon: LineChart },
+  { nameKey: "calendar", href: "/dashboard/calendar", icon: CalendarDays },
   { nameKey: "wallets", href: "/dashboard/wallets", icon: Wallet },
   { nameKey: "transactions", href: "/dashboard/transactions", icon: History },
   { nameKey: "crypto", href: "/dashboard/crypto", icon: Bitcoin },
