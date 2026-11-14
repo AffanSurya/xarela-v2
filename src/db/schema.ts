@@ -29,6 +29,7 @@ export const users = pgTable("users", {
   monthlyBudgetLimit: numeric("monthly_budget_limit", { precision: 12, scale: 2 }).default("5000000").notNull(),
   hasCompletedOnboarding: boolean("has_completed_onboarding").default(false).notNull(),
   riskProfile: riskProfileEnum("risk_profile").default("MODERATE").notNull(),
+  budgetResetDay: integer("budget_reset_day").default(1).notNull(),
 });
 
 export const accounts = pgTable(

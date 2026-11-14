@@ -5,8 +5,9 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { ChevronLeft, ChevronRight, CalendarDays, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { getBillingCycleForMonthYear, getActiveCycleMonthYear } from "@/lib/date-cycle";
 
-export function GlobalDateFilter() {
+export function GlobalDateFilter({ resetDay = 1 }: { resetDay?: number }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [isPending, startTransition] = useTransition();
@@ -16,8 +17,9 @@ export function GlobalDateFilter() {
   const currentYearParam = searchParams.get("year");
 
   const now = new Date();
-  const currentMonth = currentMonthParam ? parseInt(currentMonthParam) : now.getMonth() + 1;
-  const currentYear = currentYearParam ? parseInt(currentYearParam) : now.getFullYear();
+  const defaultCycle = getActiveCycleMonthYear(now, resetDay);
+  const currentMonth = currentMonthParam ? parseInt(currentMonthParam) : defaultCycle.month;
+  const currentYear = currentYearParam ? parseInt(currentYearParam) : defaultCycle.year;
 
   const isAllTime = currentMonth === 0 && currentYear === 0;
 
@@ -44,7 +46,7 @@ export function GlobalDateFilter() {
   };
 
   const handleResetToCurrent = () => {
-    updateUrl(now.getMonth() + 1, now.getFullYear());
+    updateUrl(defaultCycle.month, defaultCycle.year);
   };
 
   const handleAllTime = () => {
@@ -63,8 +65,8 @@ export function GlobalDateFilter() {
 
   const formatMonthYear = () => {
     if (isAllTime) return t("dashboard.filter.all_time") || "All Time";
-    const date = new Date(currentYear, currentMonth - 1, 1);
-    return new Intl.DateTimeFormat(locale === "id" ? "id-ID" : "en-US", { month: "long", year: "numeric" }).format(date);
+    const cycle = getBillingCycleForMonthYear(currentMonth, currentYear, resetDay, locale as "id" | "en");
+    return cycle.label;
   };
 
   return (

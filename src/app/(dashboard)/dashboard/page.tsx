@@ -50,6 +50,7 @@ import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { convertCurrency } from "@/lib/forex";
 import { getDictionary } from "@/lib/i18n";
+import { getActiveCycleMonthYear } from "@/lib/date-cycle";
 
 export default async function DashboardPage(props: { searchParams?: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const searchParams = await props.searchParams;
@@ -64,6 +65,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
 
   const userCurrency = session.user.currency || "IDR";
   const userId = session.user.id;
+  const resetDay = session.user.budgetResetDay ?? 1;
   const locale = (session.user.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
@@ -81,7 +83,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
         </div>
 
         <div className="flex flex-col sm:flex-row w-full md:w-auto items-stretch sm:items-center gap-2">
-          <GlobalDateFilter />
+          <GlobalDateFilter resetDay={resetDay} />
           <IntelligentReportModal />
         </div>
       </div>
@@ -100,7 +102,7 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
                   <BalanceSkeleton />
                 </>
               }>
-                <OverviewSection userId={userId} userCurrency={userCurrency} month={month} year={year} />
+                <OverviewSection userId={userId} userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />
               </Suspense>
             }
             analyticsTab={
@@ -112,22 +114,22 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
 
                 {/* Card 5: Expense Bar Chart */}
                 <Suspense fallback={<ExpenseBarChartSkeleton />}>
-                  <ExpenseChartSection userCurrency={userCurrency} month={month} year={year} />
+                  <ExpenseChartSection userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />
                 </Suspense>
 
                 {/* Card 5.1 + 5.2: Donut Charts */}
                 <div className="col-span-1 sm:col-span-2 lg:col-span-3 grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <Suspense fallback={<DonutChartSkeleton />}>
-                    <DonutSection type="INCOME" userCurrency={userCurrency} month={month} year={year} />
+                    <DonutSection type="INCOME" userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />
                   </Suspense>
                   <Suspense fallback={<DonutChartSkeleton />}>
-                    <DonutSection type="EXPENSE" userCurrency={userCurrency} month={month} year={year} />
+                    <DonutSection type="EXPENSE" userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />
                   </Suspense>
                 </div>
 
                 {/* Card 6: Transaction History */}
                 <Suspense fallback={<GenericListSkeleton />}>
-                  <TransactionListSection userCurrency={userCurrency} month={month} year={year} />
+                  <TransactionListSection userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />
                 </Suspense>
               </>
             }
@@ -187,11 +189,11 @@ async function getConvertedBalance(userCurrency: string) {
   return { wallets, currentBalance };
 }
 
-async function OverviewSection({ userId, userCurrency, month, year }: { userId: string, userCurrency: string, month?: number, year?: number }) {
+async function OverviewSection({ userId, userCurrency, month, year, resetDay = 1 }: { userId: string, userCurrency: string, month?: number, year?: number, resetDay?: number }) {
   const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary, mutualFundSummary, categoriesRes] = await Promise.all([
     getConvertedBalance(userCurrency),
     getCachedDebts(),
-    getCachedTransactions(month, year),
+    getCachedTransactions(month, year, resetDay),
     getCachedUserRecord(userId),
     getCachedSavingsGoals(),
     getCachedCryptoSummary(userId),
@@ -260,7 +262,7 @@ async function OverviewSection({ userId, userCurrency, month, year }: { userId: 
         </div>
       </BentoCard>
 
-      <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} month={month} year={year} />
+      <BudgetTracker transactions={transactions} userCurrency={userCurrency} initialBudget={Number(userRecord?.monthlyBudgetLimit || 5000000)} lockedSavings={totalLockedSavings} month={month} year={year} resetDay={resetDay} />
       
       <CategoryBudgetList userCurrency={userCurrency} />
       
@@ -278,22 +280,23 @@ async function NetWorthSection({ userCurrency }: { userCurrency: string }) {
   return <NetWorthChart currentBalance={currentBalance} historicalData={historicalNetWorthData} userCurrency={userCurrency} />;
 }
 
-async function ExpenseChartSection({ userCurrency, month, year }: { userCurrency: string, month?: number, year?: number }) {
-  const transactionsRes = await getCachedTransactions(month, year);
+async function ExpenseChartSection({ userCurrency, month, year, resetDay = 1 }: { userCurrency: string, month?: number, year?: number, resetDay?: number }) {
+  const transactionsRes = await getCachedTransactions(month, year, resetDay);
   const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
   return <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />;
 }
 
-async function DonutSection({ type, userCurrency, month, year }: { type: "INCOME" | "EXPENSE", userCurrency: string, month?: number, year?: number }) {
+async function DonutSection({ type, userCurrency, month, year, resetDay = 1 }: { type: "INCOME" | "EXPENSE", userCurrency: string, month?: number, year?: number, resetDay?: number }) {
   const now = new Date();
   const isAllTime = month === 0 && year === 0;
   
-  const currentTransactionsPromise = getCachedTransactions(month, year);
+  const currentTransactionsPromise = getCachedTransactions(month, year, resetDay);
   let previousTransactionsPromise: ReturnType<typeof getCachedTransactions> = Promise.resolve({ success: true, data: [] });
 
   if (!isAllTime) {
-    const activeMonth = month ?? (now.getMonth() + 1);
-    const activeYear = year ?? now.getFullYear();
+    const active = getActiveCycleMonthYear(now, resetDay);
+    const activeMonth = month ?? active.month;
+    const activeYear = year ?? active.year;
     
     let prevMonth = activeMonth - 1;
     let prevYear = activeYear;
@@ -301,7 +304,7 @@ async function DonutSection({ type, userCurrency, month, year }: { type: "INCOME
       prevMonth = 12;
       prevYear -= 1;
     }
-    previousTransactionsPromise = getCachedTransactions(prevMonth, prevYear);
+    previousTransactionsPromise = getCachedTransactions(prevMonth, prevYear, resetDay);
   }
 
   const [currentRes, prevRes] = await Promise.all([
@@ -322,9 +325,9 @@ async function DonutSection({ type, userCurrency, month, year }: { type: "INCOME
   );
 }
 
-async function TransactionListSection({ userCurrency, month, year }: { userCurrency: string, month?: number, year?: number }) {
+async function TransactionListSection({ userCurrency, month, year, resetDay = 1 }: { userCurrency: string, month?: number, year?: number, resetDay?: number }) {
   const [transactionsRes, walletsRes, categoriesRes] = await Promise.all([
-    getCachedTransactions(month, year),
+    getCachedTransactions(month, year, resetDay),
     getCachedWallets(),
     getCachedCategories(),
   ]);

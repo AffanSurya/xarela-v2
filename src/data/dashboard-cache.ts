@@ -10,6 +10,7 @@ import { db } from "@/db";
 import { users, cryptoConnections, cryptoAssets, stockAssets, mutualFundAssets } from "@/db/schema";
 import { eq, inArray } from "drizzle-orm";
 import { auth } from "@/auth";
+import { getCurrentBillingCycle, getBillingCycleForMonthYear } from "@/lib/date-cycle";
 
 export const getCachedSession = cache(async () => {
   return await auth();
@@ -19,18 +20,19 @@ export const getCachedWallets = cache(async () => {
   return await getWalletsAction();
 });
 
-export const getCachedTransactions = cache(async (month?: number, year?: number) => {
+export const getCachedTransactions = cache(async (month?: number, year?: number, resetDay: number = 1) => {
   let startDate: Date | undefined;
   let endDate: Date | undefined;
 
   if (month && year) {
-    startDate = new Date(year, month - 1, 1);
-    endDate = new Date(year, month, 0, 23, 59, 59, 999);
+    const cycle = getBillingCycleForMonthYear(month, year, resetDay);
+    startDate = cycle.startDate;
+    endDate = cycle.endDate;
   } else if (month !== 0 && year !== 0) {
-    // Default to current month if no params and not explicitly requesting all-time (0, 0)
-    const now = new Date();
-    startDate = new Date(now.getFullYear(), now.getMonth(), 1);
-    endDate = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999);
+    // Default to current billing cycle if no params and not explicitly requesting all-time (0, 0)
+    const cycle = getCurrentBillingCycle(resetDay);
+    startDate = cycle.startDate;
+    endDate = cycle.endDate;
   }
 
   return await getTransactionsAction({ startDate, endDate });

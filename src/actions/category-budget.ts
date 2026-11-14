@@ -7,7 +7,7 @@ import { eq, and, sql, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
 import { SetCategoryBudgetSchema } from "@/lib/schemas";
-import { startOfMonth, endOfMonth } from "date-fns";
+import { getCurrentBillingCycle, getBillingCycleForMonthYear } from "@/lib/date-cycle";
 
 export type ActionResponse<T> =
   | { success: true; data?: T }
@@ -69,18 +69,20 @@ export async function setCategoryBudgetAction(
   }
 }
 
-export async function getCategoryBudgetsAction() {
+export async function getCategoryBudgetsAction(month?: number, year?: number) {
   try {
     const session = await auth();
     if (!session?.user?.id) return { success: false, data: [] };
 
     const userId = session.user.id;
+    const resetDay = session.user.budgetResetDay || 1;
 
-    // We want to return the budget limits along with the current month's spending for that category.
-    // Drizzle aggregation sum:
-    const now = new Date();
-    const start = startOfMonth(now);
-    const end = endOfMonth(now);
+    // Use user's billing cycle range
+    const cycle = (month && year) 
+      ? getBillingCycleForMonthYear(month, year, resetDay)
+      : getCurrentBillingCycle(resetDay);
+    const start = cycle.startDate;
+    const end = cycle.endDate;
 
     const budgets = await db
       .select({

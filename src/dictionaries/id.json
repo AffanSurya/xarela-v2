@@ -327,6 +327,8 @@
     "base_currency": "Mata Uang Dasar",
     "currency_note": "Catatan: Ini tidak akan mengkonversi nominal di buku besar Anda, hanya memperbarui simbol yang ditampilkan.",
     "display_language": "Bahasa Tampilan",
+    "budget_reset_day": "Tanggal Reset Anggaran / Siklus Gajian",
+    "budget_reset_day_desc": "Pilih tanggal gajian atau awal siklus keuangan bulanan Anda. Seluruh perhitungan pengeluaran, anggaran, dan grafik dashboard akan otomatis dihitung dari tanggal ini setiap bulannya.",
     "save_success": "Preferensi berhasil disimpan!",
     "save_error": "Gagal memperbarui preferensi.",
     "category_management": "Manajemen Kategori",

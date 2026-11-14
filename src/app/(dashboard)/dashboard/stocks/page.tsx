@@ -10,7 +10,7 @@ import { RemoveStockButton } from "@/components/stocks/RemoveStockButton";
 import { StockTransactionModal } from "@/components/stocks/StockTransactionModal";
 import { PriceAlertList } from "@/components/wealth/PriceAlertList";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { DonutChart } from "@tremor/react";
+import { StockAllocationChart } from "@/components/stocks/StockAllocationChart";
 import { formatCurrency } from "@/lib/format";
 import { TrendingUp, TrendingDown, Briefcase } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
@@ -44,9 +44,9 @@ export default async function StocksPage() {
   let totalMarketValue = 0;
 
   for (const asset of assets) {
-    const shares = Number(asset.shares);
-    const avgPrice = Number(asset.averageBuyPrice);
-    const curPrice = Number(asset.currentPrice);
+    const shares = Number(asset.shares || 0);
+    const avgPrice = Number(asset.averageBuyPrice || 0);
+    const curPrice = Number(asset.currentPrice || 0);
     
     totalInvestment += shares * avgPrice;
     totalMarketValue += shares * curPrice;
@@ -57,11 +57,9 @@ export default async function StocksPage() {
   const isProfit = totalPnL >= 0;
 
   const chartData = assets.map(asset => ({
-    name: asset.ticker,
-    value: Number(asset.shares) * Number(asset.currentPrice)
+    name: asset.ticker || "UNKNOWN",
+    value: Number(asset.shares || 0) * Number(asset.currentPrice || 0)
   })).sort((a, b) => b.value - a.value);
-  
-  const valueFormatter = (number: number) => formatCurrency(number.toString(), userCurrency);
 
   return (
     <div className="space-y-8 p-6 md:p-8 animate-in fade-in duration-500">
@@ -111,14 +109,9 @@ export default async function StocksPage() {
           <h3 className="text-sm font-medium text-zinc-400 mb-6">ALOKASI ASET SAHAM</h3>
           {chartData.length > 0 ? (
             <div className="flex items-center justify-center h-52">
-              <DonutChart
-                data={chartData}
-                category="value"
-                index="name"
-                valueFormatter={valueFormatter}
-                colors={["blue", "cyan", "indigo", "violet", "purple", "fuchsia"]}
-                className="w-full h-full"
-                variant="pie"
+              <StockAllocationChart
+                chartData={chartData}
+                userCurrency={userCurrency}
               />
             </div>
           ) : (
@@ -138,25 +131,26 @@ export default async function StocksPage() {
 
           <div className="divide-y divide-white/5">
             {assets.map((asset) => {
-              const shares = Number(asset.shares);
+              const shares = Number(asset.shares || 0);
               const lots = shares / 100;
-              const avg = Number(asset.averageBuyPrice);
-              const cur = Number(asset.currentPrice);
+              const avg = Number(asset.averageBuyPrice || 0);
+              const cur = Number(asset.currentPrice || 0);
               const invest = shares * avg;
               const market = shares * cur;
               const pnl = market - invest;
               const pnlPct = invest > 0 ? (pnl / invest) * 100 : 0;
               const assetProfit = pnl >= 0;
+              const ticker = asset.ticker || "";
 
               return (
                 <div key={asset.id} className="p-4 md:p-6 flex flex-col md:flex-row md:items-center justify-between hover:bg-white/[0.02] transition-colors gap-4">
                   <div className="flex items-center gap-4">
                     <div className="p-3 rounded-xl bg-blue-500/10 text-blue-400 flex items-center justify-center font-black">
-                      {asset.ticker.slice(0, 2)}
+                      {ticker.slice(0, 2)}
                     </div>
                     <div>
                       <h3 className="font-bold text-zinc-100 flex items-center gap-2">
-                        {asset.ticker}
+                        {ticker}
                         <span className="text-[10px] uppercase px-2 py-0.5 rounded-full bg-zinc-800 text-zinc-400">
                           {asset.brokerName || "Stockbit"}
                         </span>

@@ -16,6 +16,7 @@ import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
 import { updateUserPreferencesAction } from "@/actions/user";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { getBillingCycleForMonthYear, getCurrentBillingCycle } from "@/lib/date-cycle";
 
 interface Transaction {
   id: string;
@@ -33,25 +34,29 @@ interface BudgetTrackerProps {
   lockedSavings?: number;
   month?: number;
   year?: number;
+  resetDay?: number;
 }
 
-export function BudgetTracker({ transactions, userCurrency, initialBudget, lockedSavings = 0, month, year }: BudgetTrackerProps) {
-  const { t } = useI18n();
+export function BudgetTracker({ transactions, userCurrency, initialBudget, lockedSavings = 0, month, year, resetDay = 1 }: BudgetTrackerProps) {
+  const { t, locale } = useI18n();
   const [budgetLimit, setBudgetLimit] = useState(initialBudget);
   const [isOpen, setIsOpen] = useState(false);
   const [limitInput, setLimitInput] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  // Filter selected month's expenses
-  const now = new Date();
-  const activeMonth = month !== undefined ? month - 1 : now.getMonth();
-  const activeYear = year !== undefined ? year : now.getFullYear();
+  // Compute active billing cycle
+  const isAllTime = month === 0 && year === 0;
+  const cycle = (month && year)
+    ? getBillingCycleForMonthYear(month, year, resetDay, locale as "id" | "en")
+    : getCurrentBillingCycle(resetDay, locale as "id" | "en");
 
-  const currentMonthTxns = transactions.filter((t) => {
-    const tDate = new Date(t.date);
-    return tDate.getMonth() === activeMonth && tDate.getFullYear() === activeYear;
-  });
+  const currentMonthTxns = isAllTime
+    ? transactions
+    : transactions.filter((t) => {
+        const tDate = new Date(t.date);
+        return tDate >= cycle.startDate && tDate <= cycle.endDate;
+      });
 
   const monthlyExpense = currentMonthTxns
     .filter((t) => t.type === "EXPENSE" && t.categoryName !== "Investasi")
@@ -107,9 +112,16 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
         <div className="flex items-center justify-between pb-3 border-b border-white/5">
           <div className="flex items-center gap-2">
             <Scale className={`h-4 w-4 ${textClass}`} />
-            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-              {t("dashboard.budget.title") || "Budget Tracker"}
-            </span>
+            <div className="flex flex-col">
+              <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+                {t("dashboard.budget.title") || "Budget Tracker"}
+              </span>
+              {!isAllTime && (
+                <span className="text-[10px] text-zinc-400 font-medium">
+                  {cycle.label}
+                </span>
+              )}
+            </div>
           </div>
 
           <Dialog

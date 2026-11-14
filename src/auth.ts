@@ -87,6 +87,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         token.language = user.language || "en";
         token.hasCompletedOnboarding = user.hasCompletedOnboarding || false;
         token.riskProfile = user.riskProfile || "MODERATE";
+        token.budgetResetDay = user.budgetResetDay || 1;
       }
       if (trigger === "update" && session) {
         if (session.name) token.name = session.name;
@@ -94,6 +95,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         if (session.language) token.language = session.language;
         if (session.hasCompletedOnboarding !== undefined) token.hasCompletedOnboarding = session.hasCompletedOnboarding;
         if (session.riskProfile) token.riskProfile = session.riskProfile;
+        if (session.budgetResetDay !== undefined) token.budgetResetDay = session.budgetResetDay;
       }
       return token;
     },
@@ -104,6 +106,7 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
         session.user.language = (token.language as string) || "en";
         session.user.hasCompletedOnboarding = (token.hasCompletedOnboarding as boolean) || false;
         session.user.riskProfile = (token.riskProfile as "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE") || "MODERATE";
+        session.user.budgetResetDay = (token.budgetResetDay as number) || 1;
       }
       return session;
     },
