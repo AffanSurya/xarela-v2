@@ -14,6 +14,7 @@ import { z } from "zod";
 import { createTransactionAction } from "@/actions/transaction";
 import { buildSystemPrompt } from "@/lib/prompts";
 import { decryptDeterministic } from "@/lib/encryption";
+import { getCurrentBillingCycle } from "@/lib/date-cycle";
 
 const openrouter = createOpenRouter({
   apiKey: process.env.OPENROUTER_API_KEY,
@@ -217,10 +218,11 @@ export async function POST(req: Request) {
     return INVESTMENT_KEYWORDS.some((kw) => lower.includes(kw));
   };
 
-  const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
-  const daysLeftInMonth = daysInMonth - now.getDate() + 1;
+  const userResetDay = user?.budgetResetDay || 1;
+  const currentBillingCycle = getCurrentBillingCycle(userResetDay);
+  const daysLeftInCycle = currentBillingCycle.daysLeft;
   const remainingGlobalBudget = budgetLimit ? budgetLimit - monthlyExpense : 0;
-  const dailyBurnRate = remainingGlobalBudget > 0 ? remainingGlobalBudget / daysLeftInMonth : 0;
+  const dailyBurnRate = remainingGlobalBudget > 0 && daysLeftInCycle > 0 ? remainingGlobalBudget / daysLeftInCycle : 0;
 
   const lastMonthIncome = lastMonthAggregates.find(a => a.type === 'INCOME')?.total || 0;
   const lastMonthExpense = lastMonthAggregates.find(a => a.type === 'EXPENSE')?.total || 0;
@@ -475,7 +477,8 @@ Total Pengeluaran (Seluruhnya): Rp ${Math.round(monthlyExpense).toLocaleString("
   └─ Pengeluaran Investasi (Produktif via Transaksi): Rp ${Math.round(monthlyInvestmentExpense).toLocaleString("id-ID")}
 Saldo Bersih Bulan Ini: Rp ${Math.round(monthlyIncome - monthlyExpense).toLocaleString("id-ID")}
 Limit Budget Global Bulanan: ${budgetLimit ? `Rp ${Math.round(budgetLimit).toLocaleString("id-ID")} | Sisa Budget: Rp ${Math.round(remainingGlobalBudget).toLocaleString("id-ID")}` : "Belum diatur"}
-Batas Aman Pengeluaran Harian (Sisa ${daysLeftInMonth} Hari): Rp ${Math.round(dailyBurnRate).toLocaleString("id-ID")}
+Batas Aman Pengeluaran Harian (Sisa ${daysLeftInCycle} Hari sampai reset siklus): Rp ${Math.round(dailyBurnRate).toLocaleString("id-ID")}
+Periode Siklus Keuangan: ${currentBillingCycle.label}
 
 📑 Daftar Kategori Tersedia:
 ${categoriesListSummary}

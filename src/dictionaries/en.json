@@ -327,6 +327,8 @@
     "base_currency": "Base Currency",
     "currency_note": "Note: This will not convert your actual ledger numbers, but will update the display symbol.",
     "display_language": "Display Language",
+    "budget_reset_day": "Budget Reset Day / Payday Cycle",
+    "budget_reset_day_desc": "Select your payday or monthly cycle start day. All monthly spending calculations, budgets, and dashboard charts will automatically reset and calculate from this date every month.",
     "save_success": "Preferences saved successfully!",
     "save_error": "Failed to update preferences.",
     "category_management": "Category Management",

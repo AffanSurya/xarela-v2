@@ -8,6 +8,7 @@ declare module "next-auth" {
       language: string;
       hasCompletedOnboarding: boolean;
       riskProfile: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE";
+      budgetResetDay: number;
     } & DefaultSession["user"];
   }
 
@@ -16,5 +17,6 @@ declare module "next-auth" {
     language?: string;
     hasCompletedOnboarding?: boolean;
     riskProfile?: "CONSERVATIVE" | "MODERATE" | "AGGRESSIVE";
+    budgetResetDay?: number;
   }
 }
