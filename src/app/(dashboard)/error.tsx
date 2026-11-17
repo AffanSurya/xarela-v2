@@ -4,7 +4,6 @@ import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
 import { AlertTriangle, RefreshCw, LayoutDashboard } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import Link from "next/link";
 
 export default function DashboardError({
   error,
@@ -47,14 +46,12 @@ export default function DashboardError({
             Muat Ulang
           </Button>
           <Button
-            asChild
             variant="outline"
+            onClick={() => window.location.href = "/dashboard"}
             className="flex-1 border-white/10 text-zinc-300 hover:bg-white/5 rounded-xl gap-2"
           >
-            <Link href="/dashboard">
-              <LayoutDashboard className="w-4 h-4" />
-              Ke Dasbor
-            </Link>
+            <LayoutDashboard className="w-4 h-4" />
+            Ke Dasbor
           </Button>
         </div>
       </div>
