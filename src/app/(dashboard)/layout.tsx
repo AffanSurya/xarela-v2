@@ -2,6 +2,7 @@ import { auth, signOut } from "@/auth";
 import { redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
+import { Suspense } from "react";
 import { LogOut } from "lucide-react";
 import { SidebarNav } from "@/components/dashboard/SidebarNav";
 import { PrivacyProvider } from "@/providers/PrivacyProvider";
@@ -28,7 +29,9 @@ export default async function DashboardLayout({
 
   return (
     <PrivacyProvider>
-      <NavigationProgress />
+      <Suspense fallback={null}>
+        <NavigationProgress />
+      </Suspense>
       <OnboardingGuard hasCompletedOnboarding={!!user.hasCompletedOnboarding} />
       <div className="min-h-screen bg-[#000000] text-zinc-100 flex flex-col md:flex-row">
         {/* Mobile Top Navbar */}
