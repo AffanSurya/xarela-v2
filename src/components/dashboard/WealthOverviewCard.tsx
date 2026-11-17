@@ -5,7 +5,6 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { formatCurrency } from "@/lib/format";
 import { Wallet, Bitcoin, BarChart3, ArrowRight, TrendingUp, TrendingDown, Landmark } from "lucide-react";
 import Link from "next/link";
-import { usePrivacy } from "@/providers/PrivacyProvider";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
 import { useI18n } from "@/components/providers/I18nProvider";
 
@@ -35,22 +34,26 @@ interface WealthOverviewCardProps {
 }
 
 export function WealthOverviewCard({
-  fiatTotal,
+  fiatTotal = 0,
   crypto,
   stocks,
   mutualFunds,
   userCurrency = "IDR",
 }: WealthOverviewCardProps) {
   const { t } = useI18n();
-  const { isPrivate } = usePrivacy();
-  const grandTotal = fiatTotal + crypto.totalFiatValue + stocks.totalMarketValue + mutualFunds.totalMarketValue;
+
+  const cryptoSafe = crypto || { totalFiatValue: 0, count: 0 };
+  const stocksSafe = stocks || { totalMarketValue: 0, totalInvestment: 0, count: 0 };
+  const mutualFundsSafe = mutualFunds || { totalMarketValue: 0, totalInvested: 0, count: 0 };
+
+  const grandTotal = (fiatTotal || 0) + (cryptoSafe.totalFiatValue || 0) + (stocksSafe.totalMarketValue || 0) + (mutualFundsSafe.totalMarketValue || 0);
   
-  const stockPnL = stocks.totalMarketValue - stocks.totalInvestment;
-  const stockPnLPct = stocks.totalInvestment > 0 ? (stockPnL / stocks.totalInvestment) * 100 : 0;
+  const stockPnL = (stocksSafe.totalMarketValue || 0) - (stocksSafe.totalInvestment || 0);
+  const stockPnLPct = (stocksSafe.totalInvestment || 0) > 0 ? (stockPnL / stocksSafe.totalInvestment) * 100 : 0;
   const isStockProfit = stockPnL >= 0;
 
-  const mfPnL = mutualFunds.totalMarketValue - mutualFunds.totalInvested;
-  const mfPnLPct = mutualFunds.totalInvested > 0 ? (mfPnL / mutualFunds.totalInvested) * 100 : 0;
+  const mfPnL = (mutualFundsSafe.totalMarketValue || 0) - (mutualFundsSafe.totalInvested || 0);
+  const mfPnLPct = (mutualFundsSafe.totalInvested || 0) > 0 ? (mfPnL / mutualFundsSafe.totalInvested) * 100 : 0;
   const isMfProfit = mfPnL >= 0;
 
   const pillars = [
@@ -66,34 +69,34 @@ export function WealthOverviewCard({
     {
       label: t("dashboard.wealth_overview.crypto") || "Crypto Assets",
       icon: <Bitcoin className="h-4 w-4" />,
-      value: crypto.totalFiatValue,
+      value: cryptoSafe.totalFiatValue,
       color: "text-amber-400",
       bgColor: "bg-amber-500/10 border-amber-500/20",
       iconBg: "bg-amber-500/15",
       href: "/dashboard/crypto",
-      badge: crypto.count > 0 ? `${crypto.count} coins` : null,
+      badge: cryptoSafe.count > 0 ? `${cryptoSafe.count} coins` : null,
     },
     {
       label: t("dashboard.wealth_overview.stocks") || "Stock Portfolio",
       icon: <BarChart3 className="h-4 w-4" />,
-      value: stocks.totalMarketValue,
+      value: stocksSafe.totalMarketValue,
       color: "text-violet-400",
       bgColor: "bg-violet-500/10 border-violet-500/20",
       iconBg: "bg-violet-500/15",
       href: "/dashboard/stocks",
-      badge: stocks.count > 0 ? `${stocks.count} tickers` : null,
-      pnl: stocks.totalInvestment > 0 ? { value: stockPnL, pct: stockPnLPct, isProfit: isStockProfit } : null,
+      badge: stocksSafe.count > 0 ? `${stocksSafe.count} tickers` : null,
+      pnl: (stocksSafe.totalInvestment || 0) > 0 ? { value: stockPnL, pct: stockPnLPct, isProfit: isStockProfit } : null,
     },
     {
       label: "Reksadana",
       icon: <Landmark className="h-4 w-4" />,
-      value: mutualFunds.totalMarketValue,
+      value: mutualFundsSafe.totalMarketValue,
       color: "text-teal-400",
       bgColor: "bg-teal-500/10 border-teal-500/20",
       iconBg: "bg-teal-500/15",
       href: "/dashboard/mutual-funds",
-      badge: mutualFunds.count > 0 ? `${mutualFunds.count} produk` : null,
-      pnl: mutualFunds.totalInvested > 0 ? { value: mfPnL, pct: mfPnLPct, isProfit: isMfProfit } : null,
+      badge: mutualFundsSafe.count > 0 ? `${mutualFundsSafe.count} produk` : null,
+      pnl: (mutualFundsSafe.totalInvested || 0) > 0 ? { value: mfPnL, pct: mfPnLPct, isProfit: isMfProfit } : null,
     },
   ];
 

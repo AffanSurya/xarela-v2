@@ -83,7 +83,9 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
         </div>
 
         <div className="flex flex-col sm:flex-row w-full md:w-auto items-stretch sm:items-center gap-2">
-          <GlobalDateFilter resetDay={resetDay} />
+          <Suspense fallback={<div className="h-9 w-40 bg-zinc-900/50 rounded-2xl animate-pulse" />}>
+            <GlobalDateFilter resetDay={resetDay} />
+          </Suspense>
           <IntelligentReportModal />
         </div>
       </div>
@@ -169,63 +171,104 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
 // DATA FETCHING WRAPPERS
 // ============================================================================
 
-async function getConvertedBalance(userCurrency: string) {
-  const walletsRes = await getCachedWallets();
-  const rawWallets = walletsRes.success ? (walletsRes.data || []) : [];
+type RawWallet = typeof import("@/db/schema").wallets.$inferSelect;
+type ConvertedWallet = RawWallet & { convertedBalance: number };
+type ExtractData<T> = T extends { data?: infer D } ? NonNullable<D> : never;
+
+type DebtData = ExtractData<Awaited<ReturnType<typeof getCachedDebts>>>;
+type TransactionData = ExtractData<Awaited<ReturnType<typeof getCachedTransactions>>>;
+type UserRecordData = Awaited<ReturnType<typeof getCachedUserRecord>>;
+type SavingsGoalData = ExtractData<Awaited<ReturnType<typeof getCachedSavingsGoals>>>;
+type CategoryData = ExtractData<Awaited<ReturnType<typeof getCachedCategories>>>;
+type HistoricalData = ExtractData<Awaited<ReturnType<typeof getCachedHistoricalNetWorth>>>;
+type SubscriptionData = ExtractData<Awaited<ReturnType<typeof getCachedSubscriptions>>>;
+
+async function getConvertedBalance(userCurrency: string): Promise<{ wallets: ConvertedWallet[]; currentBalance: number }> {
+  let rawWallets: RawWallet[] = [];
+  try {
+    const walletsRes = await getCachedWallets();
+    rawWallets = (walletsRes.success && walletsRes.data ? walletsRes.data : []) as RawWallet[];
+  } catch (err) {
+    console.error("getCachedWallets error:", err);
+  }
   
   // Fetch exchange rates in parallel
-  const fxPromises = rawWallets.map(async (w) => {
+  const fxPromises = rawWallets.map(async (w): Promise<ConvertedWallet> => {
     const val = parseFloat(w.balance || "0");
     if (w.currency !== userCurrency) {
-      const converted = await convertCurrency(val, w.currency, userCurrency);
-      return { ...w, convertedBalance: converted };
+      try {
+        const converted = await convertCurrency(val, w.currency, userCurrency);
+        return { ...w, convertedBalance: converted };
+      } catch {
+        return { ...w, convertedBalance: val };
+      }
     }
     return { ...w, convertedBalance: val };
   });
 
   const wallets = await Promise.all(fxPromises);
-  const currentBalance = wallets.reduce((sum, w) => sum + w.convertedBalance, 0);
+  const currentBalance = wallets.reduce((sum: number, w: ConvertedWallet) => sum + (w.convertedBalance || 0), 0);
 
   return { wallets, currentBalance };
 }
 
 async function OverviewSection({ userId, userCurrency, month, year, resetDay = 1 }: { userId: string, userCurrency: string, month?: number, year?: number, resetDay?: number }) {
-  const [{ wallets, currentBalance }, debtsRes, transactionsRes, userRecord, savingsRes, cryptoSummary, stockSummary, mutualFundSummary, categoriesRes] = await Promise.all([
-    getConvertedBalance(userCurrency),
-    getCachedDebts(),
-    getCachedTransactions(month, year, resetDay),
-    getCachedUserRecord(userId),
-    getCachedSavingsGoals(),
-    getCachedCryptoSummary(userId),
-    getCachedStockSummary(userId),
-    getCachedMutualFundSummary(userId),
-    getCachedCategories(),
-  ]);
+  let wallets: ConvertedWallet[] = [];
+  let currentBalance = 0;
+  let debts: DebtData = [];
+  let transactions: TransactionData = [];
+  let userRecord: UserRecordData = null;
+  let savingsGoals: SavingsGoalData = [];
+  let cryptoSummary = { totalFiatValue: 0, count: 0 };
+  let stockSummary = { totalMarketValue: 0, totalInvestment: 0, count: 0 };
+  let mutualFundSummary = { totalMarketValue: 0, totalInvested: 0, count: 0 };
+  let categories: CategoryData = [];
 
-  const debts = debtsRes.success ? (debtsRes.data || []) : [];
-  const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
-  const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
-  
+  try {
+    const [converted, debtsRes, transactionsRes, user, savingsRes, crypto, stock, mf, categoriesRes] = await Promise.all([
+      getConvertedBalance(userCurrency),
+      getCachedDebts(),
+      getCachedTransactions(month, year, resetDay),
+      getCachedUserRecord(userId),
+      getCachedSavingsGoals(),
+      getCachedCryptoSummary(userId),
+      getCachedStockSummary(userId),
+      getCachedMutualFundSummary(userId),
+      getCachedCategories(),
+    ]);
+
+    wallets = converted.wallets;
+    currentBalance = converted.currentBalance;
+    debts = debtsRes.success && debtsRes.data ? debtsRes.data : [];
+    transactions = transactionsRes.success && transactionsRes.data ? transactionsRes.data : [];
+    userRecord = user;
+    savingsGoals = savingsRes.success && savingsRes.data ? savingsRes.data : [];
+    cryptoSummary = crypto || { totalFiatValue: 0, count: 0 };
+    stockSummary = stock || { totalMarketValue: 0, totalInvestment: 0, count: 0 };
+    mutualFundSummary = mf || { totalMarketValue: 0, totalInvested: 0, count: 0 };
+    categories = categoriesRes.success && categoriesRes.data ? categoriesRes.data : [];
+  } catch (err) {
+    console.error("OverviewSection data fetch error:", err);
+  }
+
   const systemSavings = savingsGoals.filter(s => s.goalType === "SYSTEM");
   const dedicatedWalletIds = systemSavings.filter(s => s.linkedWalletId).map(s => s.linkedWalletId as string);
 
   const dedicatedWalletsBalance = wallets
-    .filter(w => dedicatedWalletIds.includes(w.id))
-    .reduce((sum, w) => sum + w.convertedBalance, 0);
+    .filter((w: ConvertedWallet) => dedicatedWalletIds.includes(w.id))
+    .reduce((sum: number, w: ConvertedWallet) => sum + (w.convertedBalance || 0), 0);
 
   const lockedWalletsBalance = wallets
-    .filter(w => !w.isLiquid && !dedicatedWalletIds.includes(w.id))
-    .reduce((sum, w) => sum + w.convertedBalance, 0);
+    .filter((w: ConvertedWallet) => !w.isLiquid && !dedicatedWalletIds.includes(w.id))
+    .reduce((sum: number, w: ConvertedWallet) => sum + (w.convertedBalance || 0), 0);
 
   const mingledSavingsBalance = systemSavings
     .filter(s => !s.linkedWalletId)
     .reduce((sum, s) => sum + parseFloat(s.currentAmount || "0"), 0);
 
   const protectedWealthTotal = dedicatedWalletsBalance + lockedWalletsBalance + mingledSavingsBalance;
-  const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount), 0);
+  const totalLockedSavings = savingsGoals.reduce((sum, g) => sum + Number(g.currentAmount || 0), 0);
 
-  const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
-  
   const locale = (userRecord?.language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
@@ -272,48 +315,66 @@ async function OverviewSection({ userId, userCurrency, month, year, resetDay = 1
 }
 
 async function NetWorthSection({ userCurrency }: { userCurrency: string }) {
-  const [{ currentBalance }, historicalRes] = await Promise.all([
-    getConvertedBalance(userCurrency),
-    getCachedHistoricalNetWorth(),
-  ]);
-  const historicalNetWorthData = historicalRes.success ? (historicalRes.data || []) : [];
+  let currentBalance = 0;
+  let historicalNetWorthData: HistoricalData = [];
+  try {
+    const [{ currentBalance: cb }, historicalRes] = await Promise.all([
+      getConvertedBalance(userCurrency),
+      getCachedHistoricalNetWorth(),
+    ]);
+    currentBalance = cb;
+    historicalNetWorthData = historicalRes.success && historicalRes.data ? historicalRes.data : [];
+  } catch (err) {
+    console.error("NetWorthSection data fetch error:", err);
+  }
   return <NetWorthChart currentBalance={currentBalance} historicalData={historicalNetWorthData} userCurrency={userCurrency} />;
 }
 
 async function ExpenseChartSection({ userCurrency, month, year, resetDay = 1 }: { userCurrency: string, month?: number, year?: number, resetDay?: number }) {
-  const transactionsRes = await getCachedTransactions(month, year, resetDay);
-  const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
+  let transactions: TransactionData = [];
+  try {
+    const transactionsRes = await getCachedTransactions(month, year, resetDay);
+    transactions = transactionsRes.success && transactionsRes.data ? transactionsRes.data : [];
+  } catch (err) {
+    console.error("ExpenseChartSection data fetch error:", err);
+  }
   return <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />;
 }
 
 async function DonutSection({ type, userCurrency, month, year, resetDay = 1 }: { type: "INCOME" | "EXPENSE", userCurrency: string, month?: number, year?: number, resetDay?: number }) {
   const now = new Date();
   const isAllTime = month === 0 && year === 0;
-  
-  const currentTransactionsPromise = getCachedTransactions(month, year, resetDay);
-  let previousTransactionsPromise: ReturnType<typeof getCachedTransactions> = Promise.resolve({ success: true, data: [] });
+  let transactions: TransactionData = [];
+  let previousTransactions: TransactionData = [];
 
-  if (!isAllTime) {
-    const active = getActiveCycleMonthYear(now, resetDay);
-    const activeMonth = month ?? active.month;
-    const activeYear = year ?? active.year;
-    
-    let prevMonth = activeMonth - 1;
-    let prevYear = activeYear;
-    if (prevMonth < 1) {
-      prevMonth = 12;
-      prevYear -= 1;
+  try {
+    const currentTransactionsPromise = getCachedTransactions(month, year, resetDay);
+    let previousTransactionsPromise: ReturnType<typeof getCachedTransactions> = Promise.resolve({ success: true, data: [] });
+
+    if (!isAllTime) {
+      const active = getActiveCycleMonthYear(now, resetDay);
+      const activeMonth = month ?? active.month;
+      const activeYear = year ?? active.year;
+      
+      let prevMonth = activeMonth - 1;
+      let prevYear = activeYear;
+      if (prevMonth < 1) {
+        prevMonth = 12;
+        prevYear -= 1;
+      }
+      previousTransactionsPromise = getCachedTransactions(prevMonth, prevYear, resetDay);
     }
-    previousTransactionsPromise = getCachedTransactions(prevMonth, prevYear, resetDay);
+
+    const [currentRes, prevRes] = await Promise.all([
+      currentTransactionsPromise,
+      previousTransactionsPromise
+    ]);
+
+    transactions = currentRes.success && currentRes.data ? currentRes.data : [];
+    previousTransactions = prevRes.success && prevRes.data ? prevRes.data : [];
+  } catch (err) {
+    console.error("DonutSection data fetch error:", err);
   }
-
-  const [currentRes, prevRes] = await Promise.all([
-    currentTransactionsPromise,
-    previousTransactionsPromise
-  ]);
-
-  const transactions = currentRes.success ? (currentRes.data || []) : [];
-  const previousTransactions = prevRes.success ? (prevRes.data || []) : [];
 
   return (
     <CategoryDonutChart 
@@ -326,43 +387,72 @@ async function DonutSection({ type, userCurrency, month, year, resetDay = 1 }: {
 }
 
 async function TransactionListSection({ userCurrency, month, year, resetDay = 1 }: { userCurrency: string, month?: number, year?: number, resetDay?: number }) {
-  const [transactionsRes, walletsRes, categoriesRes] = await Promise.all([
-    getCachedTransactions(month, year, resetDay),
-    getCachedWallets(),
-    getCachedCategories(),
-  ]);
-  const transactions = transactionsRes.success ? (transactionsRes.data || []) : [];
-  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
-  const categories = categoriesRes.success ? (categoriesRes.data || []) : [];
+  let transactions: TransactionData = [];
+  let wallets: ConvertedWallet[] = [];
+  let categories: CategoryData = [];
+  try {
+    const [transactionsRes, walletsRes, categoriesRes] = await Promise.all([
+      getCachedTransactions(month, year, resetDay),
+      getCachedWallets(),
+      getCachedCategories(),
+    ]);
+    transactions = transactionsRes.success && transactionsRes.data ? transactionsRes.data : [];
+    const rawWallets = (walletsRes.success && walletsRes.data ? walletsRes.data : []) as RawWallet[];
+    wallets = rawWallets.map(w => ({ ...w, convertedBalance: parseFloat(w.balance || "0") }));
+    categories = categoriesRes.success && categoriesRes.data ? categoriesRes.data : [];
+  } catch (err) {
+    console.error("TransactionListSection data fetch error:", err);
+  }
   return <TransactionList transactions={transactions} wallets={wallets} categories={categories} userCurrency={userCurrency} />;
 }
 
 async function SubscriptionListSection({ userCurrency }: { userCurrency: string }) {
-  const [subscriptionsRes, walletsRes] = await Promise.all([
-    getCachedSubscriptions(),
-    getCachedWallets(),
-  ]);
-  const subscriptions = subscriptionsRes.success ? (subscriptionsRes.data || []) : [];
-  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
+  let subscriptions: SubscriptionData = [];
+  let wallets: ConvertedWallet[] = [];
+  try {
+    const [subscriptionsRes, walletsRes] = await Promise.all([
+      getCachedSubscriptions(),
+      getCachedWallets(),
+    ]);
+    subscriptions = subscriptionsRes.success && subscriptionsRes.data ? subscriptionsRes.data : [];
+    const rawWallets = (walletsRes.success && walletsRes.data ? walletsRes.data : []) as RawWallet[];
+    wallets = rawWallets.map(w => ({ ...w, convertedBalance: parseFloat(w.balance || "0") }));
+  } catch (err) {
+    console.error("SubscriptionListSection data fetch error:", err);
+  }
   return <SubscriptionList initialSubscriptions={subscriptions} wallets={wallets} userCurrency={userCurrency} />;
 }
 
 async function SavingsSection({ userCurrency }: { userCurrency: string }) {
-  const [savingsRes, walletsRes] = await Promise.all([
-    getCachedSavingsGoals(),
-    getCachedWallets(),
-  ]);
-  const savingsGoals = savingsRes.success ? (savingsRes.data || []) : [];
-  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
+  let savingsGoals: SavingsGoalData = [];
+  let wallets: ConvertedWallet[] = [];
+  try {
+    const [savingsRes, walletsRes] = await Promise.all([
+      getCachedSavingsGoals(),
+      getCachedWallets(),
+    ]);
+    savingsGoals = savingsRes.success && savingsRes.data ? savingsRes.data : [];
+    const rawWallets = (walletsRes.success && walletsRes.data ? walletsRes.data : []) as RawWallet[];
+    wallets = rawWallets.map(w => ({ ...w, convertedBalance: parseFloat(w.balance || "0") }));
+  } catch (err) {
+    console.error("SavingsSection data fetch error:", err);
+  }
   return <SavingsGoals userCurrency={userCurrency} initialGoals={savingsGoals} wallets={wallets} />;
 }
 
 async function DebtSection({ userCurrency }: { userCurrency: string }) {
-  const [debtsRes, walletsRes] = await Promise.all([
-    getCachedDebts(),
-    getCachedWallets(),
-  ]);
-  const debts = debtsRes.success ? (debtsRes.data || []) : [];
-  const wallets = walletsRes.success ? (walletsRes.data || []) : [];
+  let debts: DebtData = [];
+  let wallets: ConvertedWallet[] = [];
+  try {
+    const [debtsRes, walletsRes] = await Promise.all([
+      getCachedDebts(),
+      getCachedWallets(),
+    ]);
+    debts = debtsRes.success && debtsRes.data ? debtsRes.data : [];
+    const rawWallets = (walletsRes.success && walletsRes.data ? walletsRes.data : []) as RawWallet[];
+    wallets = rawWallets.map(w => ({ ...w, convertedBalance: parseFloat(w.balance || "0") }));
+  } catch (err) {
+    console.error("DebtSection data fetch error:", err);
+  }
   return <DebtTracker debts={debts} wallets={wallets} userCurrency={userCurrency} />;
 }

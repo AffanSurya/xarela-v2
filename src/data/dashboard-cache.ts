@@ -55,48 +55,81 @@ export const getCachedDebts = cache(async () => {
 });
 
 export const getCachedUserRecord = cache(async (userId: string) => {
-  const result = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  return result[0] || null;
+  try {
+    const result = await db.select().from(users).where(eq(users.id, userId)).limit(1);
+    return result[0] || null;
+  } catch (err) {
+    console.error("getCachedUserRecord error:", err);
+    return null;
+  }
 });
 
 export const getCachedHistoricalNetWorth = cache(async () => {
-  // ensureDailySnapshotAction is also called here implicitly since it's part of the historical data process
-  // We wrap ensureDailySnapshotAction inside getHistoricalNetWorthAction or run it alongside it.
-  await ensureDailySnapshotAction();
+  try {
+    await ensureDailySnapshotAction();
+  } catch (err) {
+    console.warn("ensureDailySnapshotAction caught during cache fetch:", err);
+  }
   return await getHistoricalNetWorthAction();
 });
 
 export const getCachedCryptoSummary = cache(async (userId: string) => {
-  const cryptoConns = await db.select().from(cryptoConnections).where(eq(cryptoConnections.userId, userId));
-  const connIds = cryptoConns.map((c) => c.id);
-  const cAssets = connIds.length > 0
-    ? await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, connIds))
-    : [];
-    
-  return {
-    totalFiatValue: cAssets.reduce((sum, a) => sum + Number(a.fiatValue), 0),
-    count: cAssets.length,
-  };
+  try {
+    const cryptoConns = await db.select().from(cryptoConnections).where(eq(cryptoConnections.userId, userId));
+    const connIds = cryptoConns.map((c) => c.id);
+    const cAssets = connIds.length > 0
+      ? await db.select().from(cryptoAssets).where(inArray(cryptoAssets.connectionId, connIds))
+      : [];
+      
+    return {
+      totalFiatValue: cAssets.reduce((sum, a) => sum + Number(a.fiatValue || 0), 0),
+      count: cAssets.length,
+    };
+  } catch (err) {
+    console.error("getCachedCryptoSummary error:", err);
+    return {
+      totalFiatValue: 0,
+      count: 0,
+    };
+  }
 });
 
 export const getCachedStockSummary = cache(async (userId: string) => {
-  const sAssets = await db.select().from(stockAssets).where(eq(stockAssets.userId, userId));
-  return {
-    totalMarketValue: sAssets.reduce((sum, a) => sum + Number(a.shares) * Number(a.currentPrice), 0),
-    totalInvestment: sAssets.reduce((sum, a) => sum + Number(a.shares) * Number(a.averageBuyPrice), 0),
-    count: sAssets.length,
-  };
+  try {
+    const sAssets = await db.select().from(stockAssets).where(eq(stockAssets.userId, userId));
+    return {
+      totalMarketValue: sAssets.reduce((sum, a) => sum + Number(a.shares || 0) * Number(a.currentPrice || 0), 0),
+      totalInvestment: sAssets.reduce((sum, a) => sum + Number(a.shares || 0) * Number(a.averageBuyPrice || 0), 0),
+      count: sAssets.length,
+    };
+  } catch (err) {
+    console.error("getCachedStockSummary error:", err);
+    return {
+      totalMarketValue: 0,
+      totalInvestment: 0,
+      count: 0,
+    };
+  }
 });
 
 export const getCachedMutualFundSummary = cache(async (userId: string) => {
-  const mfAssets = await db.select()
-    .from(mutualFundAssets)
-    .where(eq(mutualFundAssets.userId, userId));
+  try {
+    const mfAssets = await db.select()
+      .from(mutualFundAssets)
+      .where(eq(mutualFundAssets.userId, userId));
 
-  return {
-    totalMarketValue: mfAssets.reduce((sum, a) => sum + Number(a.totalUnits) * Number(a.currentNav), 0),
-    totalInvested: mfAssets.reduce((sum, a) => sum + Number(a.totalInvested), 0),
-    count: mfAssets.length,
-  };
+    return {
+      totalMarketValue: mfAssets.reduce((sum, a) => sum + Number(a.totalUnits || 0) * Number(a.currentNav || 0), 0),
+      totalInvested: mfAssets.reduce((sum, a) => sum + Number(a.totalInvested || 0), 0),
+      count: mfAssets.length,
+    };
+  } catch (err) {
+    console.error("getCachedMutualFundSummary error:", err);
+    return {
+      totalMarketValue: 0,
+      totalInvested: 0,
+      count: 0,
+    };
+  }
 });
 

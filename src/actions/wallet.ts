@@ -121,7 +121,9 @@ export async function getWalletsAction(): Promise<ActionResponse<(typeof wallets
     const sharedWallets = shared.map((s) => s.wallet);
     
     // Sort combined wallets by createdAt
-    const allWallets = [...myWallets, ...sharedWallets].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+    const allWallets = [...myWallets, ...sharedWallets].sort(
+      (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+    );
 
     return { success: true, data: allWallets };
   } catch (err) {

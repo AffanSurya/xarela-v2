@@ -36,7 +36,7 @@ export default function DashboardError({
               ID Masalah: {error.digest}
             </p>
           )}
-          {error.message && !error.message.includes("Server Components render") && (
+          {error.message && (
             <p className="text-xs text-rose-400 font-mono bg-rose-950/20 p-2 rounded border border-rose-500/20 text-left overflow-auto max-h-24">
               {error.message}
             </p>

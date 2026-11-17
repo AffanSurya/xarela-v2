@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { historicalNetWorth, passiveIncome, wallets, cryptoConnections, cryptoAssets, stockAssets, mutualFundAssets, users } from "@/db/schema";
+import { historicalNetWorth, passiveIncome, wallets, cryptoConnections, cryptoAssets, stockAssets, mutualFundAssets } from "@/db/schema";
 import { eq, desc, asc, inArray, and } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -114,7 +114,11 @@ export async function captureSnapshotAction(): Promise<ActionResponse<boolean>> 
       grandTotal: grandTotal.toString(),
     });
 
-    revalidatePath("/dashboard/wealth");
+    try {
+      revalidatePath("/dashboard/wealth");
+    } catch {
+      // Ignore during SSR or if called in non-action context
+    }
     return { success: true, data: true };
   } catch (err: unknown) {
     return { success: false, error: { code: "INTERNAL_ERROR", message: err instanceof Error ? err.message : String(err) } };
