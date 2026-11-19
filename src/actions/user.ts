@@ -64,6 +64,7 @@ export async function updateUserPreferencesAction(
 
     revalidatePath("/dashboard");
     revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/settings/profile");
 
     return { success: true };
   } catch (err: unknown) {
