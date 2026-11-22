@@ -10,6 +10,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 import { useI18n } from "@/components/providers/I18nProvider";
 import { cn } from "@/lib/utils";
+import { getBillingCycleForMonthYear, getCurrentBillingCycle } from "@/lib/date-cycle";
 
 interface Transaction {
   id: string;
@@ -25,6 +26,9 @@ interface CategoryDonutChartProps {
   type: "INCOME" | "EXPENSE";
   userCurrency?: string;
   className?: string;
+  month?: number;
+  year?: number;
+  resetDay?: number;
 }
 
 export function CategoryDonutChart({ 
@@ -32,9 +36,17 @@ export function CategoryDonutChart({
   previousTransactions, 
   type, 
   userCurrency = "IDR", 
-  className 
+  className,
+  month,
+  year,
+  resetDay = 1,
 }: CategoryDonutChartProps) {
   const { t, locale } = useI18n();
+
+  const isAllTime = month === 0 && year === 0;
+  const cycle = (month && year)
+    ? getBillingCycleForMonthYear(month, year, resetDay, locale as "id" | "en")
+    : getCurrentBillingCycle(resetDay, locale as "id" | "en");
   // Filter transactions by type
   const filteredTx = transactions.filter((tx) => tx.type === type);
   
@@ -105,23 +117,27 @@ export function CategoryDonutChart({
       const isDecrease = pctChange < 0;
       const absPct = Math.abs(pctChange);
 
+      const periodLabel = resetDay > 1
+        ? (locale === "id" ? "siklus lalu" : "prev. cycle")
+        : (locale === "id" ? "bln lalu" : "last mo.");
+
       if (isIncrease) {
         if (isIncome) {
           trendColorClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
         } else {
           trendColorClass = "text-rose-400 bg-rose-500/10 border-rose-500/20";
         }
-        trendText = locale === "id" ? `Naik ${absPct}% vs bln lalu` : `+${absPct}% vs last mo.`;
+        trendText = locale === "id" ? `Naik ${absPct}% vs ${periodLabel}` : `+${absPct}% vs ${periodLabel}`;
       } else if (isDecrease) {
         if (isIncome) {
           trendColorClass = "text-rose-400 bg-rose-500/10 border-rose-500/20";
         } else {
           trendColorClass = "text-emerald-400 bg-emerald-500/10 border-emerald-500/20";
         }
-        trendText = locale === "id" ? `Turun ${absPct}% vs bln lalu` : `-${absPct}% vs last mo.`;
+        trendText = locale === "id" ? `Turun ${absPct}% vs ${periodLabel}` : `-${absPct}% vs ${periodLabel}`;
       } else {
         trendColorClass = "text-zinc-400 bg-zinc-800 border-zinc-700/50";
-        trendText = locale === "id" ? "Stabil vs bln lalu" : "Flat vs last mo.";
+        trendText = locale === "id" ? `Stabil vs ${periodLabel}` : `Flat vs ${periodLabel}`;
       }
     }
   }
@@ -130,9 +146,12 @@ export function CategoryDonutChart({
     <BentoCard className={`flex flex-col justify-between min-h-[350px] md:min-h-[300px] ${className || ""}`}>
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
-          <div className="flex flex-col gap-1.5 items-start">
+          <div className="flex flex-col gap-1 items-start">
             <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
               {isIncome ? (t("dashboard.charts.income_dist") || "Income Distribution") : (t("dashboard.charts.expense_dist") || "Expense Distribution")}
+            </span>
+            <span className="text-[11px] text-zinc-400 font-medium">
+              {isAllTime ? (t("dashboard.filter.all_time") || "All Time") : cycle.label}
             </span>
             {trendText && (
               <span className={cn(

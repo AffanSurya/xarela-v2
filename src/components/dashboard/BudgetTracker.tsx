@@ -116,11 +116,9 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
               <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
                 {t("dashboard.budget.title") || "Budget Tracker"}
               </span>
-              {!isAllTime && (
-                <span className="text-[10px] text-zinc-400 font-medium">
-                  {cycle.label}
-                </span>
-              )}
+              <span className="text-[11px] text-zinc-400 font-medium">
+                {isAllTime ? (t("dashboard.filter.all_time") || "All Time") : cycle.label}
+              </span>
             </div>
           </div>
 

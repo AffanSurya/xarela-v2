@@ -338,7 +338,7 @@ async function ExpenseChartSection({ userCurrency, month, year, resetDay = 1 }: 
   } catch (err) {
     console.error("ExpenseChartSection data fetch error:", err);
   }
-  return <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} />;
+  return <ExpenseBarChart transactions={transactions} userCurrency={userCurrency} month={month} year={year} resetDay={resetDay} />;
 }
 
 async function DonutSection({ type, userCurrency, month, year, resetDay = 1 }: { type: "INCOME" | "EXPENSE", userCurrency: string, month?: number, year?: number, resetDay?: number }) {
@@ -382,6 +382,9 @@ async function DonutSection({ type, userCurrency, month, year, resetDay = 1 }: {
       transactions={transactions} 
       previousTransactions={isAllTime ? undefined : previousTransactions}
       userCurrency={userCurrency} 
+      month={month}
+      year={year}
+      resetDay={resetDay}
     />
   );
 }

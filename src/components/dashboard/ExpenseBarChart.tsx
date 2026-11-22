@@ -9,6 +9,7 @@ import Link from "next/link";
 import { buttonVariants } from "@/components/ui/button";
 import { PrivacyBlur } from "@/components/shared/PrivacyBlur";
 import { useI18n } from "@/components/providers/I18nProvider";
+import { getBillingCycleForMonthYear, getCurrentBillingCycle } from "@/lib/date-cycle";
 
 interface Transaction {
   id: string;
@@ -21,12 +22,26 @@ interface Transaction {
 interface ExpenseBarChartProps {
   transactions: Transaction[];
   userCurrency?: string;
+  month?: number;
+  year?: number;
+  resetDay?: number;
 }
 
-export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseBarChartProps) {
-  const { t } = useI18n();
+export function ExpenseBarChart({
+  transactions,
+  userCurrency = "IDR",
+  month,
+  year,
+  resetDay = 1,
+}: ExpenseBarChartProps) {
+  const { t, locale } = useI18n();
   // Filter and group expenses by category name
   const expenses = transactions.filter((tx) => tx.type === "EXPENSE");
+
+  const isAllTime = month === 0 && year === 0;
+  const cycle = (month && year)
+    ? getBillingCycleForMonthYear(month, year, resetDay, locale as "id" | "en")
+    : getCurrentBillingCycle(resetDay, locale as "id" | "en");
   
   const categoryTotals = expenses.reduce((acc, tx) => {
     const cat = tx.categoryName || "Uncategorized";
@@ -73,9 +88,14 @@ export function ExpenseBarChart({ transactions, userCurrency = "IDR" }: ExpenseB
     <BentoCard className="sm:col-span-2 lg:col-span-3 flex flex-col justify-between min-h-[300px]">
       <div className="space-y-4 flex-1">
         <div className="flex items-center justify-between pb-2 border-b border-white/5">
-          <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
-            {t("dashboard.charts.top_expenses") || "Top Expenses"}
-          </span>
+          <div className="flex flex-col gap-0.5">
+            <span className="text-xs uppercase font-bold tracking-widest text-zinc-500">
+              {t("dashboard.charts.top_expenses") || "Top Expenses"}
+            </span>
+            <span className="text-[11px] text-zinc-400 font-medium">
+              {isAllTime ? (t("dashboard.filter.all_time") || "All Time") : cycle.label}
+            </span>
+          </div>
           <Percent className="h-4 w-4 text-rose-500" />
         </div>
 
