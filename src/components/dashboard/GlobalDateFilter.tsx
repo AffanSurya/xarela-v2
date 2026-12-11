@@ -108,7 +108,7 @@ export function GlobalDateFilter({ resetDay = 1 }: { resetDay?: number }) {
           variant="ghost"
           size="sm"
           onClick={handleResetToCurrent}
-          disabled={isPending || (!isAllTime && currentMonth === now.getMonth() + 1 && currentYear === now.getFullYear())}
+          disabled={isPending || (!isAllTime && currentMonth === defaultCycle.month && currentYear === defaultCycle.year)}
           className="h-8 px-2 text-[11px] rounded-xl text-zinc-400 hover:text-white hover:bg-white/5"
         >
           {t("dashboard.filter.this_month") || "This Month"}

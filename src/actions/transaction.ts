@@ -2,7 +2,8 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { transactions, wallets, categories } from "@/db/schema";
+import { transactions, wallets, categories, savingsGoals } from "@/db/schema";
+import { syncEmergencyFundAction } from "@/actions/emergency-fund";
 import { eq, and, desc, sql, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -29,6 +30,9 @@ export interface TransactionWithDetails {
   amount: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   transferFlow?: string | null;
+  isPlannedPurchase?: boolean;
+  savingsGoalId?: string | null;
+  savingsGoalName?: string | null;
   description: string | null;
   date: Date;
   createdAt: Date;
@@ -37,7 +41,7 @@ export interface TransactionWithDetails {
 
 
 export async function createTransactionAction(
-  rawData: z.infer<typeof CreateTransactionSchema>
+  rawData: z.input<typeof CreateTransactionSchema>
 ): Promise<ActionResponse<typeof transactions.$inferSelect>> {
   try {
     const session = await auth();
@@ -69,7 +73,9 @@ export async function createTransactionAction(
       };
     }
 
-    const { walletId, toWalletId, categoryId, amount, type, description, date, feeAmount, feeCategoryId } = parsed.data;
+    const { walletId, toWalletId, categoryId, amount, type, description, date, feeAmount, feeCategoryId, isPlannedPurchase, savingsGoalId } = parsed.data;
+    const isPlannedExpense = type === "EXPENSE" && Boolean(isPlannedPurchase);
+    const resolvedGoalId = isPlannedExpense && savingsGoalId ? savingsGoalId : null;
     const userId = session.user.id;
 
     const newTransaction = await db.transaction(async (tx) => {
@@ -127,6 +133,8 @@ export async function createTransactionAction(
           categoryId: finalCategoryId,
           amount: amount.toFixed(2),
           type,
+          isPlannedPurchase: isPlannedExpense,
+          savingsGoalId: resolvedGoalId,
           description: description || null,
           date,
         }).returning();
@@ -138,6 +146,8 @@ export async function createTransactionAction(
           categoryId: finalCategoryId,
           amount: amount.toFixed(2),
           type,
+          isPlannedPurchase: isPlannedExpense,
+          savingsGoalId: resolvedGoalId,
           description: description || null,
           date,
         }).returning();
@@ -195,9 +205,9 @@ export async function createTransactionAction(
         });
       }
 
-      // 5. Anomaly Detection for Expenses
+      // 5. Anomaly Detection for Expenses (skip planned/goal purchases)
       let anomalyDetected = false;
-      if (type === "EXPENSE" && finalCategoryId) {
+      if (type === "EXPENSE" && !isPlannedExpense && finalCategoryId) {
         const now = new Date();
         const currentMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
         const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
@@ -210,6 +220,7 @@ export async function createTransactionAction(
             eq(wallets.userId, userId),
             eq(transactions.categoryId, finalCategoryId),
             eq(transactions.type, "EXPENSE"),
+            eq(transactions.isPlannedPurchase, false),
             sql`${transactions.date} >= ${currentMonthStart}`
           ));
 
@@ -220,6 +231,7 @@ export async function createTransactionAction(
             eq(wallets.userId, userId),
             eq(transactions.categoryId, finalCategoryId),
             eq(transactions.type, "EXPENSE"),
+            eq(transactions.isPlannedPurchase, false),
             sql`${transactions.date} >= ${lastMonthStart}`,
             sql`${transactions.date} <= ${lastMonthEnd}`
           ));
@@ -237,7 +249,7 @@ export async function createTransactionAction(
       return { transaction: transactionToReturn, anomalyDetected };
     });
 
-    if (newTransaction.transaction && newTransaction.transaction.type === "EXPENSE") {
+    if (newTransaction.transaction && newTransaction.transaction.type === "EXPENSE" && !newTransaction.transaction.isPlannedPurchase) {
       await inngest.send({
         name: "transaction/created",
         data: {
@@ -250,6 +262,7 @@ export async function createTransactionAction(
     }
 
     revalidatePath("/dashboard");
+    revalidatePath("/dashboard/transactions");
 
     return { success: true, data: newTransaction.transaction, anomalyDetected: newTransaction.anomalyDetected };
   } catch (err) {
@@ -291,6 +304,9 @@ export async function getTransactionsAction(
         amount: transactions.amount,
         type: transactions.type,
         transferFlow: transactions.transferFlow,
+        isPlannedPurchase: transactions.isPlannedPurchase,
+        savingsGoalId: transactions.savingsGoalId,
+        savingsGoalName: savingsGoals.name,
         description: transactions.description,
         date: transactions.date,
         createdAt: transactions.createdAt,
@@ -298,6 +314,7 @@ export async function getTransactionsAction(
       .from(transactions)
       .innerJoin(wallets, eq(transactions.walletId, wallets.id))
       .leftJoin(categories, eq(transactions.categoryId, categories.id))
+      .leftJoin(savingsGoals, eq(transactions.savingsGoalId, savingsGoals.id))
       .where(
         and(
           eq(wallets.userId, userId),
@@ -459,5 +476,66 @@ export async function bulkImportTransactionsAction(
     return { success: true, data: { importedCount: items.length } };
   } catch (err) {
     return { success: false, error: { code: "DB_ERROR", message: getErrorMessage(err) } };
+  }
+}
+
+export async function togglePlannedPurchaseAction(
+  transactionId: string,
+  isPlannedPurchase: boolean,
+  savingsGoalId?: string | null
+): Promise<ActionResponse<void>> {
+  try {
+    const session = await auth();
+    if (!session?.user?.id) {
+      return {
+        success: false,
+        error: { code: "UNAUTHORIZED", message: "You must be logged in." },
+      };
+    }
+
+    const userId = session.user.id;
+
+    const [record] = await db
+      .select({
+        id: transactions.id,
+        type: transactions.type,
+      })
+      .from(transactions)
+      .innerJoin(wallets, eq(transactions.walletId, wallets.id))
+      .where(and(eq(transactions.id, transactionId), eq(wallets.userId, userId)))
+      .limit(1);
+
+    if (!record) {
+      return {
+        success: false,
+        error: { code: "NOT_FOUND", message: "Transaction not found or access denied." },
+      };
+    }
+
+    if (record.type !== "EXPENSE") {
+      return {
+        success: false,
+        error: { code: "VALIDATION_ERROR", message: "Only expense transactions can be marked as planned purchases." },
+      };
+    }
+
+    await db
+      .update(transactions)
+      .set({
+        isPlannedPurchase,
+        savingsGoalId: isPlannedPurchase ? (savingsGoalId ?? null) : null,
+      })
+      .where(eq(transactions.id, transactionId));
+
+    await syncEmergencyFundAction();
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/transactions");
+
+    return { success: true };
+  } catch (err) {
+    return {
+      success: false,
+      error: { code: "DATABASE_ERROR", message: getErrorMessage(err) },
+    };
   }
 }

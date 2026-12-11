@@ -63,10 +63,11 @@ export default async function DashboardPage(props: { searchParams?: Promise<{ [k
     redirect("/api/auth/signin?callbackUrl=/dashboard");
   }
 
-  const userCurrency = session.user.currency || "IDR";
   const userId = session.user.id;
-  const resetDay = session.user.budgetResetDay ?? 1;
-  const locale = (session.user.language as "en" | "id") || "en";
+  const userRecord = await getCachedUserRecord(userId);
+  const userCurrency = userRecord?.currency || session.user.currency || "IDR";
+  const resetDay = userRecord?.budgetResetDay ?? session.user.budgetResetDay ?? 1;
+  const locale = ((userRecord?.language || session.user.language) as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 
   return (
@@ -297,7 +298,7 @@ async function OverviewSection({ userId, userCurrency, month, year, resetDay = 1
           </p>
         </div>
         <div className="pt-4">
-          <CreateTransactionModal wallets={wallets} categories={categories}>
+          <CreateTransactionModal wallets={wallets} categories={categories} savingsGoals={savingsGoals}>
             <Button size="sm" className="w-full bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl transition-all duration-200 text-sm py-5">
               {dict.dashboard?.quick_actions?.add_transaction || "Add Transaction"}
             </Button>

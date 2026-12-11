@@ -84,7 +84,8 @@
       "remaining": "Sisa Anggaran:",
       "msg_safe": "Pengeluaran bulanan Anda aman dan berada di bawah batas. Terus pantau dengan bijak!",
       "msg_warning": "Anda mendekati batas anggaran! Mulai kendalikan pengeluaran Anda.",
-      "msg_danger": "Anda telah melampaui batas anggaran bulanan! Harap tinjau kembali pengeluaran Anda."
+      "msg_danger": "Anda telah melampaui batas anggaran bulanan! Harap tinjau kembali pengeluaran Anda.",
+      "planned_excluded": "Pembelian terencana (di luar budget):"
     },
     "category_budget": {
       "title": "Anggaran Kategori",

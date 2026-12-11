@@ -145,6 +145,10 @@ export const transactions = pgTable(
     amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
     type: transactionTypeEnum("type").notNull(),
     transferFlow: text("transfer_flow"), // "IN" or "OUT" for TRANSFER types
+    isPlannedPurchase: boolean("is_planned_purchase").default(false).notNull(),
+    savingsGoalId: text("savings_goal_id").references(() => savingsGoals.id, {
+      onDelete: "set null",
+    }),
     description: text("description"),
     date: timestamp("date").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

@@ -47,6 +47,7 @@ export function ProfileSettingsForm({
       if (res.success) {
         setSuccessMsg(t("settings.save_success") || "Preferences saved successfully!");
         await update({ name, currency, language, riskProfile, budgetResetDay });
+        router.refresh();
       } else {
         setErrorMsg(res.error?.message || (t("settings.save_error") || "Failed to update preferences."));
       }

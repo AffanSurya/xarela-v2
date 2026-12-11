@@ -30,6 +30,7 @@ export async function syncEmergencyFundAction() {
       and(
         eq(wallets.userId, userId),
         eq(transactions.type, "EXPENSE"),
+        eq(transactions.isPlannedPurchase, false),
         gte(transactions.date, sixMonthsAgo),
         lte(transactions.date, now)
       )

@@ -2,7 +2,7 @@
 
 import { auth } from "@/auth";
 import { db } from "@/db";
-import { categoryBudgets, transactions, categories } from "@/db/schema";
+import { categoryBudgets, transactions, categories, users } from "@/db/schema";
 import { eq, and, sql, gte, lte } from "drizzle-orm";
 import { z } from "zod";
 import { revalidatePath } from "next/cache";
@@ -75,7 +75,12 @@ export async function getCategoryBudgetsAction(month?: number, year?: number) {
     if (!session?.user?.id) return { success: false, data: [] };
 
     const userId = session.user.id;
-    const resetDay = session.user.budgetResetDay || 1;
+    const [userRow] = await db
+      .select({ budgetResetDay: users.budgetResetDay })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    const resetDay = userRow?.budgetResetDay ?? session.user.budgetResetDay ?? 1;
 
     // Use user's billing cycle range
     const cycle = (month && year) 
@@ -100,6 +105,7 @@ export async function getCategoryBudgetsAction(month?: number, year?: number) {
         and(
           eq(transactions.categoryId, categoryBudgets.categoryId),
           eq(transactions.type, "EXPENSE"),
+          eq(transactions.isPlannedPurchase, false),
           gte(transactions.date, start),
           lte(transactions.date, end)
         )

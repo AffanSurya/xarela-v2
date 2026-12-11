@@ -84,7 +84,8 @@
       "remaining": "Remaining Budget:",
       "msg_safe": "Your monthly expenditure is safe and well within limits. Keep tracking wisely!",
       "msg_warning": "You are approaching your budget limit! Control your spending.",
-      "msg_danger": "You have exceeded your monthly budget limit! Please review your expenses."
+      "msg_danger": "You have exceeded your monthly budget limit! Please review your expenses.",
+      "planned_excluded": "Planned purchases (excluded from budget):"
     },
     "category_budget": {
       "title": "Category Budgets",

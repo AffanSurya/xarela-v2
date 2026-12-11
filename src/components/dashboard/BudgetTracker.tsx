@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/dialog";
 import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
-import { Scale, Edit3, AlertCircle, Sparkles, Loader2 } from "lucide-react";
+import { Scale, Edit3, AlertCircle, Sparkles, Loader2, Target } from "lucide-react";
 import { updateUserPreferencesAction } from "@/actions/user";
 import { CurrencyInput } from "@/components/ui/currency-input";
 import { useI18n } from "@/components/providers/I18nProvider";
@@ -24,6 +24,7 @@ interface Transaction {
   transferFlow?: string | null;
   amount: string;
   categoryName: string | null;
+  isPlannedPurchase?: boolean;
   date: Date;
 }
 
@@ -59,7 +60,11 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
       });
 
   const monthlyExpense = currentMonthTxns
-    .filter((t) => t.type === "EXPENSE" && t.categoryName !== "Investasi")
+    .filter((t) => t.type === "EXPENSE" && t.categoryName !== "Investasi" && !t.isPlannedPurchase)
+    .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
+
+  const plannedPurchaseTotal = currentMonthTxns
+    .filter((t) => t.type === "EXPENSE" && t.isPlannedPurchase)
     .reduce((sum, t) => sum + parseFloat(t.amount || "0"), 0);
 
   const remainingBudget = budgetLimit - monthlyExpense;
@@ -212,6 +217,18 @@ export function BudgetTracker({ transactions, userCurrency, initialBudget, locke
             <div className="flex justify-between items-center text-[11px] p-2 rounded-lg bg-indigo-500/10 border border-indigo-500/20">
               <span className="text-indigo-400 font-medium">Locked Savings</span>
               <span className="text-indigo-400 font-bold"><PrivacyMask value={formatCurrency(lockedSavings, userCurrency)} /></span>
+            </div>
+          )}
+
+          {plannedPurchaseTotal > 0 && (
+            <div className="flex items-center justify-between text-xs text-muted-foreground pt-0.5">
+              <span className="flex items-center gap-1.5">
+                <Target className="h-3 w-3 shrink-0" />
+                <span>{t("dashboard.budget.planned_excluded") || "Pembelian terencana (di luar budget):"}</span>
+              </span>
+              <span className="font-mono tabular-nums font-medium">
+                <PrivacyMask value={formatCurrency(plannedPurchaseTotal, userCurrency)} />
+              </span>
             </div>
           )}
 

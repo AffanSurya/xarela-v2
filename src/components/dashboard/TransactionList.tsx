@@ -12,7 +12,8 @@ import {
 } from "@/components/ui/table";
 import { 
   deleteTransactionAction, 
-  createTransactionAction 
+  createTransactionAction,
+  togglePlannedPurchaseAction
 } from "@/actions/transaction";
 import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
@@ -31,7 +32,8 @@ import {
   Loader2, 
   AlertCircle, 
   PiggyBank,
-  Plus
+  Plus,
+  Target
 } from "lucide-react";
 import { CsvImportModal } from "./CsvImportModal";
 import { EmptyState } from "@/components/shared/EmptyState";
@@ -49,6 +51,9 @@ interface Transaction {
   amount: string;
   type: "INCOME" | "EXPENSE" | "TRANSFER";
   transferFlow?: string | null;
+  isPlannedPurchase?: boolean;
+  savingsGoalId?: string | null;
+  savingsGoalName?: string | null;
   description: string | null;
   date: Date;
   createdAt: Date;
@@ -98,6 +103,16 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
   const [descriptionInput, setDescriptionInput] = useState("");
   const [dateInput, setDateInput] = useState(() => new Date().toISOString().substring(0, 10));
   const [actionError, setActionError] = useState<string | null>(null);
+
+  const handleTogglePlanned = (id: string, current: boolean) => {
+    setErrorMsg(null);
+    startTransition(async () => {
+      const res = await togglePlannedPurchaseAction(id, !current);
+      if (!res.success) {
+        setErrorMsg(res.error?.message || "Failed to update transaction.");
+      }
+    });
+  };
 
   const handleDelete = (id: string) => {
     setErrorMsg(null);
@@ -398,8 +413,14 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                             <CategoryIcon icon={tx.categoryIcon} type={tx.type} className="h-4 w-4" />
                           </div>
                           <div className="flex flex-col min-w-0">
-                            <span className="text-xs font-bold text-zinc-200 truncate">
-                              {tx.description || tx.categoryName || "Adjustment"}
+                            <span className="text-xs font-bold text-zinc-200 truncate flex items-center gap-1.5">
+                              <span className="truncate">{tx.description || tx.categoryName || "Adjustment"}</span>
+                              {tx.isPlannedPurchase && (
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-sm text-[10px] font-medium bg-secondary text-secondary-foreground border border-border shrink-0">
+                                  <Target className="h-2.5 w-2.5" />
+                                  {tx.savingsGoalName || "Terencana"}
+                                </span>
+                              )}
                             </span>
                             <span className="text-[10px] text-zinc-500 mt-0.5">
                               {formatDate(tx.date)} • {tx.categoryName || "General"}
@@ -423,19 +444,35 @@ export function TransactionList({ transactions, wallets, categories, userCurrenc
                       </TableCell>
 
                       <TableCell className="px-3 py-3 text-right">
-                        <button
-                          onClick={() => handleDelete(tx.id)}
-                          disabled={isPending}
-                          data-testid="delete-tx-btn"
-                          className="text-zinc-500 hover:text-rose-400 transition-colors p-1.5 rounded-lg hover:bg-rose-950/20 disabled:opacity-50"
-                          title="Delete transaction log"
-                        >
-                          {isDeleting ? (
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                          ) : (
-                            <Trash2 className="h-3.5 w-3.5" />
+                        <div className="inline-flex items-center gap-1">
+                          {tx.type === "EXPENSE" && (
+                            <button
+                              onClick={() => handleTogglePlanned(tx.id, Boolean(tx.isPlannedPurchase))}
+                              disabled={isPending}
+                              className={`transition-colors p-1.5 rounded-lg disabled:opacity-50 ${
+                                tx.isPlannedPurchase
+                                  ? "text-emerald-400 bg-emerald-950/30 hover:bg-emerald-950/50"
+                                  : "text-zinc-500 hover:text-zinc-200 hover:bg-white/5"
+                              }`}
+                              title={tx.isPlannedPurchase ? "Ubah ke pengeluaran rutin" : "Tandai sebagai pembelian terencana (di luar budget)"}
+                            >
+                              <Target className="h-3.5 w-3.5" />
+                            </button>
                           )}
-                        </button>
+                          <button
+                            onClick={() => handleDelete(tx.id)}
+                            disabled={isPending}
+                            data-testid="delete-tx-btn"
+                            className="text-zinc-500 hover:text-rose-400 transition-colors p-1.5 rounded-lg hover:bg-rose-950/20 disabled:opacity-50"
+                            title="Delete transaction log"
+                          >
+                            {isDeleting ? (
+                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                            ) : (
+                              <Trash2 className="h-3.5 w-3.5" />
+                            )}
+                          </button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   );

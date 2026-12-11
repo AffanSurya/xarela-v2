@@ -5,6 +5,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { ProfileSettingsForm } from "@/components/dashboard/ProfileSettingsForm";
 import { Settings, User, ShieldCheck } from "lucide-react";
 import { getDictionary } from "@/lib/i18n";
+import { getCachedUserRecord } from "@/data/dashboard-cache";
 
 export const dynamic = "force-dynamic";
 
@@ -14,7 +15,13 @@ export default async function ProfileSettingsPage() {
     redirect("/api/auth/signin?callbackUrl=/dashboard/settings/profile");
   }
 
-  const { name, email, currency, language, riskProfile, budgetResetDay } = session.user;
+  const userRecord = await getCachedUserRecord(session.user.id);
+  const name = userRecord?.name ?? session.user.name;
+  const email = session.user.email;
+  const currency = userRecord?.currency ?? session.user.currency;
+  const language = userRecord?.language ?? session.user.language;
+  const riskProfile = userRecord?.riskProfile ?? session.user.riskProfile;
+  const budgetResetDay = userRecord?.budgetResetDay ?? session.user.budgetResetDay ?? 1;
   const locale = (language as "en" | "id") || "en";
   const dict = await getDictionary(locale);
 

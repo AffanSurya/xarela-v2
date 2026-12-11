@@ -43,6 +43,8 @@ export const CreateTransactionSchema = z.object({
   date: z.coerce.date(),
   feeAmount: z.coerce.number().min(0).optional().nullable(),
   feeCategoryId: z.string().optional().nullable(),
+  isPlannedPurchase: z.boolean().optional().default(false),
+  savingsGoalId: z.string().optional().nullable(),
 }).refine(data => {
   if (data.type === "TRANSFER" && !data.toWalletId) {
     return false;

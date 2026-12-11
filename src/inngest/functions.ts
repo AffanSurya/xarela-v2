@@ -436,6 +436,7 @@ export const checkCategoryBudget = inngest.createFunction(
           and(
             eq(transactions.categoryId, categoryId),
             eq(transactions.type, "EXPENSE"),
+            eq(transactions.isPlannedPurchase, false),
             gte(transactions.date, firstDayOfMonth),
             lte(transactions.date, lastDayOfMonth)
           )

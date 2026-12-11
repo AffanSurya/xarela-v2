@@ -2,10 +2,10 @@ import React from "react";
 import { auth } from "@/auth";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { transactions as transactionsTable, wallets as walletsTable, categories as categoriesTable } from "@/db/schema";
+import { transactions as transactionsTable, wallets as walletsTable, categories as categoriesTable, savingsGoals as savingsGoalsTable } from "@/db/schema";
 import { eq, desc, inArray, and, sql } from "drizzle-orm";
 import { BentoCard } from "@/components/shared/BentoCard";
-import { History, ArrowUpRight, ArrowDownRight, Search, Plus } from "lucide-react";
+import { History, ArrowUpRight, ArrowDownRight, Search, Plus, Target } from "lucide-react";
 import * as LucideIcons from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateTransactionModal } from "@/components/dashboard/CreateTransactionModal";
@@ -43,9 +43,10 @@ export default async function TransactionsPage(props: {
   const userCurrency = session.user.currency || "IDR";
 
   // Fetch user's wallets and categories in parallel to avoid waterfall
-  const [userWallets, allCategories] = await Promise.all([
+  const [userWallets, allCategories, userGoals] = await Promise.all([
     db.select().from(walletsTable).where(eq(walletsTable.userId, session.user.id)),
     db.select().from(categoriesTable).where(eq(categoriesTable.userId, session.user.id)),
+    db.select({ id: savingsGoalsTable.id, name: savingsGoalsTable.name, goalType: savingsGoalsTable.goalType }).from(savingsGoalsTable).where(eq(savingsGoalsTable.userId, session.user.id)),
   ]);
 
   let recentTransactions: {
@@ -53,6 +54,8 @@ export default async function TransactionsPage(props: {
     amount: string;
     type: string;
     transferFlow: string | null;
+    isPlannedPurchase: boolean;
+    savingsGoalName: string | null;
     description: string | null;
     date: Date;
     walletName: string | null;
@@ -85,6 +88,8 @@ export default async function TransactionsPage(props: {
         amount: transactionsTable.amount,
         type: transactionsTable.type,
         transferFlow: transactionsTable.transferFlow,
+        isPlannedPurchase: transactionsTable.isPlannedPurchase,
+        savingsGoalName: savingsGoalsTable.name,
         description: transactionsTable.description,
         date: transactionsTable.date,
         walletName: walletsTable.name,
@@ -94,6 +99,7 @@ export default async function TransactionsPage(props: {
       .from(transactionsTable)
       .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
       .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
+      .leftJoin(savingsGoalsTable, eq(transactionsTable.savingsGoalId, savingsGoalsTable.id))
       .where(whereCondition)
       .orderBy(desc(transactionsTable.date))
       .limit(PAGE_SIZE)
@@ -151,7 +157,7 @@ export default async function TransactionsPage(props: {
               <ImportExportTransactions />
             </div>
           </div>
-          <CreateTransactionModal wallets={userWallets} categories={allCategories}>
+          <CreateTransactionModal wallets={userWallets} categories={allCategories} savingsGoals={userGoals}>
             <Button className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-600 text-black font-bold rounded-xl flex items-center justify-center gap-2">
               <Plus className="h-4 w-4" />
               Add Transaction
@@ -206,6 +212,12 @@ export default async function TransactionsPage(props: {
                                 {tx.categoryName}
                               </span>
                             )}
+                            {tx.isPlannedPurchase && (
+                              <span className="inline-flex shrink-0 items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                                <Target className="h-2.5 w-2.5" />
+                                {tx.savingsGoalName || "Terencana"}
+                              </span>
+                            )}
                           </div>
                           <div className="flex items-center gap-2 text-xs text-zinc-500 mt-0.5 sm:mt-1 truncate">
                             <span>{tx.walletName}</span>
@@ -219,7 +231,11 @@ export default async function TransactionsPage(props: {
                         }`}>
                           {isIncome ? "+" : "-"}<PrivacyMask value={formatCurrency(tx.amount, userCurrency)} />
                         </div>
-                        <TransactionRowActions transactionId={tx.id} />
+                        <TransactionRowActions
+                          transactionId={tx.id}
+                          type={tx.type}
+                          isPlannedPurchase={tx.isPlannedPurchase}
+                        />
                       </div>
                     </div>
                   );
