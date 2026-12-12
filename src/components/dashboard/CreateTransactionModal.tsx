@@ -325,6 +325,11 @@ export function CreateTransactionModal({ children, wallets, categories, savingsG
                         </option>
                       ))}
                   </select>
+                  {savingsGoalIdInput && (
+                    <p className="text-[11px] text-emerald-400/90">
+                      Goal yang dipilih akan otomatis dihapus dari daftar Planning setelah transaksi disimpan.
+                    </p>
+                  )}
                 </div>
               )}
             </div>

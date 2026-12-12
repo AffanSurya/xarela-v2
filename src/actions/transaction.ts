@@ -139,6 +139,18 @@ export async function createTransactionAction(
           date,
         }).returning();
         transactionToReturn = inserted;
+
+        if (isPlannedExpense && resolvedGoalId) {
+          await tx
+            .delete(savingsGoals)
+            .where(
+              and(
+                eq(savingsGoals.id, resolvedGoalId),
+                eq(savingsGoals.userId, userId),
+                eq(savingsGoals.goalType, "USER")
+              )
+            );
+        }
       } else if (type === "INCOME") {
         await tx.update(wallets).set({ balance: sql`${wallets.balance} + ${amount.toFixed(2)}` }).where(eq(wallets.id, walletId));
         const [inserted] = await tx.insert(transactions).values({
@@ -152,6 +164,18 @@ export async function createTransactionAction(
           date,
         }).returning();
         transactionToReturn = inserted;
+
+        if (isPlannedExpense && resolvedGoalId) {
+          await tx
+            .delete(savingsGoals)
+            .where(
+              and(
+                eq(savingsGoals.id, resolvedGoalId),
+                eq(savingsGoals.userId, userId),
+                eq(savingsGoals.goalType, "USER")
+              )
+            );
+        }
       } else if (type === "TRANSFER" && toWalletId) {
         const [toWallet] = await tx.select().from(wallets).where(eq(wallets.id, toWalletId)).limit(1);
         
