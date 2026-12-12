@@ -8,6 +8,7 @@ import { BentoCard } from "@/components/shared/BentoCard";
 import { Wallet, Star, ArrowUpRight, TrendingUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CreateWalletModal } from "@/components/dashboard/CreateWalletModal";
+import { ReconcileWalletModal } from "@/components/dashboard/ReconcileWalletModal";
 import { WalletCardActions } from "@/components/dashboard/WalletCardActions";
 import { formatCurrency } from "@/lib/format";
 import { PrivacyMask } from "@/components/shared/PrivacyMask";
@@ -60,7 +61,16 @@ export default async function WalletsPage() {
             Manage your accounts, view balances, and set your primary wealth source.
           </p>
         </div>
-        <CreateWalletModal isFirstWallet={userWallets.length === 0} />
+        <div className="flex items-center gap-2">
+          {userWallets.length > 0 && (
+            <ReconcileWalletModal wallets={userWallets}>
+              <Button variant="outline" size="sm" className="border-white/10 bg-zinc-900 hover:bg-zinc-800 text-zinc-200 rounded-xl">
+                Sesuaikan Saldo
+              </Button>
+            </ReconcileWalletModal>
+          )}
+          <CreateWalletModal isFirstWallet={userWallets.length === 0} />
+        </div>
       </div>
 
       {/* Summary Bento */}
@@ -142,6 +152,8 @@ export default async function WalletsPage() {
                 walletName={wallet.name}
                 isDefault={wallet.isDefault}
                 isLiquid={wallet.isLiquid}
+                currentBalance={wallet.balance}
+                userCurrency={userCurrency}
               />
             </div>
           </BentoCard>
