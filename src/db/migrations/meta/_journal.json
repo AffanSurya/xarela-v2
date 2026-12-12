@@ -127,6 +127,13 @@
       "when": 1782549258759,
       "tag": "0017_eminent_cable",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797092678147,
+      "tag": "0018_red_big_bertha",
+      "breakpoints": true
     }
   ]
 }

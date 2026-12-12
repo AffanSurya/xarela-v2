@@ -42,12 +42,10 @@ export default async function TransactionsPage(props: {
 
   const userCurrency = session.user.currency || "IDR";
 
-  // Fetch user's wallets and categories in parallel to avoid waterfall
-  const [userWallets, allCategories, userGoals] = await Promise.all([
-    db.select().from(walletsTable).where(eq(walletsTable.userId, session.user.id)),
-    db.select().from(categoriesTable).where(eq(categoriesTable.userId, session.user.id)),
-    db.select({ id: savingsGoalsTable.id, name: savingsGoalsTable.name, goalType: savingsGoalsTable.goalType }).from(savingsGoalsTable).where(eq(savingsGoalsTable.userId, session.user.id)),
-  ]);
+  let userWallets: (typeof walletsTable.$inferSelect)[] = [];
+  let allCategories: (typeof categoriesTable.$inferSelect)[] = [];
+  let userGoals: { id: string; name: string; goalType: "USER" | "SYSTEM" }[] = [];
+  let loadError = false;
 
   let recentTransactions: {
     id: string;
@@ -63,47 +61,59 @@ export default async function TransactionsPage(props: {
     categoryIcon: string | null;
   }[] = [];
   let totalItems = 0;
-  
-  const walletIds = userWallets.map(w => w.id);
-  
-  if (walletIds.length > 0) {
-    const whereCondition = categoryId
-      ? and(
-          inArray(transactionsTable.walletId, walletIds),
-          eq(transactionsTable.categoryId, categoryId)
-        )
-      : inArray(transactionsTable.walletId, walletIds);
 
-    const [countResult] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(transactionsTable)
-      .where(whereCondition);
-      
-    totalItems = Number(countResult?.count || 0);
+  try {
+    // Fetch user's wallets, categories, and goals in parallel to avoid waterfall
+    [userWallets, allCategories, userGoals] = await Promise.all([
+      db.select().from(walletsTable).where(eq(walletsTable.userId, session.user.id)),
+      db.select().from(categoriesTable).where(eq(categoriesTable.userId, session.user.id)),
+      db.select({ id: savingsGoalsTable.id, name: savingsGoalsTable.name, goalType: savingsGoalsTable.goalType }).from(savingsGoalsTable).where(eq(savingsGoalsTable.userId, session.user.id)),
+    ]);
 
-    // Left join with wallets and categories
-    recentTransactions = await db
-      .select({
-        id: transactionsTable.id,
-        amount: transactionsTable.amount,
-        type: transactionsTable.type,
-        transferFlow: transactionsTable.transferFlow,
-        isPlannedPurchase: transactionsTable.isPlannedPurchase,
-        savingsGoalName: savingsGoalsTable.name,
-        description: transactionsTable.description,
-        date: transactionsTable.date,
-        walletName: walletsTable.name,
-        categoryName: categoriesTable.name,
-        categoryIcon: categoriesTable.icon,
-      })
-      .from(transactionsTable)
-      .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
-      .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
-      .leftJoin(savingsGoalsTable, eq(transactionsTable.savingsGoalId, savingsGoalsTable.id))
-      .where(whereCondition)
-      .orderBy(desc(transactionsTable.date))
-      .limit(PAGE_SIZE)
-      .offset(offset);
+    const walletIds = userWallets.map(w => w.id);
+
+    if (walletIds.length > 0) {
+      const whereCondition = categoryId
+        ? and(
+            inArray(transactionsTable.walletId, walletIds),
+            eq(transactionsTable.categoryId, categoryId)
+          )
+        : inArray(transactionsTable.walletId, walletIds);
+
+      const [countResult] = await db
+        .select({ count: sql<number>`count(*)` })
+        .from(transactionsTable)
+        .where(whereCondition);
+
+      totalItems = Number(countResult?.count || 0);
+
+      // Left join with wallets, categories, and savings goals
+      recentTransactions = await db
+        .select({
+          id: transactionsTable.id,
+          amount: transactionsTable.amount,
+          type: transactionsTable.type,
+          transferFlow: transactionsTable.transferFlow,
+          isPlannedPurchase: transactionsTable.isPlannedPurchase,
+          savingsGoalName: savingsGoalsTable.name,
+          description: transactionsTable.description,
+          date: transactionsTable.date,
+          walletName: walletsTable.name,
+          categoryName: categoriesTable.name,
+          categoryIcon: categoriesTable.icon,
+        })
+        .from(transactionsTable)
+        .leftJoin(walletsTable, eq(transactionsTable.walletId, walletsTable.id))
+        .leftJoin(categoriesTable, eq(transactionsTable.categoryId, categoriesTable.id))
+        .leftJoin(savingsGoalsTable, eq(transactionsTable.savingsGoalId, savingsGoalsTable.id))
+        .where(whereCondition)
+        .orderBy(desc(transactionsTable.date))
+        .limit(PAGE_SIZE)
+        .offset(offset);
+    }
+  } catch (err) {
+    console.error("TransactionsPage database query error:", err);
+    loadError = true;
   }
 
   const totalPages = Math.ceil(totalItems / PAGE_SIZE);
@@ -249,13 +259,22 @@ export default async function TransactionsPage(props: {
               <div className="p-4 rounded-full bg-zinc-900 border border-white/5 mb-4">
                 <History className="h-8 w-8 text-zinc-600" />
               </div>
-              <h3 className="text-lg font-bold text-zinc-300">No Transactions Yet</h3>
+              <h3 className="text-lg font-bold text-zinc-300">
+                {loadError ? "Gagal Memuat Data Transaksi" : "No Transactions Yet"}
+              </h3>
               <p className="text-sm text-zinc-500 mt-1 max-w-sm">
-                {categoryId 
-                  ? "No transactions match this category filter." 
-                  : "Your ledger is empty. Add your first transaction."}
+                {loadError
+                  ? "Terjadi kendala saat mengambil data dari database. Silakan muat ulang halaman atau periksa migrasi skema database."
+                  : categoryId
+                    ? "No transactions match this category filter."
+                    : "Your ledger is empty. Add your first transaction."}
               </p>
-              {categoryId && (
+              {loadError && (
+                <Link href="/dashboard/transactions" className="mt-4 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring border border-white/10 bg-transparent hover:bg-zinc-800 text-zinc-300 h-9 px-4 py-2">
+                  Muat Ulang
+                </Link>
+              )}
+              {categoryId && !loadError && (
                 <Link href="/dashboard/transactions" className="mt-4 inline-flex items-center justify-center whitespace-nowrap rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 border border-white/10 bg-transparent hover:bg-zinc-800 text-zinc-300 h-9 px-4 py-2">
                   Clear Filter
                 </Link>
